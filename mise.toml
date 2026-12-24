@@ -3,5 +3,5 @@ node = "24.22.2"
 "npm:@fission-ai/openspec" = "2.4.2"
 
 [tasks.hooks]
-description = "Active les hooks git du dépôt : refus des commits et des push sur main (une fois par clone)"
+description = "Enable the git hooks that refuse commits and pushes on main (once per clone)"
 run = "git config core.hooksPath .githooks"

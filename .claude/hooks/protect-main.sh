@@ -10,5 +10,5 @@ common_dir() { git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/
 [ "$(common_dir "$dir")" = "$(common_dir "$CLAUDE_PROJECT_DIR")" ] || exit 0
 [ "$(git -C "$dir" branch --show-current)" = main ] || exit 0
 
-echo "Refusé : on est sur main. Créer une branche avant de modifier : git switch -c <type>/<slug>" >&2
+echo "Refused: you are on main. Create a branch before editing: git switch -c <type>/<slug>" >&2
 exit 2
