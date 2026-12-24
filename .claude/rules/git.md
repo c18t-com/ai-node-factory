@@ -1,8 +1,10 @@
-# Git : trunk-based
+# Git: trunk-based
 
-- `main` est la seule branche permanente, toujours livrable. Pas de `develop`, `release/*` ni `hotfix/*`.
-- Pas de commit direct sur `main` : tout changement passe par une branche `<type>/<slug>` créée depuis `main` (`feat/`, `fix/`, `docs/`, `refactor/`, `chore/`).
-- Une branche porte un seul sujet et vit deux jours au plus. Un sujet plus long se découpe en plusieurs branches livrables.
-- Mettre une branche à jour par rebase sur `main`, jamais en y fusionnant `main`.
-- Une branche entre dans `main` par une PR à jour de `main`, en squash merge, puis elle est supprimée.
-- Le titre de la PR devient le message du commit : Conventional Commits, en anglais (`feat: …`, `fix: …`).
+- `main` is the only permanent branch and is always shippable. No `develop`, `release/*` or `hotfix/*`.
+- No direct commit on `main`: every change goes through a `<type>/<slug>` branch created from `main` (`feat/`, `fix/`, `docs/`, `refactor/`, `chore/`).
+- A branch covers a single topic and lives two days at most. Split a longer topic into several shippable branches.
+- Update a branch by rebasing it onto `main`, never by merging `main` into it.
+- A branch enters `main` through a PR that is up to date with `main`, squash merged, then the branch is deleted.
+- The PR title becomes the commit message: Conventional Commits (`feat: …`, `fix: …`).
+- After cloning, run `mise run hooks`: the git hooks refuse commits and pushes on `main`.
+- Write the PR body by filling in `.github/pull_request_template.md`, including when it is created with `gh`.

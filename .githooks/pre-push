@@ -1,0 +1,8 @@
+#!/bin/sh
+# Enabled by `mise run hooks`. See .claude/rules/git.md.
+while read -r _ _ remote_ref _; do
+  if [ "$remote_ref" = refs/heads/main ]; then
+    echo "No pushes to main: push a branch, then open a PR." >&2
+    exit 1
+  fi
+done
