@@ -17,7 +17,8 @@
     "impeccable": {
       "source": {
         "source": "github",
-        "repo": "pbakaus/impeccable"
+        "repo": "pbakaus/impeccable",
+        "ref": "bc91dceb9443dfa14e8c2f4b1e50cfeb30a8d382"
       }
     }
   },
