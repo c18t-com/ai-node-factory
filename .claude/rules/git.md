@@ -6,3 +6,4 @@
 - Mettre une branche à jour par rebase sur `main`, jamais en y fusionnant `main`.
 - Une branche entre dans `main` par une PR à jour de `main`, en squash merge, puis elle est supprimée.
 - Le titre de la PR devient le message du commit : Conventional Commits, en anglais (`feat: …`, `fix: …`).
+- Après un clone, lancer `mise run hooks` : les hooks git refusent les commits et les push sur `main`.

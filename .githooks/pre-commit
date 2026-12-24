@@ -1,0 +1,6 @@
+#!/bin/sh
+# Enabled by `mise run hooks`. See .claude/rules/git.md.
+if [ "$(git symbolic-ref --quiet --short HEAD)" = main ]; then
+  echo "Pas de commit sur main : git switch -c <type>/<slug>, puis PR." >&2
+  exit 1
+fi
