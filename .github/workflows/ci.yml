@@ -1,0 +1,16 @@
+name: ci
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # The ruleset on main requires this job by name: renaming it blocks every PR.
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - run: mise exec -- openspec validate --all --strict --no-interactive
