@@ -7,3 +7,4 @@
 - A branch enters `main` through a PR that is up to date with `main`, squash merged, then the branch is deleted.
 - The PR title becomes the commit message: Conventional Commits (`feat: …`, `fix: …`).
 - After cloning, run `mise run hooks`: the git hooks refuse commits and pushes on `main`.
+- Write the PR body by filling in `.github/pull_request_template.md`, including when it is created with `gh`.
