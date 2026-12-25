@@ -19,9 +19,9 @@ test("workflow-library: Workflows from another project", async ({
   const other = await open(newFolder("blog"))
   await page.goto(other.address)
   await openList(page)
-  const card = cards(page).filter({ hasText: "Work" })
-  await expect(card).toBeVisible()
-  await expect(card.locator("svg rect").first()).toBeVisible()
+  const entry = cards(page).filter({ hasText: "Work" })
+  await expect(entry).toBeVisible()
+  await expect(entry.locator("svg rect").first()).toBeVisible()
 })
 
 test("workflow-library: Workflow without a description", async ({

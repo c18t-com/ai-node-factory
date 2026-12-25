@@ -57,6 +57,21 @@ const (
 	// WorkflowServiceRestoreWorkflowProcedure is the fully-qualified name of the WorkflowService's
 	// RestoreWorkflow RPC.
 	WorkflowServiceRestoreWorkflowProcedure = "/factory.v1.WorkflowService/RestoreWorkflow"
+	// WorkflowServiceEditWorkflowProcedure is the fully-qualified name of the WorkflowService's
+	// EditWorkflow RPC.
+	WorkflowServiceEditWorkflowProcedure = "/factory.v1.WorkflowService/EditWorkflow"
+	// WorkflowServiceUndoEditProcedure is the fully-qualified name of the WorkflowService's UndoEdit
+	// RPC.
+	WorkflowServiceUndoEditProcedure = "/factory.v1.WorkflowService/UndoEdit"
+	// WorkflowServiceRedoEditProcedure is the fully-qualified name of the WorkflowService's RedoEdit
+	// RPC.
+	WorkflowServiceRedoEditProcedure = "/factory.v1.WorkflowService/RedoEdit"
+	// WorkflowServiceSendMessageProcedure is the fully-qualified name of the WorkflowService's
+	// SendMessage RPC.
+	WorkflowServiceSendMessageProcedure = "/factory.v1.WorkflowService/SendMessage"
+	// WorkflowServiceSendAgainProcedure is the fully-qualified name of the WorkflowService's SendAgain
+	// RPC.
+	WorkflowServiceSendAgainProcedure = "/factory.v1.WorkflowService/SendAgain"
 )
 
 // WorkflowServiceClient is a client for the factory.v1.WorkflowService service.
@@ -75,6 +90,15 @@ type WorkflowServiceClient interface {
 	// DeleteWorkflow can be undone by RestoreWorkflow.
 	DeleteWorkflow(context.Context, *connect.Request[v1.DeleteWorkflowRequest]) (*connect.Response[v1.DeleteWorkflowResponse], error)
 	RestoreWorkflow(context.Context, *connect.Request[v1.RestoreWorkflowRequest]) (*connect.Response[v1.RestoreWorkflowResponse], error)
+	// EditWorkflow makes one change and saves it.
+	EditWorkflow(context.Context, *connect.Request[v1.EditWorkflowRequest]) (*connect.Response[v1.EditWorkflowResponse], error)
+	// UndoEdit goes back before the last change, whoever made it.
+	UndoEdit(context.Context, *connect.Request[v1.UndoEditRequest]) (*connect.Response[v1.UndoEditResponse], error)
+	RedoEdit(context.Context, *connect.Request[v1.RedoEditRequest]) (*connect.Response[v1.RedoEditResponse], error)
+	// SendMessage tells Claude how the workflow should be. Its answer comes with the workflow.
+	SendMessage(context.Context, *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error)
+	// SendAgain gives Claude the last message again, when it stopped before answering.
+	SendAgain(context.Context, *connect.Request[v1.SendAgainRequest]) (*connect.Response[v1.SendAgainResponse], error)
 }
 
 // NewWorkflowServiceClient constructs a client for the factory.v1.WorkflowService service. By
@@ -136,6 +160,36 @@ func NewWorkflowServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(workflowServiceMethods.ByName("RestoreWorkflow")),
 			connect.WithClientOptions(opts...),
 		),
+		editWorkflow: connect.NewClient[v1.EditWorkflowRequest, v1.EditWorkflowResponse](
+			httpClient,
+			baseURL+WorkflowServiceEditWorkflowProcedure,
+			connect.WithSchema(workflowServiceMethods.ByName("EditWorkflow")),
+			connect.WithClientOptions(opts...),
+		),
+		undoEdit: connect.NewClient[v1.UndoEditRequest, v1.UndoEditResponse](
+			httpClient,
+			baseURL+WorkflowServiceUndoEditProcedure,
+			connect.WithSchema(workflowServiceMethods.ByName("UndoEdit")),
+			connect.WithClientOptions(opts...),
+		),
+		redoEdit: connect.NewClient[v1.RedoEditRequest, v1.RedoEditResponse](
+			httpClient,
+			baseURL+WorkflowServiceRedoEditProcedure,
+			connect.WithSchema(workflowServiceMethods.ByName("RedoEdit")),
+			connect.WithClientOptions(opts...),
+		),
+		sendMessage: connect.NewClient[v1.SendMessageRequest, v1.SendMessageResponse](
+			httpClient,
+			baseURL+WorkflowServiceSendMessageProcedure,
+			connect.WithSchema(workflowServiceMethods.ByName("SendMessage")),
+			connect.WithClientOptions(opts...),
+		),
+		sendAgain: connect.NewClient[v1.SendAgainRequest, v1.SendAgainResponse](
+			httpClient,
+			baseURL+WorkflowServiceSendAgainProcedure,
+			connect.WithSchema(workflowServiceMethods.ByName("SendAgain")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -149,6 +203,11 @@ type workflowServiceClient struct {
 	createWorkflow   *connect.Client[v1.CreateWorkflowRequest, v1.CreateWorkflowResponse]
 	deleteWorkflow   *connect.Client[v1.DeleteWorkflowRequest, v1.DeleteWorkflowResponse]
 	restoreWorkflow  *connect.Client[v1.RestoreWorkflowRequest, v1.RestoreWorkflowResponse]
+	editWorkflow     *connect.Client[v1.EditWorkflowRequest, v1.EditWorkflowResponse]
+	undoEdit         *connect.Client[v1.UndoEditRequest, v1.UndoEditResponse]
+	redoEdit         *connect.Client[v1.RedoEditRequest, v1.RedoEditResponse]
+	sendMessage      *connect.Client[v1.SendMessageRequest, v1.SendMessageResponse]
+	sendAgain        *connect.Client[v1.SendAgainRequest, v1.SendAgainResponse]
 }
 
 // WatchWorkflow calls factory.v1.WorkflowService.WatchWorkflow.
@@ -191,6 +250,31 @@ func (c *workflowServiceClient) RestoreWorkflow(ctx context.Context, req *connec
 	return c.restoreWorkflow.CallUnary(ctx, req)
 }
 
+// EditWorkflow calls factory.v1.WorkflowService.EditWorkflow.
+func (c *workflowServiceClient) EditWorkflow(ctx context.Context, req *connect.Request[v1.EditWorkflowRequest]) (*connect.Response[v1.EditWorkflowResponse], error) {
+	return c.editWorkflow.CallUnary(ctx, req)
+}
+
+// UndoEdit calls factory.v1.WorkflowService.UndoEdit.
+func (c *workflowServiceClient) UndoEdit(ctx context.Context, req *connect.Request[v1.UndoEditRequest]) (*connect.Response[v1.UndoEditResponse], error) {
+	return c.undoEdit.CallUnary(ctx, req)
+}
+
+// RedoEdit calls factory.v1.WorkflowService.RedoEdit.
+func (c *workflowServiceClient) RedoEdit(ctx context.Context, req *connect.Request[v1.RedoEditRequest]) (*connect.Response[v1.RedoEditResponse], error) {
+	return c.redoEdit.CallUnary(ctx, req)
+}
+
+// SendMessage calls factory.v1.WorkflowService.SendMessage.
+func (c *workflowServiceClient) SendMessage(ctx context.Context, req *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error) {
+	return c.sendMessage.CallUnary(ctx, req)
+}
+
+// SendAgain calls factory.v1.WorkflowService.SendAgain.
+func (c *workflowServiceClient) SendAgain(ctx context.Context, req *connect.Request[v1.SendAgainRequest]) (*connect.Response[v1.SendAgainResponse], error) {
+	return c.sendAgain.CallUnary(ctx, req)
+}
+
 // WorkflowServiceHandler is an implementation of the factory.v1.WorkflowService service.
 type WorkflowServiceHandler interface {
 	// WatchWorkflow sends the workflow at once, then each time something about it changes.
@@ -207,6 +291,15 @@ type WorkflowServiceHandler interface {
 	// DeleteWorkflow can be undone by RestoreWorkflow.
 	DeleteWorkflow(context.Context, *connect.Request[v1.DeleteWorkflowRequest]) (*connect.Response[v1.DeleteWorkflowResponse], error)
 	RestoreWorkflow(context.Context, *connect.Request[v1.RestoreWorkflowRequest]) (*connect.Response[v1.RestoreWorkflowResponse], error)
+	// EditWorkflow makes one change and saves it.
+	EditWorkflow(context.Context, *connect.Request[v1.EditWorkflowRequest]) (*connect.Response[v1.EditWorkflowResponse], error)
+	// UndoEdit goes back before the last change, whoever made it.
+	UndoEdit(context.Context, *connect.Request[v1.UndoEditRequest]) (*connect.Response[v1.UndoEditResponse], error)
+	RedoEdit(context.Context, *connect.Request[v1.RedoEditRequest]) (*connect.Response[v1.RedoEditResponse], error)
+	// SendMessage tells Claude how the workflow should be. Its answer comes with the workflow.
+	SendMessage(context.Context, *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error)
+	// SendAgain gives Claude the last message again, when it stopped before answering.
+	SendAgain(context.Context, *connect.Request[v1.SendAgainRequest]) (*connect.Response[v1.SendAgainResponse], error)
 }
 
 // NewWorkflowServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -264,6 +357,36 @@ func NewWorkflowServiceHandler(svc WorkflowServiceHandler, opts ...connect.Handl
 		connect.WithSchema(workflowServiceMethods.ByName("RestoreWorkflow")),
 		connect.WithHandlerOptions(opts...),
 	)
+	workflowServiceEditWorkflowHandler := connect.NewUnaryHandler(
+		WorkflowServiceEditWorkflowProcedure,
+		svc.EditWorkflow,
+		connect.WithSchema(workflowServiceMethods.ByName("EditWorkflow")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowServiceUndoEditHandler := connect.NewUnaryHandler(
+		WorkflowServiceUndoEditProcedure,
+		svc.UndoEdit,
+		connect.WithSchema(workflowServiceMethods.ByName("UndoEdit")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowServiceRedoEditHandler := connect.NewUnaryHandler(
+		WorkflowServiceRedoEditProcedure,
+		svc.RedoEdit,
+		connect.WithSchema(workflowServiceMethods.ByName("RedoEdit")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowServiceSendMessageHandler := connect.NewUnaryHandler(
+		WorkflowServiceSendMessageProcedure,
+		svc.SendMessage,
+		connect.WithSchema(workflowServiceMethods.ByName("SendMessage")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowServiceSendAgainHandler := connect.NewUnaryHandler(
+		WorkflowServiceSendAgainProcedure,
+		svc.SendAgain,
+		connect.WithSchema(workflowServiceMethods.ByName("SendAgain")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/factory.v1.WorkflowService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case WorkflowServiceWatchWorkflowProcedure:
@@ -282,6 +405,16 @@ func NewWorkflowServiceHandler(svc WorkflowServiceHandler, opts ...connect.Handl
 			workflowServiceDeleteWorkflowHandler.ServeHTTP(w, r)
 		case WorkflowServiceRestoreWorkflowProcedure:
 			workflowServiceRestoreWorkflowHandler.ServeHTTP(w, r)
+		case WorkflowServiceEditWorkflowProcedure:
+			workflowServiceEditWorkflowHandler.ServeHTTP(w, r)
+		case WorkflowServiceUndoEditProcedure:
+			workflowServiceUndoEditHandler.ServeHTTP(w, r)
+		case WorkflowServiceRedoEditProcedure:
+			workflowServiceRedoEditHandler.ServeHTTP(w, r)
+		case WorkflowServiceSendMessageProcedure:
+			workflowServiceSendMessageHandler.ServeHTTP(w, r)
+		case WorkflowServiceSendAgainProcedure:
+			workflowServiceSendAgainHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -321,4 +454,24 @@ func (UnimplementedWorkflowServiceHandler) DeleteWorkflow(context.Context, *conn
 
 func (UnimplementedWorkflowServiceHandler) RestoreWorkflow(context.Context, *connect.Request[v1.RestoreWorkflowRequest]) (*connect.Response[v1.RestoreWorkflowResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("factory.v1.WorkflowService.RestoreWorkflow is not implemented"))
+}
+
+func (UnimplementedWorkflowServiceHandler) EditWorkflow(context.Context, *connect.Request[v1.EditWorkflowRequest]) (*connect.Response[v1.EditWorkflowResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("factory.v1.WorkflowService.EditWorkflow is not implemented"))
+}
+
+func (UnimplementedWorkflowServiceHandler) UndoEdit(context.Context, *connect.Request[v1.UndoEditRequest]) (*connect.Response[v1.UndoEditResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("factory.v1.WorkflowService.UndoEdit is not implemented"))
+}
+
+func (UnimplementedWorkflowServiceHandler) RedoEdit(context.Context, *connect.Request[v1.RedoEditRequest]) (*connect.Response[v1.RedoEditResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("factory.v1.WorkflowService.RedoEdit is not implemented"))
+}
+
+func (UnimplementedWorkflowServiceHandler) SendMessage(context.Context, *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("factory.v1.WorkflowService.SendMessage is not implemented"))
+}
+
+func (UnimplementedWorkflowServiceHandler) SendAgain(context.Context, *connect.Request[v1.SendAgainRequest]) (*connect.Response[v1.SendAgainResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("factory.v1.WorkflowService.SendAgain is not implemented"))
 }

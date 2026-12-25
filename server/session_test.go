@@ -432,7 +432,7 @@ func finish(step string) map[string]any {
 	return map[string]any{"step": step, "result": step + " is done"}
 }
 
-var keyed = regexp.MustCompile(`with key: ((?:step|run)-\w+)`)
+var keyed = regexp.MustCompile(`with key: ((?:step|run|message)-\w+)`)
 
 // key is the one that a separate agent has to give.
 func key(t *testing.T, text string) map[string]any {

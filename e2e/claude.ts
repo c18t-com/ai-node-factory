@@ -14,7 +14,7 @@ import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { createInterface } from "node:readline"
 import { text } from "node:stream/consumers"
-import { expect, test as base, type Page } from "@playwright/test"
+import { expect, test as base, type Locator, type Page } from "@playwright/test"
 
 const program = resolve(import.meta.dirname, "../plugin/server/factory")
 const ourTools = "mcp__plugin_ai-node-factory_factory__"
@@ -186,6 +186,10 @@ export class Claude {
 
   /** The developer presses Escape while a tool waits. */
   async interrupt() {
+    // Nobody does it before the server has heard the call.
+    await new Promise((done) => setTimeout(done, 200))
+    // Whatever the server still says about it is ignored, as Claude Code does.
+    this.waiting.delete(this.last)
     this.tell({
       method: "notifications/cancelled",
       params: { requestId: this.last },
@@ -318,9 +322,7 @@ export const large = JSON.parse(
 ) as Json
 
 export const card = (page: Page, name: string) =>
-  page
-    .getByLabel(/^(Map of the run|Steps of the workflow)$/)
-    .getByRole("group", { name, exact: true })
+  canvas(page).getByRole("group", { name, exact: true })
 
 type Api = Fixtures["api"]
 
@@ -368,9 +370,13 @@ export const check = (...commands: string[]) => ({
   },
 })
 
+/** The canvas of a run or of the editor. */
+export const canvas = (page: Page) =>
+  page.getByLabel(/^(Map of the run|Steps of the workflow)$/)
+
 /** Whether the whole of a card is in the map. */
 export async function inView(page: Page, name: string) {
-  const map = await page.getByLabel("Map of the run").boundingBox()
+  const map = await canvas(page).boundingBox()
   const box = await card(page, name)
     .boundingBox({ timeout: 100 })
     .catch(() => null)
@@ -396,3 +402,132 @@ export async function moveMap(page: Page, by = 2000) {
     page.getByRole("button", { name: "Follow Claude" })
   ).toBeVisible()
 }
+
+type Saved = {
+  name: string
+  steps: (Json & {
+    id: string
+    name: string
+    position: { x: number; y: number }
+  })[]
+  links: { from: string; output: string; to: string }[]
+  groups: (Json & {
+    id: string
+    name?: string
+    folded?: boolean
+    steps?: string[]
+    box: { x: number; y: number; width: number; height: number }
+  })[]
+}
+type Edited = {
+  id: string
+  /** The workflow as it is saved. */
+  now: () => Promise<Saved>
+  /** Its links, written as `flow` reads them, with the names of the steps. */
+  links: () => Promise<string[]>
+}
+
+/** Opens a workflow in the editor. */
+export async function edit(
+  page: Page,
+  { add, api }: Pick<Fixtures, "add" | "api">,
+  workflow: Json
+): Promise<Edited> {
+  const id = await add(workflow)
+  await page.goto(new URL(`/workflows/${id}`, page.url()).href)
+  await expect(card(page, "Start")).toBeVisible()
+  await still(page)
+  const now = async () => {
+    const { file } = await api("WorkflowService/ExportWorkflow", { id })
+    const saved = JSON.parse(
+      Buffer.from(file as string, "base64").toString()
+    ) as Saved
+    for (const s of saved.steps)
+      s.position = { x: 0, y: 0, ...(s.position as object) }
+    return saved
+  }
+  return {
+    id,
+    now,
+    async links() {
+      const { steps, links } = await now()
+      const name = (id: string) => steps.find((s) => s.id === id)?.name
+      return links
+        .map((l) =>
+          l.output === "out"
+            ? `${name(l.from)} > ${name(l.to)}`
+            : `${name(l.from)}.${l.output} > ${name(l.to)}`
+        )
+        .toSorted()
+    },
+  }
+}
+
+type At = { x: number; y: number }
+
+export async function middle(of: Locator): Promise<At> {
+  const box = (await of.boundingBox())!
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+/** Presses the mouse at a place, and moves it to another one. */
+export async function hold(page: Page, from: At, to: At) {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  // The first moves only tell a drag from a click.
+  await page.mouse.move(from.x + 4, from.y + 4)
+  await page.mouse.move(to.x, to.y, { steps: 5 })
+}
+export async function drag(page: Page, from: At, to: At) {
+  await hold(page, from, to)
+  await page.mouse.up()
+}
+
+/** Where a card is held, away from its links. */
+export async function grip(page: Page, name: string): Promise<At> {
+  const box = (await card(page, name).boundingBox())!
+  return { x: box.x + 60, y: box.y + 16 }
+}
+export async function dragCard(page: Page, name: string, x: number, y: number) {
+  const from = await grip(page, name)
+  await drag(page, from, { x: from.x + x, y: from.y + y })
+}
+
+/** Selects several steps, the last one included. */
+export async function select(page: Page, ...names: string[]) {
+  for (const [i, name] of names.entries())
+    await card(page, name).click({
+      position: { x: 60, y: 16 },
+      modifiers: i > 0 ? ["ControlOrMeta"] : [],
+    })
+}
+
+/** Waits until the page has arrived: React hears nothing while it prepares a transition. */
+export const arrived = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => document.activeViewTransition === null))
+    .toBe(true)
+
+/** Waits until nothing moves on the canvas any more. */
+export async function still(page: Page) {
+  const places = () =>
+    canvas(page)
+      .locator(".react-flow__viewport, .react-flow__node")
+      .evaluateAll((all) => all.map((n) => n.getAttribute("style")).join())
+  let before = ""
+  await expect
+    .poll(async () => {
+      const now = await places()
+      const isStill = now === before
+      before = now
+      return isStill
+    })
+    .toBe(true)
+}
+
+export const settings = (page: Page) =>
+  page.getByRole("complementary", { name: /^Settings of/ })
+export const tile = (page: Page, name: string) =>
+  page
+    .getByRole("toolbar", { name: "Steps to add" })
+    .getByRole("button", { name, exact: true })

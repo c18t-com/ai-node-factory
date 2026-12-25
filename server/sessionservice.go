@@ -140,6 +140,8 @@ func (a *app) hears() factoryv1.Listening {
 		return factoryv1.Listening_LISTENING_WORKING
 	case a.listening > 0:
 		return factoryv1.Listening_LISTENING_WAITING
+	case slices.ContainsFunc(a.questions, func(q *question) bool { return q.given }):
+		return factoryv1.Listening_LISTENING_WORKING
 	case time.Since(a.lastCall) < silence:
 		return factoryv1.Listening_LISTENING_WORKING
 	default:
@@ -187,7 +189,12 @@ func (a *app) asked(r *factoryv1.Run) string {
 func card(v library.View) *factoryv1.WorkflowCard {
 	w := v.Workflow
 	c := &factoryv1.WorkflowCard{
-		Preview:  &factoryv1.Workflow{Id: w.GetId(), Name: w.GetName(), Links: w.GetLinks(), Groups: w.GetGroups()},
+		Preview: &factoryv1.Workflow{
+			Id:     w.GetId(),
+			Name:   cmp.Or(w.GetName(), "Untitled"),
+			Links:  w.GetLinks(),
+			Groups: w.GetGroups(),
+		},
 		Subtitle: w.GetDescription(),
 		Problems: uint32(len(v.Problems)),
 		Drawing:  canvas.Draw(proto.CloneOf(w), nil, nil),

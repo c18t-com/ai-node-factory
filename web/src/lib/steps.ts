@@ -2,6 +2,7 @@ import {
   Bot,
   Flag,
   FlaskConical,
+  Folder,
   Lightbulb,
   Split,
   UserCheck,
@@ -13,6 +14,8 @@ import type { Step } from "@/gen/factory/v1/workflow_pb"
 export type Kind = NonNullable<Step["kind"]["case"]>
 
 type Look = { label: string; icon: LucideIcon; tint: string; color: string }
+/** What the developer can add to a workflow. */
+export type Tile = Exclude<Kind, "start"> | "group"
 
 export const looks: Record<Kind, Look> = {
   start: {
@@ -57,6 +60,16 @@ export const looks: Record<Kind, Look> = {
     tint: "bg-muted text-foreground",
     color: "var(--muted-foreground)",
   },
+}
+
+export const tiles: Record<Tile, Pick<Look, "label" | "icon" | "tint">> = {
+  claude: looks.claude,
+  intersection: looks.intersection,
+  check: looks.check,
+  approval: looks.approval,
+  runWorkflow: looks.runWorkflow,
+  end: looks.end,
+  group: { label: "Group", icon: Folder, tint: "bg-muted text-foreground" },
 }
 
 export const lookOf = (step: Step | undefined) =>

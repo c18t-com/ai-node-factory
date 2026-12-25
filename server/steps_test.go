@@ -598,9 +598,10 @@ func TestRunAnotherWorkflow(t *testing.T) {
 		other.WorkflowId = s.imports(flow("start > x, x > end"))
 		s.starts(other.GetWorkflowId(), "Alone first, to accept its commands")
 		s.call("listen", nil, "")
-		s.calls("finish_step", finish("x"), "")
+		next := s.calls("finish_step", finish("x"), "")
 		s.becomes(s.run, "finished", func(v *factoryv1.WatchRunResponse) bool { return v.GetRun().GetEndedAt() != nil })
-		return s, s.follows(flow("start > go, go > a, a > end", another("go", other)))
+		s.starts(s.imports(flow("start > go, go > a, a > end", another("go", other))), request)
+		return s, s.answered(next)
 	}
 	t.Run("workflow-steps: Wait for its result", func(t *testing.T) {
 		s, first := start(t, &factoryv1.RunWorkflow{})
@@ -762,7 +763,8 @@ func TestCommandsToAccept(t *testing.T) {
 	}
 	t.Run("workflow-steps: Command added by Claude", func(t *testing.T) {
 		if got := edited(t, func(a *app, id string, change func(*factoryv1.Workflow) error) error {
-			return a.library.EditForClaude(id, change)
+			_, err := a.library.EditForClaude(id, change)
+			return err
 		}); !slices.Equal(got, []string{"echo > ran"}) {
 			t.Errorf("got %q to accept; want the command that Claude added", got)
 		}

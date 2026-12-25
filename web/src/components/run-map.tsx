@@ -19,14 +19,21 @@ import { go } from "@/lib/address"
 import { showRequest } from "./ask-card"
 import { StepHistory } from "./flow/activity"
 import { Find, markZoom } from "./flow/find"
-import { groupNodes, links, stepNodes } from "./flow/graph"
+import { useComings, useGlide } from "./flow/glide"
+import {
+  groupNodes,
+  links,
+  stepNodes,
+  type FlowLink,
+  type FlowNode,
+} from "./flow/graph"
 import { GroupCard, GroupTools } from "./flow/group-card"
 import { LinkLine, Obstacles } from "./flow/link"
 import { StepCard } from "./flow/step-card"
 import { MIN_ZOOM, Zoom } from "./flow/zoom"
 import { Moving } from "./motion"
 
-export const nodeTypes = { step: StepCard, group: GroupCard }
+export const nodeTypes = { step: StepCard, folder: GroupCard }
 export const edgeTypes = { link: LinkLine }
 const MAX_ZOOM = 1.4
 const CLOSE = 0.9
@@ -99,6 +106,7 @@ function Map({ view, run, folded, onFold, size }: Props & { size: Size }) {
   const [opened, setOpened] = useState<string>()
   const { workflow } = run
   const { drawing, steps } = view
+  const { boxes } = useGlide(drawing)
   const at = run.endedAt ? undefined : run.visits.at(-1)?.step
   const arrival = run.visits.length
   const group = workflow?.groups.find((g) => at && g.steps.includes(at))
@@ -136,16 +144,16 @@ function Map({ view, run, folded, onFold, size }: Props & { size: Size }) {
     width,
     flow,
   ])
-  if (!workflow || !drawing) return null
-
   const actionsOf = (id: string) =>
     run.visits.filter((v) => v.step === id).flatMap((v) => v.actions)
   const live = steps[at ?? ""] === StepState.WORKING
-  const step = workflow.steps.find((s) => s.id === opened)
+  const step = workflow?.steps.find((s) => s.id === opened)
   const child = run.visits.findLast((v) => v.step === opened)?.child
   const reveal = (id: string) => {
     setFollow(false)
-    const hidden = workflow.groups.find((g) => g.folded && g.steps.includes(id))
+    const hidden = workflow?.groups.find(
+      (g) => g.folded && g.steps.includes(id)
+    )
     if (hidden) onFold({ ...folded, [hidden.id]: false })
     setOpened(id)
     // Once its group is open.
@@ -160,33 +168,44 @@ function Map({ view, run, folded, onFold, size }: Props & { size: Size }) {
       hidden ? 150 : 0
     )
   }
+  const { nodes, edges } = useComings<FlowNode, FlowLink>(
+    {
+      nodes:
+        workflow && drawing
+          ? [
+              ...groupNodes(workflow, drawing, boxes, (g, inside) => {
+                const here = inside.find((s) => s.id === at)
+                return {
+                  state: steps[g.id],
+                  states: steps,
+                  at: here?.name,
+                  asked: here && view.asked,
+                  live: here !== undefined && live && g.folded,
+                  actions: here && actionsOf(here.id),
+                }
+              }),
+              ...stepNodes(workflow, drawing, boxes, (s) => ({
+                state: steps[s.id],
+                asked: s.id === at ? view.asked : undefined,
+                live: s.id === at && live,
+                actions: actionsOf(s.id),
+                document: run.documents.findLast((d) => d.step === s.id),
+                run: run.id,
+              })),
+            ]
+          : [],
+      edges: drawing ? links(drawing) : [],
+    },
+    drawing
+  )
+  if (!workflow || !drawing) return null
   return (
     <>
       <GroupTools value={{ fold: (id, on) => onFold({ ...folded, [id]: on }) }}>
         <ReactFlow
           aria-label="Map of the run"
-          nodes={[
-            ...groupNodes(workflow, drawing, (g, inside) => {
-              const here = inside.find((s) => s.id === at)
-              return {
-                state: steps[g.id],
-                states: steps,
-                at: here?.name,
-                asked: here && view.asked,
-                live: here !== undefined && live && g.folded,
-                actions: here && actionsOf(here.id),
-              }
-            }),
-            ...stepNodes(workflow, drawing, (s) => ({
-              state: steps[s.id],
-              asked: s.id === at ? view.asked : undefined,
-              live: s.id === at && live,
-              actions: actionsOf(s.id),
-              document: run.documents.findLast((d) => d.step === s.id),
-              run: run.id,
-            })),
-          ]}
-          edges={links(drawing)}
+          nodes={nodes}
+          edges={edges}
           onlyRenderVisibleElements
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}

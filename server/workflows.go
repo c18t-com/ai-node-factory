@@ -9,9 +9,11 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/c18t-com/ai-node-factory/server/canvas"
+	"github.com/c18t-com/ai-node-factory/server/editor"
 	factoryv1 "github.com/c18t-com/ai-node-factory/server/gen/factory/v1"
 	"github.com/c18t-com/ai-node-factory/server/gen/factory/v1/factoryv1connect"
 	"github.com/c18t-com/ai-node-factory/server/library"
+	"github.com/c18t-com/ai-node-factory/server/run"
 	"github.com/c18t-com/ai-node-factory/server/workflow"
 )
 
@@ -25,6 +27,9 @@ func newWorkflowHandler(a *app) (string, http.Handler) {
 
 func workflowError(err error) error {
 	if refusal, ok := errors.AsType[workflow.Refusal](err); ok {
+		return connect.NewError(connect.CodeInvalidArgument, refusal)
+	}
+	if refusal, ok := errors.AsType[run.Refusal](err); ok {
 		return connect.NewError(connect.CodeInvalidArgument, refusal)
 	}
 	if errors.Is(err, library.ErrNotFound) {
@@ -49,9 +54,18 @@ func (h workflowHandler) WatchWorkflow(
 		if err != nil {
 			return workflowError(err)
 		}
+		h.mu.Lock()
+		said, err := h.conversation(view)
+		answered := h.changed
+		h.mu.Unlock()
+		if err != nil {
+			return workflowError(err)
+		}
 		now := &factoryv1.WatchWorkflowResponse{
 			Workflow: view.Workflow, Problems: view.Problems, SaveState: view.State,
 			Drawing: canvas.Draw(proto.CloneOf(view.Workflow), nil, nil),
+			Version: view.Version, CanUndo: view.CanUndo, CanRedo: view.CanRedo,
+			Conversation: said,
 		}
 		// Another workflow changed, which may only concern this one through its problems.
 		if !proto.Equal(now, sent) {
@@ -62,6 +76,7 @@ func (h workflowHandler) WatchWorkflow(
 		}
 		select {
 		case <-changed:
+		case <-answered:
 		case <-ctx.Done():
 			return nil
 		case <-h.ctx.Done():
@@ -135,4 +150,55 @@ func (h workflowHandler) RestoreWorkflow(
 		return nil, workflowError(err)
 	}
 	return connect.NewResponse(&factoryv1.RestoreWorkflowResponse{}), nil
+}
+
+func (h workflowHandler) EditWorkflow(
+	_ context.Context, req *connect.Request[factoryv1.EditWorkflowRequest],
+) (*connect.Response[factoryv1.EditWorkflowResponse], error) {
+	var added []string
+	version, err := h.library.EditInGesture(req.Msg.GetId(), req.Msg.GetGesture(),
+		func(w *factoryv1.Workflow) (err error) {
+			added, err = editor.Apply(w, req.Msg.GetEdit())
+			return err
+		})
+	if err != nil {
+		return nil, workflowError(err)
+	}
+	return connect.NewResponse(&factoryv1.EditWorkflowResponse{Version: version, Added: added}), nil
+}
+
+func (h workflowHandler) UndoEdit(
+	_ context.Context, req *connect.Request[factoryv1.UndoEditRequest],
+) (*connect.Response[factoryv1.UndoEditResponse], error) {
+	if err := h.library.Undo(req.Msg.GetId()); err != nil {
+		return nil, workflowError(err)
+	}
+	return connect.NewResponse(&factoryv1.UndoEditResponse{}), nil
+}
+
+func (h workflowHandler) RedoEdit(
+	_ context.Context, req *connect.Request[factoryv1.RedoEditRequest],
+) (*connect.Response[factoryv1.RedoEditResponse], error) {
+	if err := h.library.Redo(req.Msg.GetId()); err != nil {
+		return nil, workflowError(err)
+	}
+	return connect.NewResponse(&factoryv1.RedoEditResponse{}), nil
+}
+
+func (h workflowHandler) SendMessage(
+	_ context.Context, req *connect.Request[factoryv1.SendMessageRequest],
+) (*connect.Response[factoryv1.SendMessageResponse], error) {
+	if err := h.sendMessage(req.Msg.GetWorkflow(), req.Msg.GetText(), req.Msg.GetStep()); err != nil {
+		return nil, workflowError(err)
+	}
+	return connect.NewResponse(&factoryv1.SendMessageResponse{}), nil
+}
+
+func (h workflowHandler) SendAgain(
+	_ context.Context, req *connect.Request[factoryv1.SendAgainRequest],
+) (*connect.Response[factoryv1.SendAgainResponse], error) {
+	if err := h.sendAgain(req.Msg.GetWorkflow()); err != nil {
+		return nil, workflowError(err)
+	}
+	return connect.NewResponse(&factoryv1.SendAgainResponse{}), nil
 }

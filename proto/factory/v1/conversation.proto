@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package factory.v1;
+
+option go_package = "github.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1";
+
+// Conversation is what the developer and Claude said about a workflow.
+message Conversation {
+  repeated Message messages = 1;
+  // Where the answer to the last message is.
+  Waiting waiting = 2;
+  // Messages ready to send, for what the workflow does not have yet.
+  repeated string suggestions = 3;
+  // The workflow is as the last answer left it.
+  bool can_undo = 4;
+}
+
+message Message {
+  string id = 1;
+  // From Claude, or else from the developer.
+  bool answer = 2;
+  string text = 3;
+  // The step it is about, with the name that it had.
+  string step = 4;
+  string step_name = 5;
+  repeated StepChange changes = 6;
+  // Commands that the changes let run without asking.
+  repeated string commands = 7;
+}
+
+message StepChange {
+  string step = 1;
+  string name = 2;
+  Changed changed = 3;
+}
+
+enum Changed {
+  // Left as it was, because the developer changed it meanwhile.
+  CHANGED_UNSPECIFIED = 0;
+  CHANGED_ADDED = 1;
+  CHANGED_SET = 2;
+  CHANGED_REMOVED = 3;
+}
+
+enum Waiting {
+  // Nothing is waited for.
+  WAITING_UNSPECIFIED = 0;
+  WAITING_WORKING = 1;
+  // Claude answers once the current step of a run is over.
+  WAITING_AFTER_STEP = 2;
+  // The skill has to be started again.
+  WAITING_NOT_LISTENING = 3;
+  // Claude stopped before answering: the message can be sent again.
+  WAITING_NOT_ANSWERED = 4;
+}

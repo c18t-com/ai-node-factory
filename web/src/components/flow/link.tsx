@@ -25,7 +25,7 @@ export function Obstacles({ children }: { children: ReactNode }) {
   // Selecting a step or running it changes the nodes, not their place.
   const key = JSON.stringify(
     nodes
-      .filter((n) => n.type !== "group" || n.data.group.folded)
+      .filter((n) => n.type !== "folder" || n.data.group.folded)
       .map(({ id, position, width = 0, height = 0 }) => ({
         id,
         ...position,
@@ -49,6 +49,7 @@ export function LinkLine({
   targetY,
   data,
   selected,
+  style,
 }: EdgeProps<FlowLink>) {
   const editing = useContext(LinkTools)
   const tools = data?.folded ? null : editing
@@ -70,6 +71,7 @@ export function LinkLine({
         interactionWidth={28}
         className={data?.moving ? "edge-moving" : undefined}
         style={{
+          ...style,
           stroke:
             data?.moving || active
               ? "var(--work)"

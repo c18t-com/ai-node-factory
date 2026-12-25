@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -251,5 +252,67 @@ func TestFilesOutsideTheFolderAreOutOfReach(t *testing.T) {
 	}
 	if _, _, err := inside.Get("GONE"); !errors.Is(err, library.ErrNotFound) {
 		t.Errorf("got %v; want %v", err, library.ErrNotFound)
+	}
+}
+
+func TestCommandsStayToAccept(t *testing.T) {
+	any := &factoryv1.ClaudeStep{Commands: factoryv1.CommandRule_COMMAND_RULE_RUN}
+	refused := &factoryv1.ClaudeStep{
+		Commands: factoryv1.CommandRule_COMMAND_RULE_REFUSE, AllowedCommands: []string{"rm -r build"},
+	}
+	claude := func(w *factoryv1.Workflow) *factoryv1.ClaudeStep { return workflow.Step(w, "a").GetClaude() }
+	for name, c := range map[string]struct {
+		imported *factoryv1.ClaudeStep
+		change   func(w *factoryv1.Workflow)
+		want     []string
+	}{
+		"step renamed": {any, func(w *factoryv1.Workflow) {
+			workflow.Step(w, "a").Name = "Build"
+		}, []string{`Any command that Claude chooses, at the step "Build"`}},
+		"step copied, then the first one removed": {any, func(w *factoryv1.Workflow) {
+			workflow.Step(w, "a").Id = "b"
+		}, []string{`Any command that Claude chooses, at the step "A"`}},
+		"copied, then written in another folder": {refused, func(w *factoryv1.Workflow) {
+			w.Steps = append(w.GetSteps(), &factoryv1.Step{Id: "b", Kind: &factoryv1.Step_Check{Check: &factoryv1.Check{
+				Commands: []*factoryv1.Command{{Id: "c", Run: "rm -r build", Folder: "web/"}},
+			}}})
+		}, []string{"rm -r build (in web)"}},
+		"rule changed": {refused, func(w *factoryv1.Workflow) {
+			claude(w).Commands = factoryv1.CommandRule_COMMAND_RULE_UNSPECIFIED
+		}, []string{"rm -r build"}},
+		"command replaced by the developer": {refused, func(w *factoryv1.Workflow) {
+			claude(w).Commands = factoryv1.CommandRule_COMMAND_RULE_UNSPECIFIED
+			claude(w).AllowedCommands = []string{"npm test"}
+		}, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := open(t, filepath.Join(t.TempDir(), "workflows"))
+			content, err := workflow.Encode(&factoryv1.Workflow{Steps: []*factoryv1.Step{
+				{Id: "start", Kind: &factoryv1.Step_Start{Start: &factoryv1.Start{}}},
+				{Id: "a", Name: "A", Kind: &factoryv1.Step_Claude{Claude: c.imported}},
+			}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			id, err := s.Import(content)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := s.Edit(id, func(w *factoryv1.Workflow) error {
+				c.change(w)
+				return nil
+			}); err != nil {
+				t.Fatal(err)
+			}
+			if got := s.ToAccept(id); !slices.Equal(got, c.want) {
+				t.Errorf("got %q to accept; want %q", got, c.want)
+			}
+			if err := s.Accept(id, c.want); err != nil {
+				t.Fatal(err)
+			}
+			if got := s.ToAccept(id); len(got) != 0 {
+				t.Errorf("got %q once accepted; want nothing", got)
+			}
+		})
 	}
 }

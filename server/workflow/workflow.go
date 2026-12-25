@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"reflect"
 	"slices"
 
 	"google.golang.org/protobuf/encoding/protojson"
@@ -34,7 +35,7 @@ const (
 // document is a workflow file. It is read piece by piece, to say which one is wrong.
 type document struct {
 	ID          string            `json:"id,omitempty"`
-	Name        string            `json:"name"`
+	Name        *string           `json:"name"`
 	Description string            `json:"description"`
 	Steps       []json.RawMessage `json:"steps"`
 	Links       []json.RawMessage `json:"links"`
@@ -49,7 +50,7 @@ func Encode(w *factoryv1.Workflow) ([]byte, error) {
 	if err := errors.Join(err1, err2, err3); err != nil {
 		return nil, err
 	}
-	return json.MarshalIndent(document{w.GetId(), w.GetName(), w.GetDescription(), steps, links, groups}, "", "  ")
+	return json.MarshalIndent(document{w.GetId(), new(w.GetName()), w.GetDescription(), steps, links, groups}, "", "  ")
 }
 
 func encodeAll[M proto.Message](messages []M) ([]json.RawMessage, error) {
@@ -69,10 +70,10 @@ func Parse(file []byte) (*factoryv1.Workflow, error) {
 		return nil, ErrNotJSON
 	}
 	var raw document
-	if err := json.Unmarshal(file, &raw); err != nil || raw.Name == "" || raw.Steps == nil || raw.Links == nil {
+	if err := json.Unmarshal(file, &raw); err != nil || raw.Name == nil || raw.Steps == nil || raw.Links == nil {
 		return nil, ErrNotWorkflow
 	}
-	w := &factoryv1.Workflow{Id: raw.ID, Name: raw.Name, Description: raw.Description}
+	w := &factoryv1.Workflow{Id: raw.ID, Name: *raw.Name, Description: raw.Description}
 	var err error
 	if w.Steps, err = parseAll(raw.Steps, func() *factoryv1.Step { return &factoryv1.Step{} }, ErrStep); err != nil {
 		return nil, err
@@ -94,7 +95,7 @@ func parseAll[M proto.Message](files []json.RawMessage, empty func() M, refusal 
 	var all []M
 	for _, file := range files {
 		message := empty()
-		if protojson.Unmarshal(file, message) != nil || !settingsKnown(message) {
+		if protojson.Unmarshal(file, message) != nil || !Known(message) {
 			return nil, refusal
 		}
 		all = append(all, message)
@@ -102,8 +103,11 @@ func parseAll[M proto.Message](files []json.RawMessage, empty func() M, refusal 
 	return all, nil
 }
 
-// settingsKnown refuses the numbers that stand for no setting, and the positions that are not on the canvas.
-func settingsKnown(m proto.Message) bool {
+// farthest is the end of the canvas.
+const farthest = 1e6
+
+// Known refuses the numbers that stand for no setting, and the positions that are not on the canvas.
+func Known(m proto.Message) bool {
 	return protorange.Range(m.ProtoReflect(), func(at protopath.Values) error {
 		last := at.Index(-1)
 		field := last.Step.FieldDescriptor
@@ -118,7 +122,7 @@ func settingsKnown(m proto.Message) bool {
 				return ErrStep
 			}
 		case float64:
-			if math.IsNaN(value) || math.IsInf(value, 0) {
+			if math.IsNaN(value) || math.Abs(value) > farthest {
 				return ErrStep
 			}
 		}
@@ -128,6 +132,9 @@ func settingsKnown(m proto.Message) bool {
 
 // Validate refuses what no workflow can be, finished or not.
 func Validate(w *factoryv1.Workflow) error {
+	if !Known(w) {
+		return ErrStep
+	}
 	steps := map[string]*factoryv1.Step{}
 	starts := 0
 	for _, s := range w.GetSteps() {
@@ -184,6 +191,21 @@ func pathsReadable(i *factoryv1.Intersection) bool {
 		seen[p.GetId()] = true
 	}
 	return len(seen) >= 2 && (i.GetFallback() == "" || seen[i.GetFallback()])
+}
+
+// Step gives a step by its identifier, or nil.
+func Step(w *factoryv1.Workflow, id string) *factoryv1.Step {
+	for _, s := range w.GetSteps() {
+		if s.GetId() == id {
+			return s
+		}
+	}
+	return nil
+}
+
+// SameKind tells whether two steps do the same kind of thing, whatever their settings.
+func SameKind(a, b *factoryv1.Step) bool {
+	return reflect.TypeOf(a.GetKind()) == reflect.TypeOf(b.GetKind())
 }
 
 // Output is a way out of a step. Its name is empty when there is only one.

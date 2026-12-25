@@ -80,6 +80,7 @@ func TestRefusals(t *testing.T) {
 		"unknown choice, number":   {`"FILE_RULE_SOME"`, `99`, workflow.ErrStep},
 		"unknown choice in a list": {`"SOURCE_FILES"`, `99`, workflow.ErrStep},
 		"impossible position":      {`"x": 10`, `"x": "NaN"`, workflow.ErrStep},
+		"position out of reach":    {`"x": 10`, `"x": 1e300`, workflow.ErrStep},
 		"same step twice":          {`"id": "check"`, `"id": "build"`, workflow.ErrStep},
 		"a single path":            {`, { "id": "small", "name": "Small", "condition": "It is small" }`, ``, workflow.ErrStep},
 		"no start":                 {`"start": {`, `"end": {}, "x": {`, workflow.ErrStep},
