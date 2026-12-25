@@ -7,7 +7,7 @@ A task that lists requirements is done when every scenario of these requirements
 
 - [x] 1.1 Create `web`, `server`, `proto` and `plugin` at the root, with the dependencies of the design, the generated types and the `mise` tasks pointing to them; verify that the page follows the server through ConnectRPC in a browser test, that `mise run check` and `mise run build` pass and that `claude plugin validate` accepts the plugin
 - [x] 1.2 Add `mise run scenarios`, which compares test titles with the specs and with the ticked tasks; verify with its own tests: missing test, unknown scenario, ticked and unticked task
-- [ ] 1.3 Run `check`, `scenarios`, `build` and the browser tests in CI; verify that a pull request with a removed test is refused
+- [x] 1.3 Run `check`, `scenarios`, `build` and the browser tests in CI; verify that a pull request with a removed test is refused
 - [x] 1.4 Write the fake Claude: an MCP client that calls the tools and runs the hook; verify that it replays the path of the first trial
 - [x] 1.5 Install the plugin from a zip published online on macOS, Linux and Windows, without Node in reach of the plugin; verify that Claude Code starts the server and the hook on each
 - [x] 1.6 Try with a real Claude the points the design lists as not proven, and measure the hook; verify that each result is written in `design.md`, and stop to ask the developer if one fails
