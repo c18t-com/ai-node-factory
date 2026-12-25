@@ -32,7 +32,7 @@ depends = ["build:page"]
 run = "scripts/build.sh"
 
 [tasks.package]
-description = "Build the zip of a release, for the version in VERSION"
+description = "Build the zip of a release"
 depends = ["build"]
 run = "scripts/package.sh"
 
