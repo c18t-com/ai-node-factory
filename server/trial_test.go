@@ -84,6 +84,7 @@ func TestTrialPath(t *testing.T) {
 	claude.gets(`Step "notes"`, nil, "")
 	claude.writes("result.md", "", "not part of")
 	claude.writes("notes.md", "", "")
+	claude.writes("../elsewhere/notes.md", "", "not part of")
 	if said, err := claude.Hook("Stop", nil); err != nil || said.Decision != "block" {
 		t.Fatalf("stopping: %+v, %v", said, err)
 	}
@@ -162,4 +163,32 @@ func TestServerGoneDuringARun(t *testing.T) {
 		t.Fatal(err)
 	}
 	claude.writes("notes.md", "", "")
+}
+
+func TestOtherSitesAreRefused(t *testing.T) {
+	claude := open(t, t.TempDir())
+	address, err := os.ReadFile(filepath.Join(claude.home, "address"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, change := range map[string]func(*http.Request){
+		"another name for this machine": func(r *http.Request) { r.Host = "evil.example" },
+		"another page":                  func(r *http.Request) { r.Header.Set("Origin", "https://evil.example") },
+	} {
+		req, err := http.NewRequest(http.MethodPost,
+			"http://"+string(address)+factoryv1connect.TrialServiceAnswerTrialProcedure, strings.NewReader("{}"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		change(req)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		if res.StatusCode != http.StatusForbidden {
+			t.Errorf("%s: %s", name, res.Status)
+		}
+	}
 }

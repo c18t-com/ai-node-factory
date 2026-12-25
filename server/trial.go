@@ -217,7 +217,7 @@ func (t *trial) hook(w http.ResponseWriter, r *http.Request) {
 	defer t.mu.Unlock()
 	answer := t.decide(hook)
 	t.log(hook.Event, map[string]any{
-		"tool": hook.Tool, "input": hook.ToolInput, "agent": hook.AgentID != "", "says": answer,
+		"tool": hook.Tool, "file": hook.ToolInput["file_path"], "agent": hook.AgentID != "", "says": answer,
 	})
 	if answer != nil {
 		_ = json.NewEncoder(w).Encode(answer)
@@ -247,7 +247,8 @@ func (t *trial) decide(hook hookInput) *hookAnswer {
 	switch hook.Tool {
 	case "Write", "Edit", "NotebookEdit":
 		file, _ := hook.ToolInput["file_path"].(string)
-		allowed = file != "" && filepath.Base(file) == now.file && (hook.AgentID != "") == now.agent
+		allowed = now.file != "" && filepath.Clean(file) == filepath.Join(hook.Folder, now.file) &&
+			(hook.AgentID != "") == now.agent
 	case "Agent":
 		allowed = now.agent
 	case "Skill":
@@ -260,6 +261,18 @@ func (t *trial) decide(hook hookInput) *hookAnswer {
 		Event: hook.Event, Decision: "deny",
 		Reason: "This is not part of the current step. Call next_step to know what to do.",
 	}}
+}
+
+// onlyOurPage refuses the pages of other sites, including under a name of theirs that leads to this machine.
+func onlyOurPage(address string, routes http.Handler) http.Handler {
+	sameOrigin := http.NewCrossOriginProtection().Handler(routes)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Host != address {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		sameOrigin.ServeHTTP(w, r)
+	})
 }
 
 func serveTrial(home string) error {
@@ -290,7 +303,7 @@ func serveTrial(home string) error {
 	routes.Handle("/", http.FileServerFS(dist))
 	routes.Handle(factoryv1connect.NewTrialServiceHandler(t))
 	routes.HandleFunc("POST /hook", t.hook)
-	go func() { _ = http.Serve(listener, routes) }()
+	go func() { _ = http.Serve(listener, onlyOurPage(t.at.Address, routes)) }()
 	if err := os.WriteFile(filepath.Join(home, "address"), []byte(t.at.Address), 0o600); err != nil {
 		return err
 	}

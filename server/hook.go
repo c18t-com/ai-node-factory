@@ -23,6 +23,7 @@ type hookInput struct {
 	Event     string         `json:"hook_event_name"`
 	Source    string         `json:"source"`
 	SessionID string         `json:"session_id"`
+	Folder    string         `json:"cwd"`
 	AgentID   string         `json:"agent_id"`
 	Tool      string         `json:"tool_name"`
 	ToolInput map[string]any `json:"tool_input"`
