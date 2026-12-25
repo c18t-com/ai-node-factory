@@ -2,7 +2,7 @@
 buf = "1.76.0"
 go = "1.27.5"
 golangci-lint = "2.16.0"
-node = "24.22.2"
+node = "24.24.0"
 "npm:@fission-ai/openspec" = "2.4.2"
 
 [tasks.hooks]
