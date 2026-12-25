@@ -1,0 +1,15 @@
+version: "2"
+
+linters:
+  default: standard
+
+formatters:
+  enable:
+    - goimports
+    - golines
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/c18t-com/ai-node-factory
+    golines:
+      max-len: 120

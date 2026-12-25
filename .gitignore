@@ -1,1 +1,7 @@
 CLAUDE.local.md
+node_modules
+reports
+server/dist
+plugin/server/factory-*
+plugin/server/factory.exe
+.DS_Store

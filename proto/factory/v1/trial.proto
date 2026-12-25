@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package factory.v1;
+
+option go_package = "github.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1";
+
+// TrialService shows a fixed path of four steps, to try the link with Claude before the real engine.
+service TrialService {
+  // WatchTrial sends the current step at once, then each time it changes.
+  rpc WatchTrial(WatchTrialRequest) returns (stream WatchTrialResponse) {}
+  // AnswerTrial answers the step that waits for the developer.
+  rpc AnswerTrial(AnswerTrialRequest) returns (AnswerTrialResponse) {}
+}
+
+message WatchTrialRequest {}
+
+message WatchTrialResponse {
+  // Name of the current step, empty once the path is finished.
+  string step = 1;
+  // Claude waits for an answer from the page.
+  bool waiting = 2;
+}
+
+message AnswerTrialRequest {
+  string answer = 1;
+}
+
+message AnswerTrialResponse {}

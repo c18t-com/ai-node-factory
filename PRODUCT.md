@@ -10,14 +10,14 @@ web
 
 A Claude Code plugin that bundles a skill, an MCP server and hooks. The MCP server also serves the local web app.
 
-- **Tools:** versions and tasks live in `mise.toml`. Node, npm, TypeScript.
-- **Web app:** React, Vite, Tailwind, shadcn/ui, React Flow (`@xyflow/react`) and dagre for the canvas, zustand for all the data of the page, `react-markdown`.
-- **Server:** `@modelcontextprotocol/server` to talk to Claude, `hono` and `@hono/node-server` for the page, server-sent events for live updates.
-- **Shared:** `zod` checks the workflows, with the same types in the page and the server.
+- **Tools:** versions and tasks live in `mise.toml`. Go for the server, Node and TypeScript to build the page.
+- **Server:** one Go program that is the MCP server, the web server and the hooks. It carries the page, and holds all the logic. The official MCP SDK for Go talks to Claude.
+- **Page and server:** ConnectRPC. The `.proto` files define what they exchange, and `buf` generates the types on both sides.
+- **Web app:** React, Vite, Tailwind, shadcn/ui, React Flow (`@xyflow/react`) for the canvas, zustand for what the page receives, `react-markdown`. It only reflects the server.
 - **Storage:** JSON files in a personal folder on the machine. No database.
-- **Quality:** Vitest, Playwright, ESLint, Prettier.
+- **Quality:** Go tests, Vitest, Playwright, golangci-lint, ESLint, Prettier.
 
-One npm project with `web`, `server` and `shared` folders, published already built. The prototype becomes the web app, screen by screen, and is deleted once everything is moved.
+Folders: `web`, `server`, `proto` and `plugin`. The plugin is published with the program already built for each system: nothing else to install. The prototype becomes the web app, screen by screen, and is deleted once everything is moved.
 
 Left out until a need appears: React Query, a database, WebSocket, a monorepo, channels (still a research preview).
 

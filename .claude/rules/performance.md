@@ -1,3 +1,9 @@
+---
+paths:
+  - "web/**"
+  - "prototype/**"
+---
+
 # Performance: no lag the user can feel
 
 - The goal is not speed records, only an interface that never freezes. Do not add complexity for a gain nobody notices.

@@ -13,4 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
-      - run: mise run specs
+      - run: mise run install
+      - run: mise run gen && git diff --exit-code
+      - run: mise run check
+      - run: mise run build
