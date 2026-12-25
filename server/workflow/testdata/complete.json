@@ -1,0 +1,49 @@
+{
+  "name": "Complete",
+  "description": "Every kind of step",
+  "steps": [
+    { "id": "start", "name": "Idea", "position": { "x": 10, "y": 20.5 }, "start": { "mentions": ["Why"] } },
+    {
+      "id": "size", "name": "Big or small?", "position": { "x": 0, "y": 200 },
+      "intersection": {
+        "paths": [{ "id": "big", "name": "Big", "condition": "It is big" }, { "id": "small", "name": "Small", "condition": "It is small" }],
+        "doubt": "DOUBT_CLOSEST", "strict": true, "fallback": "small", "advice": "Count the files", "looksAt": ["SOURCE_REQUEST", "SOURCE_FILES"]
+      }
+    },
+    {
+      "id": "build", "name": "Build", "note": "For the team", "position": { "x": 0, "y": 400 },
+      "claude": {
+        "instructions": "Write the code", "conditions": ["It builds"], "document": "plan.md", "noQuestions": true,
+        "commands": "COMMAND_RULE_REFUSE", "allowedCommands": ["npm test"], "files": "FILE_RULE_SOME", "paths": ["src/"],
+        "model": "MODEL_OPUS", "effort": "EFFORT_HIGH", "freshMemory": true, "skills": ["tdd"]
+      }
+    },
+    {
+      "id": "check", "name": "Check", "position": { "x": 0, "y": 600 },
+      "check": {
+        "commands": [{ "id": "tests", "name": "Tests", "run": "npm test", "folder": "web", "minutes": 5 }, { "id": "lint", "name": "Lint", "run": "npm run lint", "mayFail": true }],
+        "order": "ORDER_TOGETHER", "attempts": 5, "goOnAnyway": true, "fullOutput": true
+      }
+    },
+    {
+      "id": "review", "name": "Your approval", "position": { "x": 0, "y": 800 },
+      "approval": { "message": "Look at it", "shows": ["SHOWN_SUMMARY", "SHOWN_PREVIEW"], "checklist": ["I tried it"], "needsReason": true }
+    },
+    { "id": "release", "name": "Release", "position": { "x": 0, "y": 1000 }, "runWorkflow": { "workflowId": "OTHER", "request": "Ship it", "doNotWait": true } },
+    { "id": "done", "name": "Done", "position": { "x": 0, "y": 1200 }, "end": { "report": "What changed" } }
+  ],
+  "links": [
+    { "from": "start", "output": "out", "to": "size" },
+    { "from": "size", "output": "big", "to": "build" },
+    { "from": "size", "output": "small", "to": "build" },
+    { "from": "build", "output": "out", "to": "check" },
+    { "from": "check", "output": "pass", "to": "review" },
+    { "from": "check", "output": "fail", "to": "build" },
+    { "from": "review", "output": "approved", "to": "release" },
+    { "from": "review", "output": "changes", "to": "build" },
+    { "from": "release", "output": "out", "to": "done" }
+  ],
+  "groups": [
+    { "id": "work", "name": "Work", "folded": true, "steps": ["build", "check"], "box": { "x": -24, "y": 330, "width": 320, "height": 400 }, "moved": ["review"] }
+  ]
+}

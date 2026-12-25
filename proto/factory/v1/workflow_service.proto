@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package factory.v1;
+
+import "factory/v1/workflow.proto";
+
+option go_package = "github.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1";
+
+service WorkflowService {
+  // WatchWorkflow sends the workflow at once, then each time something about it changes.
+  rpc WatchWorkflow(WatchWorkflowRequest) returns (stream WatchWorkflowResponse) {}
+  // LoadOtherVersion gives up the changes of this session, for those saved by another one.
+  rpc LoadOtherVersion(LoadOtherVersionRequest) returns (LoadOtherVersionResponse) {}
+  // KeepAsCopy saves the changes of this session as a new workflow, and leaves the original to the other one.
+  rpc KeepAsCopy(KeepAsCopyRequest) returns (KeepAsCopyResponse) {}
+  rpc ExportWorkflow(ExportWorkflowRequest) returns (ExportWorkflowResponse) {}
+  // ImportWorkflow adds a new workflow, or says why the file is refused.
+  rpc ImportWorkflow(ImportWorkflowRequest) returns (ImportWorkflowResponse) {}
+}
+
+message WatchWorkflowRequest {
+  string id = 1;
+}
+
+message WatchWorkflowResponse {
+  Workflow workflow = 1;
+  // Empty when the workflow can be started.
+  repeated Problem problems = 2;
+  SaveState save_state = 3;
+}
+
+message Problem {
+  string step_id = 1;
+  string text = 2;
+}
+
+enum SaveState {
+  SAVE_STATE_UNSPECIFIED = 0;
+  SAVE_STATE_SAVED = 1;
+  // The disk refused the last change: it is tried again until it succeeds.
+  SAVE_STATE_NOT_SAVED = 2;
+  // Nothing is saved until the developer chooses a version.
+  SAVE_STATE_CHANGED_ELSEWHERE = 3;
+}
+
+message LoadOtherVersionRequest {
+  string id = 1;
+}
+
+message LoadOtherVersionResponse {}
+
+message KeepAsCopyRequest {
+  string id = 1;
+}
+
+message KeepAsCopyResponse {
+  string id = 1;
+}
+
+message ExportWorkflowRequest {
+  string id = 1;
+}
+
+message ExportWorkflowResponse {
+  bytes file = 1;
+}
+
+message ImportWorkflowRequest {
+  bytes file = 1;
+}
+
+message ImportWorkflowResponse {
+  string id = 1;
+}

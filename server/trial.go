@@ -23,6 +23,7 @@ import (
 
 	factoryv1 "github.com/c18t-com/ai-node-factory/server/gen/factory/v1"
 	"github.com/c18t-com/ai-node-factory/server/gen/factory/v1/factoryv1connect"
+	"github.com/c18t-com/ai-node-factory/server/library"
 )
 
 //go:embed all:dist
@@ -301,7 +302,13 @@ func serveTrial(home string) error {
 	}
 	routes := http.NewServeMux()
 	routes.Handle("/", http.FileServerFS(dist))
+	workflows, err := library.Open(filepath.Join(home, "workflows"))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = workflows.Close() }()
 	routes.Handle(factoryv1connect.NewTrialServiceHandler(t))
+	routes.Handle(newWorkflowHandler(workflows))
 	routes.HandleFunc("POST /hook", t.hook)
 	go func() { _ = http.Serve(listener, onlyOurPage(t.at.Address, routes)) }()
 	if err := os.WriteFile(filepath.Join(home, "address"), []byte(t.at.Address), 0o600); err != nil {
