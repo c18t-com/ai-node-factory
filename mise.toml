@@ -1,4 +1,7 @@
 [tools]
+buf = "1.76.0"
+go = "1.27.5"
+golangci-lint = "2.16.0"
 node = "24.22.2"
 "npm:@fission-ai/openspec" = "2.4.2"
 
@@ -7,44 +10,81 @@ description = "Enable the git hooks that refuse commits and pushes on main (once
 run = "git config core.hooksPath .githooks"
 
 [tasks.install]
-description = "Install the npm packages"
-dir = "prototype"
-run = "npm ci"
+description = "Install the packages and the browser of the tests"
+run = ["npm ci", "npx playwright install --with-deps chromium", "go -C server mod download"]
 
-[tasks.dev]
-description = "Start the prototype on http://127.0.0.1:5199"
-dir = "prototype"
-run = "npm run dev -- --host 127.0.0.1 --port 5199 --strictPort"
+[tasks.gen]
+description = "Generate the Go and TypeScript types from the .proto files"
+run = "buf generate"
 
-[tasks.build]
-description = "Build the prototype"
-dir = "prototype"
+[tasks."build:page"]
+description = "Build the page, which the Go program carries"
 run = "npm run build"
 
-[tasks.lint]
-description = "Lint the code"
-dir = "prototype"
+[tasks."build:here"]
+description = "Build the program into the plugin, for this machine only"
+depends = ["build:page"]
+run = "scripts/build.sh --here"
+
+[tasks.build]
+description = "Build the program into the plugin, for every system"
+depends = ["build:page"]
+run = "scripts/build.sh"
+
+[tasks."lint:web"]
 run = "npm run lint"
 
+[tasks."lint:proto"]
+run = "buf lint"
+
+[tasks."lint:server"]
+depends = ["build:page"]
+dir = "server"
+run = ["golangci-lint fmt --diff", "golangci-lint run"]
+
+[tasks.lint]
+description = "Lint the code and check its format"
+depends = ["lint:*"]
+
 [tasks.typecheck]
-description = "Check the types"
-dir = "prototype"
+description = "Check the types of the page"
 run = "npm run typecheck"
+
+[tasks."test:web"]
+run = "npm test"
+
+[tasks."test:server"]
+depends = ["build:page"]
+dir = "server"
+run = "mkdir -p ../reports && go test -race -json ./... > ../reports/go.jsonl || { grep -E '\"Action\":\"(output|fail)\"' ../reports/go.jsonl; exit 1; }"
 
 [tasks.test]
 description = "Run the tests"
-dir = "prototype"
-run = "npm test"
+depends = ["test:*"]
 
-[tasks.format]
-description = "Format the code"
-dir = "prototype"
-run = "npm run format"
+[tasks.e2e]
+description = "Run the tests in a browser, against the real program"
+depends = ["build:here"]
+run = "npm run e2e"
 
-[tasks.check]
-description = "Run every check at the same time"
-depends = ["lint", "typecheck", "test", "specs"]
+[tasks.scenarios]
+description = "Check that each scenario of the specs has its passing test"
+depends = ["test", "e2e"]
+run = "npm run scenarios"
 
 [tasks.specs]
 description = "Validate the OpenSpec specs"
 run = "openspec validate --all --strict --no-interactive"
+
+[tasks.check]
+description = "Run every check"
+depends = ["lint", "typecheck", "scenarios", "specs"]
+
+[tasks.format]
+description = "Format the code"
+run = ["npm run format", "cd server && golangci-lint fmt"]
+
+[tasks.prototype]
+description = "Start the prototype on http://127.0.0.1:5199"
+dir = "prototype"
+run = "npm run dev -- --host 127.0.0.1 --port 5199 --strictPort"

@@ -1,0 +1,5 @@
+{
+  "name": "ai-node-factory",
+  "version": "0.0.0",
+  "description": "Draw a workflow and have your Claude session follow it step by step."
+}

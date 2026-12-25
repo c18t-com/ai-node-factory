@@ -1,0 +1,8 @@
+/*
+!/web
+!/scripts
+!/e2e
+!/plugin
+!/*.ts
+!/eslint.config.js
+web/src/gen
