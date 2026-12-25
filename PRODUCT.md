@@ -13,7 +13,7 @@ A Claude Code plugin that bundles a skill, an MCP server and hooks. The MCP serv
 - **Tools:** versions and tasks live in `mise.toml`. Go for the server, Node and TypeScript to build the page.
 - **Server:** one Go program that is the MCP server, the web server and the hooks. It carries the page, and holds all the logic. The official MCP SDK for Go talks to Claude.
 - **Page and server:** ConnectRPC. The `.proto` files define what they exchange, and `buf` generates the types on both sides.
-- **Web app:** React, Vite, Tailwind, shadcn/ui, React Flow (`@xyflow/react`) for the canvas, zustand for what the page receives, `react-markdown`. It only reflects the server.
+- **Web app:** React with its compiler, Vite, Tailwind, shadcn/ui, React Flow (`@xyflow/react`) for the canvas, zustand for what the page receives, `react-markdown`. It only reflects the server.
 - **Storage:** JSON files in a personal folder on the machine. No database.
 - **Quality:** Go tests, Vitest, Playwright, golangci-lint, ESLint, Prettier.
 

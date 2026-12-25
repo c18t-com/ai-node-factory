@@ -11,16 +11,21 @@ const server = createClient(
   createConnectTransport({ baseUrl: location.origin })
 )
 
+async function follow(
+  signal: AbortSignal,
+  show: (now: WatchTrialResponse) => void
+) {
+  for await (const now of server.watchTrial({}, { signal })) show(now)
+}
+
 /** shortcut: shows the trial path only, replaced by the frame of the app (task 3.2). */
 export function App() {
   const [now, setNow] = useState<WatchTrialResponse>()
   useEffect(() => {
     const page = new AbortController()
-    const watch = async () => {
-      for await (const step of server.watchTrial({}, { signal: page.signal }))
-        setNow(step)
-    }
-    watch().catch((e) => page.signal.aborted || console.error(e))
+    follow(page.signal, setNow).catch(
+      (e) => page.signal.aborted || console.error(e)
+    )
     return () => page.abort()
   }, [])
   return (
