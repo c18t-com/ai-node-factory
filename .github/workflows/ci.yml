@@ -8,14 +8,78 @@ on:
 permissions:
   contents: read
 
+# A new push makes the previous one useless.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  # The ruleset on main requires this job by name: renaming it blocks every PR.
-  ci:
+  code:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
-      - run: mise run install
+      - run: mise exec -- npm ci
       - run: mise run gen && git diff --exit-code
-      - run: mise run check
+      - run: "mise run lint ::: typecheck ::: test ::: specs"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: code
+          path: |
+            reports/go.jsonl
+            reports/vitest.json
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - run: mise exec -- npm ci
       - run: mise run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      # The other parts still tell what else is wrong.
+      fail-fast: false
+      matrix:
+        # What measures speed runs alone on its machine.
+        part: [pages 1/4, pages 2/4, pages 3/4, pages 4/4, speed]
+    name: e2e (${{ matrix.part }})
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - run: mise run install
+      - run: mise run build:here
+      - name: Run the tests
+        run: |
+          read -r project shard <<< "${{ matrix.part }}"
+          mise exec -- npx playwright test --no-deps --project "$project" ${shard:+--shard "$shard"}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-${{ strategy.job-index }}
+          path: reports/playwright.json
+
+  # The ruleset on main requires this job by name: renaming it blocks every PR.
+  # It always runs: a job that is skipped would count as passed.
+  ci:
+    needs: [code, build, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        run: '[ "${{ needs.code.result }} ${{ needs.build.result }} ${{ needs.e2e.result }}" = "success success success" ]'
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: node
+      - uses: actions/download-artifact@v8
+        with:
+          name: code
+          path: reports
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: e2e-*
+          path: reports
+      - run: npm run scenarios

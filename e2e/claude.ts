@@ -516,12 +516,16 @@ export async function still(page: Page) {
       .evaluateAll((all) => all.map((n) => n.getAttribute("style")).join())
   let before = ""
   await expect
-    .poll(async () => {
-      const now = await places()
-      const isStill = now === before
-      before = now
-      return isStill
-    })
+    .poll(
+      async () => {
+        const now = await places()
+        const isStill = now === before
+        before = now
+        return isStill
+      },
+      // The default waits longer and longer, up to a second for nothing.
+      { intervals: [100] }
+    )
     .toBe(true)
 }
 
