@@ -17,7 +17,7 @@ A Claude Code plugin that bundles a skill, an MCP server and hooks. The MCP serv
 - **Storage:** JSON files in a personal folder on the machine. No database.
 - **Quality:** Go tests, Vitest, Playwright, golangci-lint, ESLint, Prettier.
 
-Folders: `web`, `server`, `proto` and `plugin`. The plugin is published with the program already built for each system: nothing else to install. The prototype becomes the web app, screen by screen, and is deleted once everything is moved.
+Folders: `web`, `server`, `proto` and `plugin`. The plugin is published with the program already built for each system: nothing else to install.
 
 Left out until a need appears: React Query, a database, WebSocket, a monorepo, channels (still a research preview).
 
@@ -53,8 +53,6 @@ Out of scope for now: versioning workflows.
 
 Undecided:
 
-- The list of node types and the kinds of conditions.
-- How strictly the hooks can enforce the path.
 - Support for agents other than Claude.
 
 ## Evidence on Hand

@@ -67,6 +67,12 @@ description = "Run the tests in a browser, against the real program"
 depends = ["build:here"]
 run = "npm run e2e"
 
+[tasks.trial]
+description = "Make a real Claude follow a path and draw workflows, on your own account (about 5 minutes)"
+depends = ["build:here"]
+dir = "server"
+run = "go test -tags trial -run TestTrial -count 1 -timeout 30m -v ."
+
 [tasks.scenarios]
 description = "Check that each scenario of the specs has its passing test"
 depends = ["test", "e2e"]
@@ -83,8 +89,3 @@ depends = ["lint", "typecheck", "scenarios", "specs"]
 [tasks.format]
 description = "Format the code"
 run = ["npm run format", "cd server && go fix ./... && golangci-lint fmt"]
-
-[tasks.prototype]
-description = "Start the prototype on http://127.0.0.1:5199"
-dir = "prototype"
-run = "npm run dev -- --host 127.0.0.1 --port 5199 --strictPort"

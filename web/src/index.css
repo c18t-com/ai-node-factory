@@ -60,7 +60,7 @@
 
 :root {
   --work: oklch(0.55 0.19 258);
-  --you: oklch(0.62 0.14 70);
+  --you: oklch(0.52 0.12 70);
   --done: oklch(0.56 0.13 155);
   --decision: oklch(0.54 0.1 195);
   --check: oklch(0.55 0.15 320);
@@ -77,7 +77,7 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.5 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);

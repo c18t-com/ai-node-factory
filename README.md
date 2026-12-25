@@ -1,0 +1,65 @@
+# AI Node Factory
+
+Draw a workflow, and have your Claude Code session follow it step by step.
+
+Steps written in a `CLAUDE.md` or a skill are advice that Claude may drift from. Here the workflow is a drawing that the session has to follow: it receives one step at a time, and what a step does not allow is refused.
+
+- **Draw it** by hand, or describe it to Claude, which adds the steps in front of you.
+- **Run it** on a request. The page shows where Claude is, what it does, and what it waits for from you.
+- **Answer in the page**: questions, commands to allow, files to read, approvals.
+
+## Installing
+
+There is no release yet: build the plugin from this repository. You need [Claude Code](https://code.claude.com/docs) (tried with 2.1.358) and [mise](https://mise.jdx.dev), which brings the right versions of everything else.
+
+```sh
+git clone https://github.com/c18t-com/ai-node-factory.git
+cd ai-node-factory
+mise trust && mise install
+mise exec -- npm ci
+mise run build:here
+```
+
+Then start Claude Code in your project with the plugin:
+
+```sh
+claude --plugin-dir /path/to/ai-node-factory/plugin
+```
+
+## First workflow
+
+1. In Claude Code, type `/ai-node-factory:start`. The page opens in your browser.
+2. Open **Workflows**, then create one, or open one of the examples.
+3. Describe it in the conversation, for example "Write a plan, wait for my approval, then build the feature and run the tests". You can also add steps by hand, and undo anything.
+4. Go back to **Home**, choose the workflow, write your request and start it.
+
+Keep the terminal open: the session works there, and the page stops with it.
+
+| Step         | What it does                                                                           |
+| ------------ | -------------------------------------------------------------------------------------- |
+| Claude       | Works from your instructions, with the files, commands, model and memory that you allow |
+| Check        | Runs commands, and goes one way or the other on their result                           |
+| Intersection | Claude chooses a path from your conditions, and asks when in doubt                     |
+| Approval     | Waits for you                                                                          |
+| Run workflow | Runs another workflow                                                                  |
+
+Workflows and runs are kept in `~/.ai-node-factory`, on your machine only. Share a workflow by exporting its file. The commands of an imported one wait for you to accept them.
+
+## Limits
+
+- It works with Claude Code only.
+- A session does one run at a time. Open another session to do two at once.
+- The path is enforced on what Claude does with its tools. The quality of the work inside a step is still up to Claude.
+- An accepted command can write any file. When a step limits its files, each command is put to you first, except those that you listed.
+- The page only answers on your machine, at an address made for the session.
+
+## Working on it
+
+```sh
+mise run install   # packages, and the browser of the tests
+mise run hooks     # once per clone: refuse commits on main
+mise run check     # every check, as in CI
+mise run trial     # a real Claude follows a path and draws ten workflows, on your account
+```
+
+`mise tasks` lists the others. What the product does is written in `openspec/specs`, and every scenario there has its test.

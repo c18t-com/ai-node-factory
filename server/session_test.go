@@ -70,25 +70,31 @@ func begin(t *testing.T, home, folder string) *session {
 	t.Helper()
 	s := open(t, home, folder)
 	s.call("open_page", nil, "")
-	jar, err := cookiejar.New(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s.browser = &http.Client{Jar: jar}
 	opened := s.Opened()
 	if len(opened) != 1 {
 		t.Fatalf("the browser opened %v; want one address", opened)
 	}
-	res, err := s.browser.Get(opened[0])
+	s.visit(opened[0])
+	return s
+}
+
+// visit opens the page like the browser does.
+func (s *session) visit(address string) {
+	s.t.Helper()
+	jar, err := cookiejar.New(nil)
 	if err != nil {
-		t.Fatal(err)
+		s.t.Fatal(err)
+	}
+	s.browser = &http.Client{Jar: jar}
+	res, err := s.browser.Get(address)
+	if err != nil {
+		s.t.Fatal(err)
 	}
 	_ = res.Body.Close()
 	s.address = "http://" + res.Request.URL.Host
 	s.runs = factoryv1connect.NewRunServiceClient(s.browser, s.address)
 	s.files = factoryv1connect.NewWorkflowServiceClient(s.browser, s.address)
 	s.around = factoryv1connect.NewSessionServiceClient(s.browser, s.address)
-	return s
 }
 
 func (s *session) call(tool string, input map[string]any, agent string) string {
