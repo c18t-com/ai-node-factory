@@ -11,7 +11,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.0.0"
+// version is set by the build of a release.
+var version = "0.0.0"
 
 func main() {
 	if err := start(); err != nil {

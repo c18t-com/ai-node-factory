@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../server"
 build() {
   extension=-$1-$2
   [ "$1" = windows ] && extension=.exe
-  CGO_ENABLED=0 GOOS=$1 GOARCH=$2 go build -trimpath -ldflags="-s -w" -o "../plugin/server/factory$extension" .
+  CGO_ENABLED=0 GOOS=$1 GOARCH=$2 go build -trimpath -ldflags="-s -w -X main.version=${VERSION:-0.0.0}" -o "../plugin/server/factory$extension" .
 }
 if [ "$1" = --here ]; then
   build "$(go env GOOS)" "$(go env GOARCH)"
