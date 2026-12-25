@@ -36,7 +36,7 @@ All the logic is in the server (`.claude/rules/architecture.md`). What the proto
 
 ### One program for each system, chosen at start
 
-`plugin/server/factory` is a short shell script that starts the program made for the machine, on macOS and Linux, Intel and ARM. Windows ignores it and starts `factory.exe`, found under the same name. The plugin is meant to be installed from a zip attached to a GitHub release (`archive` source), which needs neither Git nor npm.
+`plugin/server/factory` is a short shell script that starts the program made for the machine, on macOS and Linux, Intel and ARM. Windows ignores it and starts `factory.exe`, found under the same name. The plugin is installed from a zip attached to a GitHub release (`archive` source), which needs neither Git nor npm. Tried with Claude Code 2.1.358 on macOS, Linux and Windows, Intel and ARM: the program stays executable, and the server and the hook start on each.
 
 ### The MCP server is the server
 
