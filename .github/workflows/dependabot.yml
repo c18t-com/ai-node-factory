@@ -14,8 +14,12 @@ env:
 
 jobs:
   # GitHub merges the PR once ci passes.
+  # Not for the actions: ci does not try those of release.yml, which may write in the repository.
   merge:
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.pull_request.user.login == 'dependabot[bot]'
+      && !startsWith(github.head_ref, 'dependabot/github_actions/')
     runs-on: ubuntu-latest
     permissions:
       contents: write
