@@ -20,6 +20,7 @@ const (
 )
 
 func TestQuestions(t *testing.T) {
+	t.Parallel()
 	question := map[string]any{"question": "Who may use it?", "answers": []string{"Everyone", "Customers"}}
 	path := flow("start > a, a > b, b > end")
 	t.Run("developer-requests: Page closed meanwhile", func(t *testing.T) {
@@ -78,6 +79,7 @@ func TestQuestions(t *testing.T) {
 }
 
 func TestCommandRequests(t *testing.T) {
+	t.Parallel()
 	const install, more = "echo install", "echo install left-pad"
 	// The run comes to the step a, then b, then a again.
 	path := flow("start > a, a > b, b > a")
@@ -180,6 +182,7 @@ func TestCommandRequests(t *testing.T) {
 }
 
 func TestHesitations(t *testing.T) {
+	t.Parallel()
 	path := flow("start > which, which.small > a, which.big > b, a > end, b > end",
 		intersection("which", &factoryv1.Intersection{}))
 	hesitates := func(t *testing.T) (*session, calling) {
@@ -220,6 +223,7 @@ func TestHesitations(t *testing.T) {
 }
 
 func TestApprovalRequests(t *testing.T) {
+	t.Parallel()
 	waits := func(t *testing.T) (*session, calling) {
 		s, _ := on(
 			t,
@@ -251,6 +255,7 @@ func (s *session) tells(text string) {
 }
 
 func TestStuck(t *testing.T) {
+	t.Parallel()
 	stuck := func(t *testing.T) (*session, calling) {
 		s, _ := on(
 			t,
@@ -294,6 +299,7 @@ func TestStuck(t *testing.T) {
 }
 
 func TestRevisions(t *testing.T) {
+	t.Parallel()
 	path := func() *factoryv1.Workflow {
 		return flow("start > a, a > b, b > end", claude("a", func(c *factoryv1.ClaudeStep) { c.Document = "plan.md" }))
 	}
@@ -349,6 +355,7 @@ func TestRevisions(t *testing.T) {
 }
 
 func TestFreeMessages(t *testing.T) {
+	t.Parallel()
 	path := flow("start > a, a > b, b > end")
 	t.Run("developer-requests: Sent during a step", func(t *testing.T) {
 		s, _ := on(t, path)

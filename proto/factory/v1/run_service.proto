@@ -2,9 +2,9 @@ syntax = "proto3";
 
 package factory.v1;
 
+import "factory/v1/drawing.proto";
 import "factory/v1/run.proto";
 import "factory/v1/session_service.proto";
-import "factory/v1/workflow.proto";
 
 option go_package = "github.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1";
 
@@ -45,14 +45,16 @@ message StartRunResponse {
 
 message WatchRunRequest {
   string id = 1;
+  // Groups folded or opened in this page only, by identifier.
+  map<string, bool> folded = 2;
 }
 
 message WatchRunResponse {
   Run run = 1;
   RunState state = 2;
-  // By step.
+  // By step, and by folded group.
   map<string, StepState> steps = 3;
-  repeated Link followed = 4;
+  Drawing drawing = 4;
   // What Claude does now.
   Action doing = 5;
   // Claude Code waits for a confirmation in the terminal, about this.
@@ -61,6 +63,9 @@ message WatchRunResponse {
   string parent_title = 7;
   // The run can be changed from this session.
   bool ours = 8;
+  // What the developer is asked, in a few words.
+  string asked = 9;
+  string title = 10;
 }
 
 enum StepState {
@@ -123,14 +128,14 @@ message ReviseDocumentResponse {}
 message ReadDocumentRequest {
   string id = 1;
   string path = 2;
-  // From 1, the last one when it is not set.
+  // From 1.
   uint32 version = 3;
 }
 
 message ReadDocumentResponse {
   bytes content = 1;
-  // Content of the version before, to show what is new.
-  bytes previous = 2;
+  // Lines that the version before did not have, from 1.
+  repeated uint32 new_lines = 2;
 }
 
 message DeleteRunRequest {

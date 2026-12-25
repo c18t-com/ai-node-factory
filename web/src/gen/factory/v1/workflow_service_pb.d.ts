@@ -5,6 +5,7 @@
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 import type { Workflow } from "./workflow_pb";
+import type { Drawing } from "./drawing_pb";
 
 /**
  * Describes the file factory/v1/workflow_service.proto.
@@ -47,6 +48,11 @@ export declare type WatchWorkflowResponse = Message<"factory.v1.WatchWorkflowRes
    * @generated from field: factory.v1.SaveState save_state = 3;
    */
   saveState: SaveState;
+
+  /**
+   * @generated from field: factory.v1.Drawing drawing = 4;
+   */
+  drawing?: Drawing | undefined;
 };
 
 /**

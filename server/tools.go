@@ -151,8 +151,9 @@ func (a *app) openPage(_ context.Context, _ *mcp.CallToolRequest, in struct{ cal
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := a.open(a.site.url()); err != nil {
-		return answer("The browser did not open. Ask the developer to open " + a.site.url() + " then call listen.")
+	address := a.site.url()
+	if err := a.open(address); err != nil {
+		return answer("The browser did not open. Ask the developer to open " + address + " then call listen.")
 	}
 	return answer("The page is open. Call listen now.")
 }
@@ -389,22 +390,34 @@ func inFolder(folder, file string) string {
 	return path.Clean(filepath.ToSlash(relative))
 }
 
-// followLinks follows the links of the part of a path that exists.
-func followLinks(file string) string {
-	file = filepath.Clean(file)
+// followLinks follows the links of a path, even those that lead to a file that does not exist yet.
+func followLinks(file string) string { return followSome(filepath.Clean(file), 40) }
+
+func followSome(file string, left int) string {
 	if found, err := filepath.EvalSymlinks(file); err == nil {
 		return found
 	}
 	parent := filepath.Dir(file)
-	if parent == file {
+	if parent == file || left == 0 {
 		return file
 	}
-	return filepath.Join(followLinks(parent), filepath.Base(file))
+	if target, err := os.Readlink(file); err == nil {
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(followSome(parent, left-1), target)
+		}
+		return followSome(target, left-1)
+	}
+	return filepath.Join(followSome(parent, left), filepath.Base(file))
 }
 
 // keepVersion copies a file written for the developer, when it changed. It tells whether the file is there.
 func (a *app) keepVersion(r *factoryv1.Run, step, document string) bool {
-	content, err := os.ReadFile(filepath.Join(r.GetFolder(), document))
+	project, err := os.OpenRoot(r.GetFolder())
+	if err != nil {
+		return false
+	}
+	defer func() { _ = project.Close() }()
+	content, err := project.ReadFile(filepath.FromSlash(document))
 	if err != nil {
 		return false
 	}

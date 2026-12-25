@@ -1,19 +1,20 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"errors"
-	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/c18t-com/ai-node-factory/server/canvas"
 	factoryv1 "github.com/c18t-com/ai-node-factory/server/gen/factory/v1"
 	"github.com/c18t-com/ai-node-factory/server/run"
 	"github.com/c18t-com/ai-node-factory/server/runs"
@@ -91,7 +92,7 @@ func (h runHandler) WatchRun(
 	var sent *factoryv1.WatchRunResponse
 	for {
 		h.mu.Lock()
-		now, err := h.view(req.Msg.GetId())
+		now, err := h.view(req.Msg.GetId(), req.Msg.GetFolded())
 		changed := h.changed
 		h.mu.Unlock()
 		if err != nil {
@@ -273,27 +274,53 @@ func (h runHandler) ReadDocument(
 	if err != nil {
 		return nil, runError(err)
 	}
-	for _, d := range r.GetDocuments() {
-		if d.GetPath() != req.Msg.GetPath() {
-			continue
-		}
-		version := int(cmp.Or(req.Msg.GetVersion(), uint32(len(d.GetVersions()))))
-		if version > len(d.GetVersions()) {
-			break
-		}
-		content, err := h.disk.ReadCopy(r.GetId(), d.GetVersions()[version-1].GetCopy())
+	content, err := h.version(r, req.Msg.GetPath(), int(req.Msg.GetVersion()))
+	if err != nil {
+		return nil, runError(err)
+	}
+	res := &factoryv1.ReadDocumentResponse{Content: content}
+	if before := int(req.Msg.GetVersion()) - 1; before > 0 {
+		previous, err := h.version(r, req.Msg.GetPath(), before)
 		if err != nil {
 			return nil, runError(err)
 		}
-		var previous []byte
-		if version > 1 {
-			if previous, err = h.disk.ReadCopy(r.GetId(), d.GetVersions()[version-2].GetCopy()); err != nil {
-				return nil, runError(err)
-			}
-		}
-		return connect.NewResponse(&factoryv1.ReadDocumentResponse{Content: content, Previous: previous}), nil
+		res.NewLines = newLines(previous, content)
 	}
-	return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("no such version of %s", req.Msg.GetPath()))
+	return connect.NewResponse(res), nil
+}
+
+// version reads the copy of a file as it was, from 1.
+func (a *app) version(r *factoryv1.Run, file string, number int) ([]byte, error) {
+	for _, d := range r.GetDocuments() {
+		if d.GetPath() == file && number >= 1 && number <= len(d.GetVersions()) {
+			return a.disk.ReadCopy(r.GetId(), d.GetVersions()[number-1].GetCopy())
+		}
+	}
+	return nil, runs.ErrNotFound
+}
+
+// page gives a web page written during a run. It is confined: it can reach neither the app nor the network.
+func (a *app) page(w http.ResponseWriter, r *http.Request) {
+	ask := r.URL.Query()
+	number, _ := strconv.Atoi(ask.Get("version"))
+	a.mu.Lock()
+	content, err := func() ([]byte, error) {
+		shown, err := a.load(ask.Get("run"))
+		if err != nil || shown.GetFolder() != a.folder {
+			return nil, runs.ErrNotFound
+		}
+		return a.version(shown, ask.Get("path"), number)
+	}()
+	a.mu.Unlock()
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Security-Policy", "sandbox allow-scripts; default-src 'unsafe-inline' data: blob:; "+
+		"form-action 'none'; base-uri 'none'; frame-ancestors 'self'")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	_, _ = w.Write(content)
 }
 
 func (h runHandler) DeleteRun(
@@ -346,7 +373,7 @@ func (a *app) load(id string) (*factoryv1.Run, error) {
 }
 
 // view is what the page shows of a run. The lock is held.
-func (a *app) view(id string) (*factoryv1.WatchRunResponse, error) {
+func (a *app) view(id string, folded map[string]bool) (*factoryv1.WatchRunResponse, error) {
 	r, err := a.load(id)
 	if err != nil {
 		return nil, err
@@ -364,9 +391,12 @@ func (a *app) view(id string) (*factoryv1.WatchRunResponse, error) {
 	if !ours && !run.Ended(r) && r.GetPause() == factoryv1.Pause_PAUSE_UNSPECIFIED {
 		shown.Pause = factoryv1.Pause_PAUSE_SESSION_ENDED
 	}
+	for group, fold := range folded {
+		canvas.Fold(shown.GetWorkflow(), group, fold)
+	}
 	v := &factoryv1.WatchRunResponse{
-		Run: shown, State: a.state(r), Steps: run.StepStates(shown, a.state(r)), Followed: run.Followed(shown),
-		InTerminal: a.inTerminal[id], Ours: ours,
+		Run: shown, State: a.state(r), Steps: run.StepStates(shown, a.state(r)), Drawing: run.Drawing(shown),
+		InTerminal: a.inTerminal[id], Ours: ours, Asked: a.asked(r), Title: title(r),
 	}
 	if v.GetState() == factoryv1.RunState_RUN_STATE_WORKING {
 		v.Doing = run.DoingNow(shown)

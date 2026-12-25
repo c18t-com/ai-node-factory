@@ -32,6 +32,8 @@ type Use struct {
 	File string
 	// Command is what runs, for a tool that is not known to be harmless.
 	Command string
+	// Unconfined is a command that leaves the sandbox of Claude Code.
+	Unconfined bool
 }
 
 var (
@@ -78,6 +80,7 @@ func NewUse(id, tool, agent string, input map[string]any, inFolder func(string) 
 		}
 	case slices.Contains(running, tool):
 		u.Command = strings.TrimSpace(text("command"))
+		u.Unconfined, _ = input["dangerouslyDisableSandbox"].(bool)
 	default:
 		arguments, _ := json.Marshal(input)
 		u.Command = tool + " " + string(arguments)
@@ -114,7 +117,8 @@ func Judge(r *factoryv1.Run, u Use) Verdict {
 	}
 	switch rule, why := commandRule(r, u.Agent, u.Command); rule {
 	case allowed:
-		return Verdict{Allowed: true}
+		// The developer accepted the command, not that it leaves the sandbox: Claude Code asks about that.
+		return Verdict{Allowed: !u.Unconfined}
 	case refused:
 		return deny(why)
 	default:
@@ -128,7 +132,7 @@ func Judge(r *factoryv1.Run, u Use) Verdict {
 func judgeFile(r *factoryv1.Run, file string) Verdict {
 	if revision := r.GetRevision(); revision != nil {
 		if file == path.Clean(revision.GetPath()) {
-			return Verdict{Allowed: true}
+			return Verdict{Allowed: !sensitive(file)}
 		}
 		return deny("Only the file " + revision.GetPath() + " may be changed now. Then call finish_step.")
 	}
@@ -137,7 +141,7 @@ func judgeFile(r *factoryv1.Run, file string) Verdict {
 	case c == nil:
 		return deny("No file may be changed at this step. Call current_step to know what to do.")
 	case c.GetDocument() != "" && file == path.Clean(c.GetDocument()):
-		return Verdict{Allowed: true}
+		return Verdict{Allowed: !sensitive(file)}
 	case c.GetFiles() == factoryv1.FileRule_FILE_RULE_NONE:
 		return deny("No file may be changed at this step. Go on without changing any.")
 	case c.GetFiles() == factoryv1.FileRule_FILE_RULE_SOME &&
@@ -145,19 +149,21 @@ func judgeFile(r *factoryv1.Run, file string) Verdict {
 		return deny(
 			"This file may not be changed at this step. You may change: " + strings.Join(c.GetPaths(), ", ") + ".",
 		)
-	case sensitive(file):
-		// Allowed by the step, but Claude Code protects these files by itself.
-		return Verdict{}
 	default:
-		return Verdict{Allowed: true}
+		return Verdict{Allowed: !sensitive(file)}
 	}
 }
 
+// sensitive files are allowed by the step, but Claude Code protects them by itself: it decides. Some disks do not tell
+// capitals apart, and Windows ignores what ends a name.
 func sensitive(file string) bool {
-	parts := strings.Split(file, "/")
-	return parts[0] == ".." || path.IsAbs(file) || slices.Contains(parts, ".git") ||
-		slices.Contains(parts, ".claude") ||
-		slices.Contains(parts, ".mcp.json")
+	if path.IsAbs(file) || strings.HasPrefix(file, "..") {
+		return true
+	}
+	return slices.ContainsFunc(strings.Split(file, "/"), func(name string) bool {
+		name, _, _ = strings.Cut(name, ":")
+		return slices.Contains([]string{".git", ".claude", ".mcp.json"}, strings.ToLower(strings.TrimRight(name, ". ")))
+	})
 }
 
 // covers tells whether a file is the one listed, or in the folder listed. ** stands for any folders.

@@ -20,57 +20,57 @@ A task that lists requirements is done when every scenario of these requirements
 
 ## 3. The session and its page
 
-- [ ] 3.1 Skill, local server, protection and life of the session (12 tests)
+- [x] 3.1 Skill, local server, protection and life of the session (12 tests)
   - `session`: Open the page from the session; Wait for work from the page; One page per session; Closing the page loses nothing; Say when Claude no longer listens; Say when the session has ended; Reachable only by the developer
-- [ ] 3.2 Frame of the app: addresses, sidebar, theme and layout (9 tests)
+- [x] 3.2 Frame of the app: addresses, sidebar, theme and layout (9 tests)
   - `navigation`: An address for each screen; Fold and resize the sidebar; Light and dark; Keep how the page is arranged; Clicks answer at once
-- [ ] 3.3 Page of all workflows (16 tests)
+- [x] 3.3 Page of all workflows (16 tests)
   - `workflow-library`: List every workflow; Open or run from the list; Examples on the first start; Create a workflow; Delete a workflow; Refuse an unreadable file
 
 ## 4. Follow a path
 
-- [ ] 4.1 Engine and tools to go from step to step (9 tests)
+- [x] 4.1 Engine and tools to go from step to step (9 tests)
   - `path-following`: One step at a time; The system chooses the next step; Answers are never lost; Pause and resume
-- [ ] 4.2 Hook and refusals (9 tests)
+- [x] 4.2 Hook and refusals (9 tests)
   - `path-following`: Refuse what the step does not allow; Refuse when the control fails; Commands of a step with limited files; Ordinary sessions are left alone
-- [ ] 4.3 Stops, interruptions, queue and endless loops (12 tests)
+- [x] 4.3 Stops, interruptions, queue and endless loops (12 tests)
   - `path-following`: Send Claude back to its step; The developer comes first; One run at a time; Stop endless loops
-- [ ] 4.4 Run copy and resuming from another session (5 tests)
+- [x] 4.4 Run copy and resuming from another session (5 tests)
   - `workflow-library`: A run keeps its own copy
   - `session`: Resume a run from another session
 
 ## 5. What each step does
 
-- [ ] 5.1 Start, Claude step and end (21 tests)
+- [x] 5.1 Start, Claude step and end (21 tests)
   - `workflow-steps`: Start says what a request should mention; Instructions of a Claude step; Conditions to leave a Claude step; File for the developer to read; Questions during a Claude step; Commands during a Claude step; Files a Claude step may change; Skills of a Claude step; End
-- [ ] 5.2 Intersection and approval (14 tests)
+- [x] 5.2 Intersection and approval (14 tests)
   - `workflow-steps`: Intersection; Hesitation at an intersection; Approval
-- [ ] 5.3 Checks run by the system (14 tests)
+- [x] 5.3 Checks run by the system (14 tests)
   - `workflow-steps`: Checks are run by the system; Order of the commands of a check; Commands that may fail or take too long; Attempts of a check; What Claude gets from a check
-- [ ] 5.4 Separate agents and workflows started by a step (9 tests)
+- [x] 5.4 Separate agents and workflows started by a step (9 tests)
   - `workflow-steps`: Model, effort and memory of a Claude step; Run another workflow
   - `path-following`: Workflows started without waiting
-- [ ] 5.5 Commands to accept before a run (6 tests)
+- [x] 5.5 Commands to accept before a run (6 tests)
   - `workflow-steps`: Accept the commands the developer did not write
 
 ## 6. Home and the screen of a run
 
-- [ ] 6.1 Home: request, workflow and runs (20 tests)
+- [x] 6.1 Home: request, workflow and runs (20 tests)
   - `navigation`: Start a request from home; Workflow already chosen; Say why a run cannot start; Every run on a line; Runs by state in the sidebar; Which runs are shown; Search in the sidebar; Keep a request not started yet
-- [ ] 6.2 Conversation and live map (19 tests)
+- [x] 6.2 Conversation and live map (19 tests)
   - `run-view`: Conversation of a run; State of each step on the map; What Claude is doing; Follow Claude; History of a step; Runs started by a run; Same screen after reloading; Run on a small screen
-- [ ] 6.3 Files to read (11 tests)
+- [x] 6.3 Files to read (11 tests)
   - `run-view`: Files written for the developer; Files cannot act on the app; Versions of a file; Ask for a change to a file
-- [ ] 6.4 Finished and deleted runs, and speed on long runs (8 tests)
+- [x] 6.4 Finished and deleted runs, and speed on long runs (8 tests)
   - `run-view`: Finished run; Delete a run; Stay smooth on long runs
 
 ## 7. Requests to the developer
 
-- [ ] 7.1 Every kind of request and its answers (23 tests)
+- [x] 7.1 Every kind of request and its answers (23 tests)
   - `developer-requests`: Requests are answered in the page; Question; Command to accept; Hesitation between paths; Approval request; Step that is stuck; Answer counted once; Rules of Claude Code still apply; Answer with the keyboard
-- [ ] 7.2 Signals on the map, in the title and outside the page (15 tests)
+- [x] 7.2 Signals on the map, in the title and outside the page (15 tests)
   - `developer-requests`: Show on the map that Claude waits; Bring a waiting step into view; Show how many runs wait; Notify outside the page
-- [ ] 7.3 Change a path and speak at any time (4 tests)
+- [x] 7.3 Change a path and speak at any time (4 tests)
   - `developer-requests`: Change a choice of path; Speak without being asked
 
 ## 8. The editor

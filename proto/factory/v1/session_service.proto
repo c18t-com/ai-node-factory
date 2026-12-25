@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package factory.v1;
 
+import "factory/v1/drawing.proto";
 import "factory/v1/workflow.proto";
 import "google/protobuf/timestamp.proto";
 
@@ -15,6 +16,8 @@ service SessionService {
   rpc SetArrangement(SetArrangementRequest) returns (SetArrangementResponse) {}
   // SetDraft keeps a request that is not started yet, for this folder.
   rpc SetDraft(SetDraftRequest) returns (SetDraftResponse) {}
+  // Search finds runs by their request and workflows by their name, whatever the capitals and the accents.
+  rpc Search(SearchRequest) returns (SearchResponse) {}
 }
 
 message WatchSessionRequest {}
@@ -28,6 +31,8 @@ message WatchSessionResponse {
   repeated WorkflowCard workflows = 5;
   Arrangement arrangement = 6;
   Draft draft = 7;
+  // The session is over: this is the last message.
+  bool ended = 8;
 }
 
 enum Listening {
@@ -46,10 +51,10 @@ message RunLine {
   RunState state = 4;
   // What it is on, or what it asks, in a few words.
   string status = 5;
-  // Names of the steps.
-  repeated string done = 6;
-  string current = 7;
-  repeated string next = 8;
+  // Steps, without their settings.
+  repeated Step done = 6;
+  Step current = 7;
+  repeated Step next = 8;
   // How many paths may follow, when the next step is not known yet.
   uint32 paths = 9;
   google.protobuf.Timestamp started_at = 10;
@@ -75,6 +80,7 @@ message WorkflowCard {
   uint32 problems = 3;
   // What a request should mention.
   repeated string mentions = 4;
+  Drawing drawing = 5;
 }
 
 message Arrangement {
@@ -110,3 +116,13 @@ message SetDraftRequest {
 }
 
 message SetDraftResponse {}
+
+message SearchRequest {
+  string text = 1;
+}
+
+message SearchResponse {
+  // Identifiers.
+  repeated string runs = 1;
+  repeated string workflows = 2;
+}

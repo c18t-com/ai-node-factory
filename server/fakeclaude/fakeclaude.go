@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -32,8 +33,9 @@ type Claude struct {
 	opened    string
 	env       []string
 	link      *mcp.ClientSession
-	// received is what the next call says it has, by agent.
+	// received is what the next call says it has, by agent. Calls can cross.
 	received map[string][]string
+	mu       sync.Mutex
 }
 
 // Said is what a hook answers.
@@ -163,17 +165,21 @@ func (c *Claude) Call(ctx context.Context, tool string, input map[string]any, ag
 	if input == nil {
 		input = map[string]any{}
 	}
+	c.mu.Lock()
 	if len(c.received[agent]) > 0 {
 		input["received"] = c.received[agent]
 		delete(c.received, agent)
 	}
+	c.mu.Unlock()
 	text, err := c.CallAsIs(ctx, tool, input, agent)
 	if named := receipts.FindStringSubmatch(text); named != nil {
 		var ids []string
 		if err := json.Unmarshal([]byte(named[1]), &ids); err != nil {
 			return "", err
 		}
+		c.mu.Lock()
 		c.received[agent] = ids
+		c.mu.Unlock()
 	}
 	return text, err
 }

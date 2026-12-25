@@ -4,8 +4,9 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
+import type { Step, Workflow } from "./workflow_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
-import type { Workflow } from "./workflow_pb";
+import type { Drawing } from "./drawing_pb";
 
 /**
  * Describes the file factory/v1/session_service.proto.
@@ -64,6 +65,13 @@ export declare type WatchSessionResponse = Message<"factory.v1.WatchSessionRespo
    * @generated from field: factory.v1.Draft draft = 7;
    */
   draft?: Draft | undefined;
+
+  /**
+   * The session is over: this is the last message.
+   *
+   * @generated from field: bool ended = 8;
+   */
+  ended: boolean;
 };
 
 /**
@@ -104,21 +112,21 @@ export declare type RunLine = Message<"factory.v1.RunLine"> & {
   status: string;
 
   /**
-   * Names of the steps.
+   * Steps, without their settings.
    *
-   * @generated from field: repeated string done = 6;
+   * @generated from field: repeated factory.v1.Step done = 6;
    */
-  done: string[];
+  done: Step[];
 
   /**
-   * @generated from field: string current = 7;
+   * @generated from field: factory.v1.Step current = 7;
    */
-  current: string;
+  current?: Step | undefined;
 
   /**
-   * @generated from field: repeated string next = 8;
+   * @generated from field: repeated factory.v1.Step next = 8;
    */
-  next: string[];
+  next: Step[];
 
   /**
    * How many paths may follow, when the next step is not known yet.
@@ -175,6 +183,11 @@ export declare type WorkflowCard = Message<"factory.v1.WorkflowCard"> & {
    * @generated from field: repeated string mentions = 4;
    */
   mentions: string[];
+
+  /**
+   * @generated from field: factory.v1.Drawing drawing = 5;
+   */
+  drawing?: Drawing | undefined;
 };
 
 /**
@@ -296,6 +309,45 @@ export declare type SetDraftResponse = Message<"factory.v1.SetDraftResponse"> & 
  * Use `create(SetDraftResponseSchema)` to create a new message.
  */
 export declare const SetDraftResponseSchema: GenMessage<SetDraftResponse>;
+
+/**
+ * @generated from message factory.v1.SearchRequest
+ */
+export declare type SearchRequest = Message<"factory.v1.SearchRequest"> & {
+  /**
+   * @generated from field: string text = 1;
+   */
+  text: string;
+};
+
+/**
+ * Describes the message factory.v1.SearchRequest.
+ * Use `create(SearchRequestSchema)` to create a new message.
+ */
+export declare const SearchRequestSchema: GenMessage<SearchRequest>;
+
+/**
+ * @generated from message factory.v1.SearchResponse
+ */
+export declare type SearchResponse = Message<"factory.v1.SearchResponse"> & {
+  /**
+   * Identifiers.
+   *
+   * @generated from field: repeated string runs = 1;
+   */
+  runs: string[];
+
+  /**
+   * @generated from field: repeated string workflows = 2;
+   */
+  workflows: string[];
+};
+
+/**
+ * Describes the message factory.v1.SearchResponse.
+ * Use `create(SearchResponseSchema)` to create a new message.
+ */
+export declare const SearchResponseSchema: GenMessage<SearchResponse>;
 
 /**
  * @generated from enum factory.v1.Listening
@@ -438,6 +490,16 @@ export declare const SessionService: GenService<{
     methodKind: "unary";
     input: typeof SetDraftRequestSchema;
     output: typeof SetDraftResponseSchema;
+  },
+  /**
+   * Search finds runs by their request and workflows by their name, whatever the capitals and the accents.
+   *
+   * @generated from rpc factory.v1.SessionService.Search
+   */
+  search: {
+    methodKind: "unary";
+    input: typeof SearchRequestSchema;
+    output: typeof SearchResponseSchema;
   },
 }>;
 

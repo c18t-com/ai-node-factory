@@ -25,6 +25,7 @@ func (s *session) resume(id string) error {
 }
 
 func TestOneStepAtATime(t *testing.T) {
+	t.Parallel()
 	t.Run("path-following: Next steps unknown", func(t *testing.T) {
 		s, first := on(t, flow("start > a, a > b, b > c, c > end"))
 		has(t, first, "Step a", "Do a.")
@@ -51,6 +52,7 @@ func TestOneStepAtATime(t *testing.T) {
 }
 
 func TestRefusals(t *testing.T) {
+	t.Parallel()
 	only := func(files factoryv1.FileRule, commands factoryv1.CommandRule, more ...string) *factoryv1.Workflow {
 		return flow("start > a, a > end", claude("a", func(c *factoryv1.ClaudeStep) {
 			c.Files, c.Commands, c.Paths = files, commands, []string{"src/"}
@@ -157,6 +159,7 @@ func TestRefusals(t *testing.T) {
 }
 
 func TestStops(t *testing.T) {
+	t.Parallel()
 	path := flow("start > a, a > end")
 	t.Run("path-following: Stops too early", func(t *testing.T) {
 		s, _ := on(t, path)
@@ -237,6 +240,7 @@ func TestStops(t *testing.T) {
 }
 
 func TestAnswersAreNeverLost(t *testing.T) {
+	t.Parallel()
 	question := map[string]any{"question": "Which one?"}
 	path := flow("start > a, a > b, b > end")
 	t.Run("path-following: Link cut", func(t *testing.T) {
@@ -282,6 +286,7 @@ func TestAnswersAreNeverLost(t *testing.T) {
 }
 
 func TestOneRunAtATime(t *testing.T) {
+	t.Parallel()
 	path := flow("start > a, a > end")
 	two := func(t *testing.T) (s *session, first, second string) {
 		s, _ = on(t, path)
@@ -332,6 +337,7 @@ func TestOneRunAtATime(t *testing.T) {
 }
 
 func TestEndlessLoops(t *testing.T) {
+	t.Parallel()
 	// tenth goes on until the step is reached for the tenth time.
 	tenth := func(t *testing.T, s *session) {
 		t.Helper()
@@ -380,6 +386,7 @@ func TestEndlessLoops(t *testing.T) {
 }
 
 func TestSideBySide(t *testing.T) {
+	t.Parallel()
 	t.Run("path-following: Side by side", func(t *testing.T) {
 		s := begin(t, t.TempDir(), t.TempDir())
 		limited := func(id, folder string) *factoryv1.Step {

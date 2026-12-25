@@ -27,6 +27,7 @@ func one(set func(*factoryv1.ClaudeStep)) *factoryv1.Workflow {
 }
 
 func TestClaudeStep(t *testing.T) {
+	t.Parallel()
 	t.Run("workflow-steps: Point ignored", func(t *testing.T) {
 		start := &factoryv1.Step{Id: "start", Name: "Start", Kind: &factoryv1.Step_Start{
 			Start: &factoryv1.Start{Mentions: []string{"who it is for"}},
@@ -141,6 +142,7 @@ func TestClaudeStep(t *testing.T) {
 }
 
 func TestCommandsOfAStep(t *testing.T) {
+	t.Parallel()
 	ask, free := factoryv1.CommandRule_COMMAND_RULE_UNSPECIFIED, factoryv1.CommandRule_COMMAND_RULE_RUN
 	rule := func(rule factoryv1.CommandRule, allowed ...string) *factoryv1.Workflow {
 		return one(func(c *factoryv1.ClaudeStep) { c.Commands, c.AllowedCommands = rule, allowed })
@@ -187,6 +189,7 @@ func TestCommandsOfAStep(t *testing.T) {
 }
 
 func TestFilesOfAStep(t *testing.T) {
+	t.Parallel()
 	files := func(t *testing.T, rule factoryv1.FileRule) *session {
 		s, _ := on(t, one(func(c *factoryv1.ClaudeStep) { c.Files, c.Paths = rule, []string{"src/checkout/**"} }))
 		return s
@@ -224,7 +227,12 @@ func TestFilesOfAStep(t *testing.T) {
 	})
 	t.Run("files outside the project or that Claude Code protects are left to its own rules", func(t *testing.T) {
 		s := files(t, 0)
-		for _, file := range []string{"../outside.txt", ".claude/settings.json", ".git/hooks/pre-commit"} {
+		if err := os.Symlink("../made.txt", filepath.Join(s.Folder, "leads-out")); err != nil {
+			t.Fatal(err)
+		}
+		for _, file := range []string{
+			"../outside.txt", ".claude/settings.json", ".git/hooks/pre-commit", ".GIT/config", ".Claude/settings.json", "leads-out",
+		} {
 			if did := s.write(file, ""); did.Refused != "" || !did.Asks {
 				t.Errorf("%s: got %+v; want Claude Code to decide", file, did)
 			}
@@ -232,7 +240,34 @@ func TestFilesOfAStep(t *testing.T) {
 	})
 }
 
+func TestWhatAStepDoesNotUnlock(t *testing.T) {
+	t.Parallel()
+	t.Run("a file to read that Claude Code protects", func(t *testing.T) {
+		s, _ := on(t, one(func(c *factoryv1.ClaudeStep) { c.Document = ".claude/settings.json" }))
+		if did := s.write(".claude/settings.json", ""); did.Refused != "" || !did.Asks {
+			t.Errorf("got %+v; want Claude Code to decide", did)
+		}
+	})
+	t.Run("a file to read outside the project", func(t *testing.T) {
+		s := begin(t, t.TempDir(), t.TempDir())
+		id := s.imports(one(func(c *factoryv1.ClaudeStep) { c.Document = "../secret.md" }))
+		if _, err := s.runs.StartRun(t.Context(), connect.NewRequest(&factoryv1.StartRunRequest{
+			Workflow: id, Request: request,
+		})); err == nil {
+			t.Error("the run started")
+		}
+	})
+	t.Run("leaving the sandbox of Claude Code", func(t *testing.T) {
+		s, _ := on(t, one(func(c *factoryv1.ClaudeStep) { c.AllowedCommands = []string{"echo test"} }))
+		did := s.do("Bash", map[string]any{"command": "echo test", "dangerouslyDisableSandbox": true}, "")
+		if did.Refused != "" || !did.Asks {
+			t.Errorf("got %+v; want Claude Code to decide", did)
+		}
+	})
+}
+
 func TestSeparateAgent(t *testing.T) {
+	t.Parallel()
 	opus := func(c *factoryv1.ClaudeStep) { c.Model = factoryv1.Model_MODEL_OPUS }
 	second := func(set func(*factoryv1.ClaudeStep)) *factoryv1.Workflow {
 		return flow("start > a, a > b, b > c, c > d, d > end", claude("c", set))
@@ -289,6 +324,7 @@ func choose(path string) map[string]any {
 }
 
 func TestIntersection(t *testing.T) {
+	t.Parallel()
 	at := func(t *testing.T, i *factoryv1.Intersection) (*session, string) {
 		return on(t, flow("start > which, which.small > a, which.big > b, a > end, b > end", intersection("which", i)))
 	}
@@ -363,6 +399,7 @@ func TestIntersection(t *testing.T) {
 }
 
 func TestApproval(t *testing.T) {
+	t.Parallel()
 	at := func(t *testing.T, a *factoryv1.Approval) (*session, calling) {
 		s, _ := on(t, flow("start > a, a > ok, ok.approved > b, ok.changes > a, b > end", approval("ok", a)))
 		s.write("changed.txt", "")
@@ -422,6 +459,7 @@ func TestApproval(t *testing.T) {
 }
 
 func TestChecks(t *testing.T) {
+	t.Parallel()
 	commands := func(all ...string) *factoryv1.Check {
 		c := &factoryv1.Check{}
 		for _, command := range all {
@@ -554,6 +592,7 @@ func TestChecks(t *testing.T) {
 }
 
 func TestRunAnotherWorkflow(t *testing.T) {
+	t.Parallel()
 	start := func(t *testing.T, other *factoryv1.RunWorkflow) (*session, string) {
 		s := begin(t, t.TempDir(), t.TempDir())
 		other.WorkflowId = s.imports(flow("start > x, x > end"))
@@ -585,7 +624,48 @@ func TestRunAnotherWorkflow(t *testing.T) {
 	})
 }
 
+func TestAlone(t *testing.T) {
+	t.Parallel()
+	t.Run("path-following: Side by side", func(t *testing.T) {
+		only := func(path string) func(*factoryv1.ClaudeStep) {
+			return func(c *factoryv1.ClaudeStep) {
+				c.Files, c.Paths = factoryv1.FileRule_FILE_RULE_SOME, []string{path}
+			}
+		}
+		s := begin(t, t.TempDir(), t.TempDir())
+		other := &factoryv1.RunWorkflow{
+			DoNotWait:  true,
+			WorkflowId: s.imports(flow("start > x, x > y, y > end", claude("x", only("other/")))),
+		}
+		path := flow("start > go, go > a, a > b, b > end", another("go", other), claude("a", only("mine/")))
+		handed := s.follows(path)
+		has(t, s.call("current_step", key(t, handed), "agent"), "Do x.")
+		has(t, s.write("mine/a.txt", "agent").Refused, "You may change: other/")
+		has(t, s.write("other/a.txt", "").Refused, "You may change: mine/")
+		if s.write("mine/a.txt", "").Refused != "" || s.write("other/a.txt", "agent").Refused != "" {
+			t.Error("an agent cannot do the step of its own run")
+		}
+		has(t, s.call("finish_step", finish("x"), "agent"), "Do y.")
+		has(t, s.call("finish_step", finish("a"), ""), "Do b.")
+	})
+}
+
 func TestRunKeepsItsCopy(t *testing.T) {
+	t.Parallel()
+	t.Run("workflow-library: Workflow changed during a run", func(t *testing.T) {
+		a, call := inside(t)
+		w := flow("start > a, a > b, b > end")
+		id := a.startNow(t, w)
+		call("listen", nil)
+		if err := a.library.Edit(a.find(id).GetWorkflow().GetId(), func(w *factoryv1.Workflow) error {
+			w.Steps = slices.DeleteFunc(w.GetSteps(), func(s *factoryv1.Step) bool { return s.GetId() == "b" })
+			w.Links = nil
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		has(t, call("finish_step", finish("a")), "Do b.")
+	})
 	t.Run("workflow-library: Workflow deleted during a run", func(t *testing.T) {
 		s, _ := on(t, flow("start > a, a > b, b > end"))
 		if _, err := s.files.DeleteWorkflow(
@@ -603,6 +683,7 @@ func TestRunKeepsItsCopy(t *testing.T) {
 }
 
 func TestCommandsToAccept(t *testing.T) {
+	t.Parallel()
 	path := func() *factoryv1.Workflow {
 		return flow("start > a, a > tests, tests.pass > end, tests.fail > a", check("tests", &factoryv1.Check{
 			Commands: []*factoryv1.Command{{Run: "echo > ran"}},
@@ -654,6 +735,43 @@ func TestCommandsToAccept(t *testing.T) {
 		s := begin(t, t.TempDir(), t.TempDir())
 		if start(s, s.imports(flow("start > a, a > end"))).GetId() == "" {
 			t.Error("not started at once")
+		}
+	})
+	edited := func(t *testing.T, edit func(*app, string, func(*factoryv1.Workflow) error) error) []string {
+		a, _ := inside(t)
+		id, err := a.library.Create()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := edit(a, id, func(w *factoryv1.Workflow) error {
+			w.Steps, w.Links = path().GetSteps(), path().GetLinks()
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		res, err := runHandler{a}.StartRun(t.Context(), connect.NewRequest(&factoryv1.StartRunRequest{
+			Workflow: id, Request: request,
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if (res.Msg.GetId() == "") != (len(res.Msg.GetToAccept()) > 0) {
+			t.Errorf("got %v; want a run or commands to accept", res.Msg)
+		}
+		return res.Msg.GetToAccept()
+	}
+	t.Run("workflow-steps: Command added by Claude", func(t *testing.T) {
+		if got := edited(t, func(a *app, id string, change func(*factoryv1.Workflow) error) error {
+			return a.library.EditForClaude(id, change)
+		}); !slices.Equal(got, []string{"echo > ran"}) {
+			t.Errorf("got %q to accept; want the command that Claude added", got)
+		}
+	})
+	t.Run("workflow-steps: Written by the developer", func(t *testing.T) {
+		if got := edited(t, func(a *app, id string, change func(*factoryv1.Workflow) error) error {
+			return a.library.Edit(id, change)
+		}); len(got) != 0 {
+			t.Errorf("got %q to accept; want nothing", got)
 		}
 	})
 }

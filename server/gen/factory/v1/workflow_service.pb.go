@@ -125,6 +125,7 @@ type WatchWorkflowResponse struct {
 	// Empty when the workflow can be started.
 	Problems      []*Problem `protobuf:"bytes,2,rep,name=problems,proto3" json:"problems,omitempty"`
 	SaveState     SaveState  `protobuf:"varint,3,opt,name=save_state,json=saveState,proto3,enum=factory.v1.SaveState" json:"save_state,omitempty"`
+	Drawing       *Drawing   `protobuf:"bytes,4,opt,name=drawing,proto3" json:"drawing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -178,6 +179,13 @@ func (x *WatchWorkflowResponse) GetSaveState() SaveState {
 		return x.SaveState
 	}
 	return SaveState_SAVE_STATE_UNSPECIFIED
+}
+
+func (x *WatchWorkflowResponse) GetDrawing() *Drawing {
+	if x != nil {
+		return x.Drawing
+	}
+	return nil
 }
 
 type Problem struct {
@@ -821,14 +829,15 @@ var File_factory_v1_workflow_service_proto protoreflect.FileDescriptor
 const file_factory_v1_workflow_service_proto_rawDesc = "" +
 	"\n" +
 	"!factory/v1/workflow_service.proto\x12\n" +
-	"factory.v1\x1a\x19factory/v1/workflow.proto\"&\n" +
+	"factory.v1\x1a\x18factory/v1/drawing.proto\x1a\x19factory/v1/workflow.proto\"&\n" +
 	"\x14WatchWorkflowRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xb0\x01\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xdf\x01\n" +
 	"\x15WatchWorkflowResponse\x120\n" +
 	"\bworkflow\x18\x01 \x01(\v2\x14.factory.v1.WorkflowR\bworkflow\x12/\n" +
 	"\bproblems\x18\x02 \x03(\v2\x13.factory.v1.ProblemR\bproblems\x124\n" +
 	"\n" +
-	"save_state\x18\x03 \x01(\x0e2\x15.factory.v1.SaveStateR\tsaveState\"6\n" +
+	"save_state\x18\x03 \x01(\x0e2\x15.factory.v1.SaveStateR\tsaveState\x12-\n" +
+	"\adrawing\x18\x04 \x01(\v2\x13.factory.v1.DrawingR\adrawing\"6\n" +
 	"\aProblem\x12\x17\n" +
 	"\astep_id\x18\x01 \x01(\tR\x06stepId\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\")\n" +
@@ -906,32 +915,34 @@ var file_factory_v1_workflow_service_proto_goTypes = []any{
 	(*RestoreWorkflowRequest)(nil),   // 16: factory.v1.RestoreWorkflowRequest
 	(*RestoreWorkflowResponse)(nil),  // 17: factory.v1.RestoreWorkflowResponse
 	(*Workflow)(nil),                 // 18: factory.v1.Workflow
+	(*Drawing)(nil),                  // 19: factory.v1.Drawing
 }
 var file_factory_v1_workflow_service_proto_depIdxs = []int32{
 	18, // 0: factory.v1.WatchWorkflowResponse.workflow:type_name -> factory.v1.Workflow
 	3,  // 1: factory.v1.WatchWorkflowResponse.problems:type_name -> factory.v1.Problem
 	0,  // 2: factory.v1.WatchWorkflowResponse.save_state:type_name -> factory.v1.SaveState
-	1,  // 3: factory.v1.WorkflowService.WatchWorkflow:input_type -> factory.v1.WatchWorkflowRequest
-	4,  // 4: factory.v1.WorkflowService.LoadOtherVersion:input_type -> factory.v1.LoadOtherVersionRequest
-	6,  // 5: factory.v1.WorkflowService.KeepAsCopy:input_type -> factory.v1.KeepAsCopyRequest
-	8,  // 6: factory.v1.WorkflowService.ExportWorkflow:input_type -> factory.v1.ExportWorkflowRequest
-	10, // 7: factory.v1.WorkflowService.ImportWorkflow:input_type -> factory.v1.ImportWorkflowRequest
-	12, // 8: factory.v1.WorkflowService.CreateWorkflow:input_type -> factory.v1.CreateWorkflowRequest
-	14, // 9: factory.v1.WorkflowService.DeleteWorkflow:input_type -> factory.v1.DeleteWorkflowRequest
-	16, // 10: factory.v1.WorkflowService.RestoreWorkflow:input_type -> factory.v1.RestoreWorkflowRequest
-	2,  // 11: factory.v1.WorkflowService.WatchWorkflow:output_type -> factory.v1.WatchWorkflowResponse
-	5,  // 12: factory.v1.WorkflowService.LoadOtherVersion:output_type -> factory.v1.LoadOtherVersionResponse
-	7,  // 13: factory.v1.WorkflowService.KeepAsCopy:output_type -> factory.v1.KeepAsCopyResponse
-	9,  // 14: factory.v1.WorkflowService.ExportWorkflow:output_type -> factory.v1.ExportWorkflowResponse
-	11, // 15: factory.v1.WorkflowService.ImportWorkflow:output_type -> factory.v1.ImportWorkflowResponse
-	13, // 16: factory.v1.WorkflowService.CreateWorkflow:output_type -> factory.v1.CreateWorkflowResponse
-	15, // 17: factory.v1.WorkflowService.DeleteWorkflow:output_type -> factory.v1.DeleteWorkflowResponse
-	17, // 18: factory.v1.WorkflowService.RestoreWorkflow:output_type -> factory.v1.RestoreWorkflowResponse
-	11, // [11:19] is the sub-list for method output_type
-	3,  // [3:11] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	19, // 3: factory.v1.WatchWorkflowResponse.drawing:type_name -> factory.v1.Drawing
+	1,  // 4: factory.v1.WorkflowService.WatchWorkflow:input_type -> factory.v1.WatchWorkflowRequest
+	4,  // 5: factory.v1.WorkflowService.LoadOtherVersion:input_type -> factory.v1.LoadOtherVersionRequest
+	6,  // 6: factory.v1.WorkflowService.KeepAsCopy:input_type -> factory.v1.KeepAsCopyRequest
+	8,  // 7: factory.v1.WorkflowService.ExportWorkflow:input_type -> factory.v1.ExportWorkflowRequest
+	10, // 8: factory.v1.WorkflowService.ImportWorkflow:input_type -> factory.v1.ImportWorkflowRequest
+	12, // 9: factory.v1.WorkflowService.CreateWorkflow:input_type -> factory.v1.CreateWorkflowRequest
+	14, // 10: factory.v1.WorkflowService.DeleteWorkflow:input_type -> factory.v1.DeleteWorkflowRequest
+	16, // 11: factory.v1.WorkflowService.RestoreWorkflow:input_type -> factory.v1.RestoreWorkflowRequest
+	2,  // 12: factory.v1.WorkflowService.WatchWorkflow:output_type -> factory.v1.WatchWorkflowResponse
+	5,  // 13: factory.v1.WorkflowService.LoadOtherVersion:output_type -> factory.v1.LoadOtherVersionResponse
+	7,  // 14: factory.v1.WorkflowService.KeepAsCopy:output_type -> factory.v1.KeepAsCopyResponse
+	9,  // 15: factory.v1.WorkflowService.ExportWorkflow:output_type -> factory.v1.ExportWorkflowResponse
+	11, // 16: factory.v1.WorkflowService.ImportWorkflow:output_type -> factory.v1.ImportWorkflowResponse
+	13, // 17: factory.v1.WorkflowService.CreateWorkflow:output_type -> factory.v1.CreateWorkflowResponse
+	15, // 18: factory.v1.WorkflowService.DeleteWorkflow:output_type -> factory.v1.DeleteWorkflowResponse
+	17, // 19: factory.v1.WorkflowService.RestoreWorkflow:output_type -> factory.v1.RestoreWorkflowResponse
+	12, // [12:20] is the sub-list for method output_type
+	4,  // [4:12] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_factory_v1_workflow_service_proto_init() }
@@ -939,6 +950,7 @@ func file_factory_v1_workflow_service_proto_init() {
 	if File_factory_v1_workflow_service_proto != nil {
 		return
 	}
+	file_factory_v1_drawing_proto_init()
 	file_factory_v1_workflow_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{

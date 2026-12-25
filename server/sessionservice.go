@@ -6,15 +6,20 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
+	"unicode"
 
 	"connectrpc.com/connect"
+	"golang.org/x/text/unicode/norm"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/c18t-com/ai-node-factory/server/canvas"
 	factoryv1 "github.com/c18t-com/ai-node-factory/server/gen/factory/v1"
 	"github.com/c18t-com/ai-node-factory/server/library"
 	"github.com/c18t-com/ai-node-factory/server/run"
+	"github.com/c18t-com/ai-node-factory/server/workflow"
 )
 
 type sessionHandler struct{ *app }
@@ -45,7 +50,9 @@ func (h sessionHandler) WatchSession(
 		case <-ctx.Done():
 			return nil
 		case <-h.ctx.Done():
-			return nil
+			now = proto.CloneOf(now)
+			now.Ended = true
+			return out.Send(now)
 		}
 	}
 }
@@ -148,15 +155,7 @@ func (a *app) line(r *factoryv1.Run) *factoryv1.RunLine {
 	run.Line(r, line)
 	switch line.GetState() {
 	case factoryv1.RunState_RUN_STATE_WAITING:
-		deepest := r
-		for child := a.childOf(deepest); child != nil; child = a.childOf(deepest) {
-			deepest = child
-		}
-		if len(deepest.GetAsks()) > 0 {
-			line.Status = run.Asked(deepest.GetAsks()[0])
-		} else {
-			line.Status = "Answer in the terminal"
-		}
+		line.Status = a.asked(r)
 	case factoryv1.RunState_RUN_STATE_QUEUED:
 		line.Status = "Waits for its turn"
 	case factoryv1.RunState_RUN_STATE_FINISHED:
@@ -166,46 +165,41 @@ func (a *app) line(r *factoryv1.Run) *factoryv1.RunLine {
 	case factoryv1.RunState_RUN_STATE_PAUSED:
 		line.Status = "Paused"
 	default:
-		line.Status = line.GetCurrent()
+		line.Status = line.GetCurrent().GetName()
 	}
 	return line
 }
 
+// asked says what a run waits for from the developer, itself or through the run that its step started.
+func (a *app) asked(r *factoryv1.Run) string {
+	if a.state(r) != factoryv1.RunState_RUN_STATE_WAITING {
+		return ""
+	}
+	for child := a.childOf(r); child != nil; child = a.childOf(r) {
+		r = child
+	}
+	if len(r.GetAsks()) > 0 {
+		return run.Asked(r.GetAsks()[0])
+	}
+	return "Answer in the terminal"
+}
+
 func card(v library.View) *factoryv1.WorkflowCard {
+	w := v.Workflow
 	c := &factoryv1.WorkflowCard{
-		Preview: &factoryv1.Workflow{
-			Id:     v.Workflow.GetId(),
-			Name:   v.Workflow.GetName(),
-			Links:  v.Workflow.GetLinks(),
-			Groups: v.Workflow.GetGroups(),
-		},
-		Subtitle: v.Workflow.GetDescription(),
+		Preview:  &factoryv1.Workflow{Id: w.GetId(), Name: w.GetName(), Links: w.GetLinks(), Groups: w.GetGroups()},
+		Subtitle: w.GetDescription(),
 		Problems: uint32(len(v.Problems)),
+		Drawing:  canvas.Draw(proto.CloneOf(w), nil, nil),
 	}
 	if c.GetSubtitle() == "" {
-		c.Subtitle = fmt.Sprintf("%d steps", len(v.Workflow.GetSteps()))
+		c.Subtitle = fmt.Sprintf("%d steps", len(w.GetSteps()))
 	}
-	for _, s := range v.Workflow.GetSteps() {
-		light := &factoryv1.Step{Id: s.GetId(), Name: s.GetName(), Position: s.GetPosition()}
-		switch s.GetKind().(type) {
-		case *factoryv1.Step_Start:
+	for _, s := range w.GetSteps() {
+		if s.GetStart() != nil {
 			c.Mentions = s.GetStart().GetMentions()
-			light.Kind = &factoryv1.Step_Start{Start: &factoryv1.Start{}}
-		case *factoryv1.Step_Claude:
-			light.Kind = &factoryv1.Step_Claude{Claude: &factoryv1.ClaudeStep{}}
-		case *factoryv1.Step_Intersection:
-			// The outputs of an intersection are its paths.
-			light.Kind = &factoryv1.Step_Intersection{Intersection: s.GetIntersection()}
-		case *factoryv1.Step_Check:
-			light.Kind = &factoryv1.Step_Check{Check: &factoryv1.Check{}}
-		case *factoryv1.Step_Approval:
-			light.Kind = &factoryv1.Step_Approval{Approval: &factoryv1.Approval{}}
-		case *factoryv1.Step_RunWorkflow:
-			light.Kind = &factoryv1.Step_RunWorkflow{RunWorkflow: &factoryv1.RunWorkflow{}}
-		case *factoryv1.Step_End:
-			light.Kind = &factoryv1.Step_End{End: &factoryv1.End{}}
 		}
-		c.Preview.Steps = append(c.Preview.GetSteps(), light)
+		c.Preview.Steps = append(c.Preview.GetSteps(), workflow.Bare(s))
 	}
 	return c
 }
@@ -234,4 +228,43 @@ func (a *app) keep(apply func(*settingsFile)) error {
 	defer a.mu.Unlock()
 	defer a.tell()
 	return a.settings.change(apply)
+}
+
+func (h sessionHandler) Search(
+	_ context.Context, req *connect.Request[factoryv1.SearchRequest],
+) (*connect.Response[factoryv1.SearchResponse], error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	shown, err := h.shownRuns()
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	workflows, _, err := h.library.List()
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	wanted := plain(req.Msg.GetText())
+	found := &factoryv1.SearchResponse{}
+	for _, r := range shown {
+		if strings.Contains(plain(title(r)+"\n"+r.GetRequest()), wanted) {
+			found.Runs = append(found.GetRuns(), r.GetId())
+		}
+	}
+	for _, w := range workflows {
+		if strings.Contains(plain(w.Workflow.GetName()), wanted) {
+			found.Workflows = append(found.GetWorkflows(), w.Workflow.GetId())
+		}
+	}
+	return connect.NewResponse(found), nil
+}
+
+// plain leaves out what a search does not look at: capitals, accents and spaces around.
+func plain(text string) string {
+	var kept strings.Builder
+	for _, r := range norm.NFD.String(strings.ToLower(strings.TrimSpace(text))) {
+		if !unicode.Is(unicode.Mn, r) {
+			kept.WriteRune(r)
+		}
+	}
+	return kept.String()
 }

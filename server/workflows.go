@@ -8,6 +8,7 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/c18t-com/ai-node-factory/server/canvas"
 	factoryv1 "github.com/c18t-com/ai-node-factory/server/gen/factory/v1"
 	"github.com/c18t-com/ai-node-factory/server/gen/factory/v1/factoryv1connect"
 	"github.com/c18t-com/ai-node-factory/server/library"
@@ -16,10 +17,10 @@ import (
 
 const largestImport = 10 << 20
 
-type workflowHandler struct{ library *library.Library }
+type workflowHandler struct{ *app }
 
-func newWorkflowHandler(l *library.Library) (string, http.Handler) {
-	return factoryv1connect.NewWorkflowServiceHandler(workflowHandler{l}, connect.WithReadMaxBytes(largestImport))
+func newWorkflowHandler(a *app) (string, http.Handler) {
+	return factoryv1connect.NewWorkflowServiceHandler(workflowHandler{a}, connect.WithReadMaxBytes(largestImport))
 }
 
 func workflowError(err error) error {
@@ -48,7 +49,10 @@ func (h workflowHandler) WatchWorkflow(
 		if err != nil {
 			return workflowError(err)
 		}
-		now := &factoryv1.WatchWorkflowResponse{Workflow: view.Workflow, Problems: view.Problems, SaveState: view.State}
+		now := &factoryv1.WatchWorkflowResponse{
+			Workflow: view.Workflow, Problems: view.Problems, SaveState: view.State,
+			Drawing: canvas.Draw(proto.CloneOf(view.Workflow), nil, nil),
+		}
 		// Another workflow changed, which may only concern this one through its problems.
 		if !proto.Equal(now, sent) {
 			if err := out.Send(now); err != nil {
@@ -59,6 +63,8 @@ func (h workflowHandler) WatchWorkflow(
 		select {
 		case <-changed:
 		case <-ctx.Done():
+			return nil
+		case <-h.ctx.Done():
 			return nil
 		}
 	}

@@ -41,6 +41,8 @@ const (
 	SessionServiceSetArrangementProcedure = "/factory.v1.SessionService/SetArrangement"
 	// SessionServiceSetDraftProcedure is the fully-qualified name of the SessionService's SetDraft RPC.
 	SessionServiceSetDraftProcedure = "/factory.v1.SessionService/SetDraft"
+	// SessionServiceSearchProcedure is the fully-qualified name of the SessionService's Search RPC.
+	SessionServiceSearchProcedure = "/factory.v1.SessionService/Search"
 )
 
 // SessionServiceClient is a client for the factory.v1.SessionService service.
@@ -51,6 +53,8 @@ type SessionServiceClient interface {
 	SetArrangement(context.Context, *connect.Request[v1.SetArrangementRequest]) (*connect.Response[v1.SetArrangementResponse], error)
 	// SetDraft keeps a request that is not started yet, for this folder.
 	SetDraft(context.Context, *connect.Request[v1.SetDraftRequest]) (*connect.Response[v1.SetDraftResponse], error)
+	// Search finds runs by their request and workflows by their name, whatever the capitals and the accents.
+	Search(context.Context, *connect.Request[v1.SearchRequest]) (*connect.Response[v1.SearchResponse], error)
 }
 
 // NewSessionServiceClient constructs a client for the factory.v1.SessionService service. By
@@ -82,6 +86,12 @@ func NewSessionServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(sessionServiceMethods.ByName("SetDraft")),
 			connect.WithClientOptions(opts...),
 		),
+		search: connect.NewClient[v1.SearchRequest, v1.SearchResponse](
+			httpClient,
+			baseURL+SessionServiceSearchProcedure,
+			connect.WithSchema(sessionServiceMethods.ByName("Search")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -90,6 +100,7 @@ type sessionServiceClient struct {
 	watchSession   *connect.Client[v1.WatchSessionRequest, v1.WatchSessionResponse]
 	setArrangement *connect.Client[v1.SetArrangementRequest, v1.SetArrangementResponse]
 	setDraft       *connect.Client[v1.SetDraftRequest, v1.SetDraftResponse]
+	search         *connect.Client[v1.SearchRequest, v1.SearchResponse]
 }
 
 // WatchSession calls factory.v1.SessionService.WatchSession.
@@ -107,6 +118,11 @@ func (c *sessionServiceClient) SetDraft(ctx context.Context, req *connect.Reques
 	return c.setDraft.CallUnary(ctx, req)
 }
 
+// Search calls factory.v1.SessionService.Search.
+func (c *sessionServiceClient) Search(ctx context.Context, req *connect.Request[v1.SearchRequest]) (*connect.Response[v1.SearchResponse], error) {
+	return c.search.CallUnary(ctx, req)
+}
+
 // SessionServiceHandler is an implementation of the factory.v1.SessionService service.
 type SessionServiceHandler interface {
 	// WatchSession sends the whole state at once, then each time it changes.
@@ -115,6 +131,8 @@ type SessionServiceHandler interface {
 	SetArrangement(context.Context, *connect.Request[v1.SetArrangementRequest]) (*connect.Response[v1.SetArrangementResponse], error)
 	// SetDraft keeps a request that is not started yet, for this folder.
 	SetDraft(context.Context, *connect.Request[v1.SetDraftRequest]) (*connect.Response[v1.SetDraftResponse], error)
+	// Search finds runs by their request and workflows by their name, whatever the capitals and the accents.
+	Search(context.Context, *connect.Request[v1.SearchRequest]) (*connect.Response[v1.SearchResponse], error)
 }
 
 // NewSessionServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -142,6 +160,12 @@ func NewSessionServiceHandler(svc SessionServiceHandler, opts ...connect.Handler
 		connect.WithSchema(sessionServiceMethods.ByName("SetDraft")),
 		connect.WithHandlerOptions(opts...),
 	)
+	sessionServiceSearchHandler := connect.NewUnaryHandler(
+		SessionServiceSearchProcedure,
+		svc.Search,
+		connect.WithSchema(sessionServiceMethods.ByName("Search")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/factory.v1.SessionService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SessionServiceWatchSessionProcedure:
@@ -150,6 +174,8 @@ func NewSessionServiceHandler(svc SessionServiceHandler, opts ...connect.Handler
 			sessionServiceSetArrangementHandler.ServeHTTP(w, r)
 		case SessionServiceSetDraftProcedure:
 			sessionServiceSetDraftHandler.ServeHTTP(w, r)
+		case SessionServiceSearchProcedure:
+			sessionServiceSearchHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -169,4 +195,8 @@ func (UnimplementedSessionServiceHandler) SetArrangement(context.Context, *conne
 
 func (UnimplementedSessionServiceHandler) SetDraft(context.Context, *connect.Request[v1.SetDraftRequest]) (*connect.Response[v1.SetDraftResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("factory.v1.SessionService.SetDraft is not implemented"))
+}
+
+func (UnimplementedSessionServiceHandler) Search(context.Context, *connect.Request[v1.SearchRequest]) (*connect.Response[v1.SearchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("factory.v1.SessionService.Search is not implemented"))
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"net/url"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -21,6 +22,7 @@ import (
 )
 
 func TestSession(t *testing.T) {
+	t.Parallel()
 	path := flow("start > a, a > b, b > c, c > end")
 	t.Run("session: First start", func(t *testing.T) {
 		folder := filepath.Join(t.TempDir(), "storefront")
@@ -32,7 +34,7 @@ func TestSession(t *testing.T) {
 	t.Run("session: Started again", func(t *testing.T) {
 		s := begin(t, t.TempDir(), t.TempDir())
 		s.call("open_page", nil, "")
-		if opened := s.Opened(); len(opened) != 2 || opened[0] != opened[1] {
+		if opened := s.Opened(); len(opened) != 2 || host(t, opened[0]) != host(t, opened[1]) {
 			t.Errorf("the browser opened %v; want the same address twice", opened)
 		}
 	})
@@ -134,6 +136,7 @@ func TestSession(t *testing.T) {
 }
 
 func TestReachableOnlyByTheDeveloper(t *testing.T) {
+	t.Parallel()
 	t.Run("session: Another machine", func(t *testing.T) {
 		s := begin(t, t.TempDir(), t.TempDir())
 		_, port, err := net.SplitHostPort(strings.TrimPrefix(s.address, "http://"))
@@ -155,6 +158,17 @@ func TestReachableOnlyByTheDeveloper(t *testing.T) {
 				_ = link.Close()
 				t.Errorf("the page answers on %s", ip)
 			}
+		}
+	})
+	t.Run("the address opened by the skill works once", func(t *testing.T) {
+		s := begin(t, t.TempDir(), t.TempDir())
+		res, err := http.Get(s.Opened()[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		if res.StatusCode != http.StatusForbidden {
+			t.Errorf("a second browser got %s", res.Status)
 		}
 	})
 	t.Run("session: Another website", func(t *testing.T) {
@@ -242,6 +256,7 @@ func (a *app) startNow(t *testing.T, w *factoryv1.Workflow) string {
 }
 
 func TestLongWaits(t *testing.T) {
+	t.Parallel()
 	path := flow("start > a, a > b, b > end")
 	t.Run("session: Long wait", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
@@ -270,4 +285,13 @@ func TestLongWaits(t *testing.T) {
 			has(t, call("finish_step", map[string]any{"step": "a", "result": "done"}), "Do b.")
 		})
 	})
+}
+
+func host(t *testing.T, address string) string {
+	t.Helper()
+	parsed, err := url.Parse(address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return parsed.Host
 }

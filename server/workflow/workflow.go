@@ -208,3 +208,25 @@ func Outputs(s *factoryv1.Step) []Output {
 		return []Output{{"out", ""}}
 	}
 }
+
+// Bare gives a step without its settings, except what its ways out depend on.
+func Bare(s *factoryv1.Step) *factoryv1.Step {
+	bare := &factoryv1.Step{Id: s.GetId(), Name: s.GetName(), Position: s.GetPosition()}
+	switch s.GetKind().(type) {
+	case *factoryv1.Step_Start:
+		bare.Kind = &factoryv1.Step_Start{Start: &factoryv1.Start{}}
+	case *factoryv1.Step_Claude:
+		bare.Kind = &factoryv1.Step_Claude{Claude: &factoryv1.ClaudeStep{}}
+	case *factoryv1.Step_Intersection:
+		bare.Kind = &factoryv1.Step_Intersection{Intersection: s.GetIntersection()}
+	case *factoryv1.Step_Check:
+		bare.Kind = &factoryv1.Step_Check{Check: &factoryv1.Check{}}
+	case *factoryv1.Step_Approval:
+		bare.Kind = &factoryv1.Step_Approval{Approval: &factoryv1.Approval{}}
+	case *factoryv1.Step_RunWorkflow:
+		bare.Kind = &factoryv1.Step_RunWorkflow{RunWorkflow: &factoryv1.RunWorkflow{}}
+	case *factoryv1.Step_End:
+		bare.Kind = &factoryv1.Step_End{End: &factoryv1.End{}}
+	}
+	return bare
+}

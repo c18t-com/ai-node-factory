@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"embed"
@@ -11,6 +12,8 @@ import (
 	"os/exec"
 	"runtime"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	"github.com/c18t-com/ai-node-factory/server/gen/factory/v1/factoryv1connect"
 )
@@ -20,16 +23,29 @@ var page embed.FS
 
 // site is what the browser reaches. It only listens once the skill was started.
 type site struct {
-	address    string
+	address string
+	// ticket opens the page once: it goes through the address, which other programs may see.
+	ticket atomic.Pointer[string]
+	// secret stays in the cookie of the browser.
 	secret     string
 	hookSecret string
 	server     *http.Server
 }
 
-func (s *site) close() error { return s.server.Close() }
+// close lets the pages know that the session is over, without waiting for them.
+func (s *site) close() error {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	_ = s.server.Shutdown(ctx)
+	return s.server.Close()
+}
 
-// url opens the page: the secret in it is exchanged for a cookie, then leaves the address.
-func (s *site) url() string { return "http://" + s.address + "/?secret=" + s.secret }
+// url opens the page: the ticket in it is exchanged for a cookie, then is worth nothing.
+func (s *site) url() string {
+	ticket := rand.Text()
+	s.ticket.Store(&ticket)
+	return "http://" + s.address + "/?ticket=" + ticket
+}
 
 func (s *site) cookie() string {
 	_, port, _ := strings.Cut(s.address, ":")
@@ -53,7 +69,8 @@ func (a *app) serve() error {
 	s := &site{address: listener.Addr().String(), secret: rand.Text(), hookSecret: rand.Text()}
 	routes := http.NewServeMux()
 	routes.Handle("/", screens(dist))
-	routes.Handle(newWorkflowHandler(a.library))
+	routes.HandleFunc("GET /page-of-a-run", a.page)
+	routes.Handle(newWorkflowHandler(a))
 	routes.Handle(factoryv1connect.NewSessionServiceHandler(sessionHandler{a}))
 	routes.Handle(factoryv1connect.NewRunServiceHandler(runHandler{a}))
 	all := http.NewServeMux()
@@ -95,7 +112,9 @@ func (s *site) onlyThisMachine(routes http.Handler) http.Handler {
 func (s *site) onlyOurPage(routes http.Handler) http.Handler {
 	sameOrigin := http.NewCrossOriginProtection().Handler(routes)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if given := r.URL.Query().Get("secret"); given != "" && same(given, s.secret) {
+		ticket := s.ticket.Load()
+		if given := r.URL.Query().Get("ticket"); given != "" && ticket != nil && same(given, *ticket) &&
+			s.ticket.CompareAndSwap(ticket, nil) {
 			http.SetCookie(w, &http.Cookie{
 				Name: s.cookie(), Value: s.secret, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode,
 			})

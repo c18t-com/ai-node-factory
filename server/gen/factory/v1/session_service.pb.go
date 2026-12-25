@@ -226,13 +226,15 @@ func (*WatchSessionRequest) Descriptor() ([]byte, []int) {
 type WatchSessionResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Name of the folder, without what is above it.
-	Folder        string          `protobuf:"bytes,1,opt,name=folder,proto3" json:"folder,omitempty"`
-	Title         string          `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	Listening     Listening       `protobuf:"varint,3,opt,name=listening,proto3,enum=factory.v1.Listening" json:"listening,omitempty"`
-	Runs          []*RunLine      `protobuf:"bytes,4,rep,name=runs,proto3" json:"runs,omitempty"`
-	Workflows     []*WorkflowCard `protobuf:"bytes,5,rep,name=workflows,proto3" json:"workflows,omitempty"`
-	Arrangement   *Arrangement    `protobuf:"bytes,6,opt,name=arrangement,proto3" json:"arrangement,omitempty"`
-	Draft         *Draft          `protobuf:"bytes,7,opt,name=draft,proto3" json:"draft,omitempty"`
+	Folder      string          `protobuf:"bytes,1,opt,name=folder,proto3" json:"folder,omitempty"`
+	Title       string          `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Listening   Listening       `protobuf:"varint,3,opt,name=listening,proto3,enum=factory.v1.Listening" json:"listening,omitempty"`
+	Runs        []*RunLine      `protobuf:"bytes,4,rep,name=runs,proto3" json:"runs,omitempty"`
+	Workflows   []*WorkflowCard `protobuf:"bytes,5,rep,name=workflows,proto3" json:"workflows,omitempty"`
+	Arrangement *Arrangement    `protobuf:"bytes,6,opt,name=arrangement,proto3" json:"arrangement,omitempty"`
+	Draft       *Draft          `protobuf:"bytes,7,opt,name=draft,proto3" json:"draft,omitempty"`
+	// The session is over: this is the last message.
+	Ended         bool `protobuf:"varint,8,opt,name=ended,proto3" json:"ended,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -316,6 +318,13 @@ func (x *WatchSessionResponse) GetDraft() *Draft {
 	return nil
 }
 
+func (x *WatchSessionResponse) GetEnded() bool {
+	if x != nil {
+		return x.Ended
+	}
+	return false
+}
+
 type RunLine struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -324,10 +333,10 @@ type RunLine struct {
 	State    RunState               `protobuf:"varint,4,opt,name=state,proto3,enum=factory.v1.RunState" json:"state,omitempty"`
 	// What it is on, or what it asks, in a few words.
 	Status string `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
-	// Names of the steps.
-	Done    []string `protobuf:"bytes,6,rep,name=done,proto3" json:"done,omitempty"`
-	Current string   `protobuf:"bytes,7,opt,name=current,proto3" json:"current,omitempty"`
-	Next    []string `protobuf:"bytes,8,rep,name=next,proto3" json:"next,omitempty"`
+	// Steps, without their settings.
+	Done    []*Step `protobuf:"bytes,6,rep,name=done,proto3" json:"done,omitempty"`
+	Current *Step   `protobuf:"bytes,7,opt,name=current,proto3" json:"current,omitempty"`
+	Next    []*Step `protobuf:"bytes,8,rep,name=next,proto3" json:"next,omitempty"`
 	// How many paths may follow, when the next step is not known yet.
 	Paths         uint32                 `protobuf:"varint,9,opt,name=paths,proto3" json:"paths,omitempty"`
 	StartedAt     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
@@ -401,21 +410,21 @@ func (x *RunLine) GetStatus() string {
 	return ""
 }
 
-func (x *RunLine) GetDone() []string {
+func (x *RunLine) GetDone() []*Step {
 	if x != nil {
 		return x.Done
 	}
 	return nil
 }
 
-func (x *RunLine) GetCurrent() string {
+func (x *RunLine) GetCurrent() *Step {
 	if x != nil {
 		return x.Current
 	}
-	return ""
+	return nil
 }
 
-func (x *RunLine) GetNext() []string {
+func (x *RunLine) GetNext() []*Step {
 	if x != nil {
 		return x.Next
 	}
@@ -453,6 +462,7 @@ type WorkflowCard struct {
 	Problems uint32 `protobuf:"varint,3,opt,name=problems,proto3" json:"problems,omitempty"`
 	// What a request should mention.
 	Mentions      []string `protobuf:"bytes,4,rep,name=mentions,proto3" json:"mentions,omitempty"`
+	Drawing       *Drawing `protobuf:"bytes,5,opt,name=drawing,proto3" json:"drawing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -511,6 +521,13 @@ func (x *WorkflowCard) GetProblems() uint32 {
 func (x *WorkflowCard) GetMentions() []string {
 	if x != nil {
 		return x.Mentions
+	}
+	return nil
+}
+
+func (x *WorkflowCard) GetDrawing() *Drawing {
+	if x != nil {
+		return x.Drawing
 	}
 	return nil
 }
@@ -798,13 +815,110 @@ func (*SetDraftResponse) Descriptor() ([]byte, []int) {
 	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{9}
 }
 
+type SearchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Text          string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchRequest) Reset() {
+	*x = SearchRequest{}
+	mi := &file_factory_v1_session_service_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchRequest) ProtoMessage() {}
+
+func (x *SearchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_session_service_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchRequest.ProtoReflect.Descriptor instead.
+func (*SearchRequest) Descriptor() ([]byte, []int) {
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *SearchRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+type SearchResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Identifiers.
+	Runs          []string `protobuf:"bytes,1,rep,name=runs,proto3" json:"runs,omitempty"`
+	Workflows     []string `protobuf:"bytes,2,rep,name=workflows,proto3" json:"workflows,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchResponse) Reset() {
+	*x = SearchResponse{}
+	mi := &file_factory_v1_session_service_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchResponse) ProtoMessage() {}
+
+func (x *SearchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_session_service_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchResponse.ProtoReflect.Descriptor instead.
+func (*SearchResponse) Descriptor() ([]byte, []int) {
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *SearchResponse) GetRuns() []string {
+	if x != nil {
+		return x.Runs
+	}
+	return nil
+}
+
+func (x *SearchResponse) GetWorkflows() []string {
+	if x != nil {
+		return x.Workflows
+	}
+	return nil
+}
+
 var File_factory_v1_session_service_proto protoreflect.FileDescriptor
 
 const file_factory_v1_session_service_proto_rawDesc = "" +
 	"\n" +
 	" factory/v1/session_service.proto\x12\n" +
-	"factory.v1\x1a\x19factory/v1/workflow.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x15\n" +
-	"\x13WatchSessionRequest\"\xbe\x02\n" +
+	"factory.v1\x1a\x18factory/v1/drawing.proto\x1a\x19factory/v1/workflow.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x15\n" +
+	"\x13WatchSessionRequest\"\xd4\x02\n" +
 	"\x14WatchSessionResponse\x12\x16\n" +
 	"\x06folder\x18\x01 \x01(\tR\x06folder\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x123\n" +
@@ -812,26 +926,28 @@ const file_factory_v1_session_service_proto_rawDesc = "" +
 	"\x04runs\x18\x04 \x03(\v2\x13.factory.v1.RunLineR\x04runs\x126\n" +
 	"\tworkflows\x18\x05 \x03(\v2\x18.factory.v1.WorkflowCardR\tworkflows\x129\n" +
 	"\varrangement\x18\x06 \x01(\v2\x17.factory.v1.ArrangementR\varrangement\x12'\n" +
-	"\x05draft\x18\a \x01(\v2\x11.factory.v1.DraftR\x05draft\"\xba\x02\n" +
+	"\x05draft\x18\a \x01(\v2\x11.factory.v1.DraftR\x05draft\x12\x14\n" +
+	"\x05ended\x18\b \x01(\bR\x05ended\"\xf0\x02\n" +
 	"\aRunLine\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1a\n" +
 	"\bworkflow\x18\x03 \x01(\tR\bworkflow\x12*\n" +
 	"\x05state\x18\x04 \x01(\x0e2\x14.factory.v1.RunStateR\x05state\x12\x16\n" +
-	"\x06status\x18\x05 \x01(\tR\x06status\x12\x12\n" +
-	"\x04done\x18\x06 \x03(\tR\x04done\x12\x18\n" +
-	"\acurrent\x18\a \x01(\tR\acurrent\x12\x12\n" +
-	"\x04next\x18\b \x03(\tR\x04next\x12\x14\n" +
+	"\x06status\x18\x05 \x01(\tR\x06status\x12$\n" +
+	"\x04done\x18\x06 \x03(\v2\x10.factory.v1.StepR\x04done\x12*\n" +
+	"\acurrent\x18\a \x01(\v2\x10.factory.v1.StepR\acurrent\x12$\n" +
+	"\x04next\x18\b \x03(\v2\x10.factory.v1.StepR\x04next\x12\x14\n" +
 	"\x05paths\x18\t \x01(\rR\x05paths\x129\n" +
 	"\n" +
 	"started_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tstartedAt\x12\x16\n" +
-	"\x06parent\x18\v \x01(\tR\x06parent\"\x92\x01\n" +
+	"\x06parent\x18\v \x01(\tR\x06parent\"\xc1\x01\n" +
 	"\fWorkflowCard\x12.\n" +
 	"\apreview\x18\x01 \x01(\v2\x14.factory.v1.WorkflowR\apreview\x12\x1a\n" +
 	"\bsubtitle\x18\x02 \x01(\tR\bsubtitle\x12\x1a\n" +
 	"\bproblems\x18\x03 \x01(\rR\bproblems\x12\x1a\n" +
-	"\bmentions\x18\x04 \x03(\tR\bmentions\"\xfb\x01\n" +
+	"\bmentions\x18\x04 \x03(\tR\bmentions\x12-\n" +
+	"\adrawing\x18\x05 \x01(\v2\x13.factory.v1.DrawingR\adrawing\"\xfb\x01\n" +
 	"\vArrangement\x12'\n" +
 	"\x05theme\x18\x01 \x01(\x0e2\x11.factory.v1.ThemeR\x05theme\x12%\n" +
 	"\x0esidebar_folded\x18\x02 \x01(\bR\rsidebarFolded\x12;\n" +
@@ -848,7 +964,12 @@ const file_factory_v1_session_service_proto_rawDesc = "" +
 	"\x16SetArrangementResponse\":\n" +
 	"\x0fSetDraftRequest\x12'\n" +
 	"\x05draft\x18\x01 \x01(\v2\x11.factory.v1.DraftR\x05draft\"\x12\n" +
-	"\x10SetDraftResponse*g\n" +
+	"\x10SetDraftResponse\"#\n" +
+	"\rSearchRequest\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\"B\n" +
+	"\x0eSearchResponse\x12\x12\n" +
+	"\x04runs\x18\x01 \x03(\tR\x04runs\x12\x1c\n" +
+	"\tworkflows\x18\x02 \x03(\tR\tworkflows*g\n" +
 	"\tListening\x12\x19\n" +
 	"\x15LISTENING_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11LISTENING_WAITING\x10\x01\x12\x15\n" +
@@ -866,11 +987,12 @@ const file_factory_v1_session_service_proto_rawDesc = "" +
 	"\x11THEME_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vTHEME_LIGHT\x10\x01\x12\x0e\n" +
 	"\n" +
-	"THEME_DARK\x10\x022\x8b\x02\n" +
+	"THEME_DARK\x10\x022\xce\x02\n" +
 	"\x0eSessionService\x12U\n" +
 	"\fWatchSession\x12\x1f.factory.v1.WatchSessionRequest\x1a .factory.v1.WatchSessionResponse\"\x000\x01\x12Y\n" +
 	"\x0eSetArrangement\x12!.factory.v1.SetArrangementRequest\x1a\".factory.v1.SetArrangementResponse\"\x00\x12G\n" +
-	"\bSetDraft\x12\x1b.factory.v1.SetDraftRequest\x1a\x1c.factory.v1.SetDraftResponse\"\x00BEZCgithub.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1b\x06proto3"
+	"\bSetDraft\x12\x1b.factory.v1.SetDraftRequest\x1a\x1c.factory.v1.SetDraftResponse\"\x00\x12A\n" +
+	"\x06Search\x12\x19.factory.v1.SearchRequest\x1a\x1a.factory.v1.SearchResponse\"\x00BEZCgithub.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1b\x06proto3"
 
 var (
 	file_factory_v1_session_service_proto_rawDescOnce sync.Once
@@ -885,7 +1007,7 @@ func file_factory_v1_session_service_proto_rawDescGZIP() []byte {
 }
 
 var file_factory_v1_session_service_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_factory_v1_session_service_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_factory_v1_session_service_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_factory_v1_session_service_proto_goTypes = []any{
 	(Listening)(0),                 // 0: factory.v1.Listening
 	(RunState)(0),                  // 1: factory.v1.RunState
@@ -900,9 +1022,13 @@ var file_factory_v1_session_service_proto_goTypes = []any{
 	(*SetArrangementResponse)(nil), // 10: factory.v1.SetArrangementResponse
 	(*SetDraftRequest)(nil),        // 11: factory.v1.SetDraftRequest
 	(*SetDraftResponse)(nil),       // 12: factory.v1.SetDraftResponse
-	nil,                            // 13: factory.v1.Arrangement.WidthsEntry
-	(*timestamppb.Timestamp)(nil),  // 14: google.protobuf.Timestamp
-	(*Workflow)(nil),               // 15: factory.v1.Workflow
+	(*SearchRequest)(nil),          // 13: factory.v1.SearchRequest
+	(*SearchResponse)(nil),         // 14: factory.v1.SearchResponse
+	nil,                            // 15: factory.v1.Arrangement.WidthsEntry
+	(*Step)(nil),                   // 16: factory.v1.Step
+	(*timestamppb.Timestamp)(nil),  // 17: google.protobuf.Timestamp
+	(*Workflow)(nil),               // 18: factory.v1.Workflow
+	(*Drawing)(nil),                // 19: factory.v1.Drawing
 }
 var file_factory_v1_session_service_proto_depIdxs = []int32{
 	0,  // 0: factory.v1.WatchSessionResponse.listening:type_name -> factory.v1.Listening
@@ -911,23 +1037,29 @@ var file_factory_v1_session_service_proto_depIdxs = []int32{
 	7,  // 3: factory.v1.WatchSessionResponse.arrangement:type_name -> factory.v1.Arrangement
 	8,  // 4: factory.v1.WatchSessionResponse.draft:type_name -> factory.v1.Draft
 	1,  // 5: factory.v1.RunLine.state:type_name -> factory.v1.RunState
-	14, // 6: factory.v1.RunLine.started_at:type_name -> google.protobuf.Timestamp
-	15, // 7: factory.v1.WorkflowCard.preview:type_name -> factory.v1.Workflow
-	2,  // 8: factory.v1.Arrangement.theme:type_name -> factory.v1.Theme
-	13, // 9: factory.v1.Arrangement.widths:type_name -> factory.v1.Arrangement.WidthsEntry
-	7,  // 10: factory.v1.SetArrangementRequest.arrangement:type_name -> factory.v1.Arrangement
-	8,  // 11: factory.v1.SetDraftRequest.draft:type_name -> factory.v1.Draft
-	3,  // 12: factory.v1.SessionService.WatchSession:input_type -> factory.v1.WatchSessionRequest
-	9,  // 13: factory.v1.SessionService.SetArrangement:input_type -> factory.v1.SetArrangementRequest
-	11, // 14: factory.v1.SessionService.SetDraft:input_type -> factory.v1.SetDraftRequest
-	4,  // 15: factory.v1.SessionService.WatchSession:output_type -> factory.v1.WatchSessionResponse
-	10, // 16: factory.v1.SessionService.SetArrangement:output_type -> factory.v1.SetArrangementResponse
-	12, // 17: factory.v1.SessionService.SetDraft:output_type -> factory.v1.SetDraftResponse
-	15, // [15:18] is the sub-list for method output_type
-	12, // [12:15] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	16, // 6: factory.v1.RunLine.done:type_name -> factory.v1.Step
+	16, // 7: factory.v1.RunLine.current:type_name -> factory.v1.Step
+	16, // 8: factory.v1.RunLine.next:type_name -> factory.v1.Step
+	17, // 9: factory.v1.RunLine.started_at:type_name -> google.protobuf.Timestamp
+	18, // 10: factory.v1.WorkflowCard.preview:type_name -> factory.v1.Workflow
+	19, // 11: factory.v1.WorkflowCard.drawing:type_name -> factory.v1.Drawing
+	2,  // 12: factory.v1.Arrangement.theme:type_name -> factory.v1.Theme
+	15, // 13: factory.v1.Arrangement.widths:type_name -> factory.v1.Arrangement.WidthsEntry
+	7,  // 14: factory.v1.SetArrangementRequest.arrangement:type_name -> factory.v1.Arrangement
+	8,  // 15: factory.v1.SetDraftRequest.draft:type_name -> factory.v1.Draft
+	3,  // 16: factory.v1.SessionService.WatchSession:input_type -> factory.v1.WatchSessionRequest
+	9,  // 17: factory.v1.SessionService.SetArrangement:input_type -> factory.v1.SetArrangementRequest
+	11, // 18: factory.v1.SessionService.SetDraft:input_type -> factory.v1.SetDraftRequest
+	13, // 19: factory.v1.SessionService.Search:input_type -> factory.v1.SearchRequest
+	4,  // 20: factory.v1.SessionService.WatchSession:output_type -> factory.v1.WatchSessionResponse
+	10, // 21: factory.v1.SessionService.SetArrangement:output_type -> factory.v1.SetArrangementResponse
+	12, // 22: factory.v1.SessionService.SetDraft:output_type -> factory.v1.SetDraftResponse
+	14, // 23: factory.v1.SessionService.Search:output_type -> factory.v1.SearchResponse
+	20, // [20:24] is the sub-list for method output_type
+	16, // [16:20] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_factory_v1_session_service_proto_init() }
@@ -935,6 +1067,7 @@ func file_factory_v1_session_service_proto_init() {
 	if File_factory_v1_session_service_proto != nil {
 		return
 	}
+	file_factory_v1_drawing_proto_init()
 	file_factory_v1_workflow_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -942,7 +1075,7 @@ func file_factory_v1_session_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_factory_v1_session_service_proto_rawDesc), len(file_factory_v1_session_service_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

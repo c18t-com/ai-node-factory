@@ -6,7 +6,7 @@ import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobu
 import type { Message } from "@bufbuild/protobuf";
 import type { Action, Answer, Run } from "./run_pb";
 import type { RunState } from "./session_service_pb";
-import type { Link } from "./workflow_pb";
+import type { Drawing } from "./drawing_pb";
 
 /**
  * Describes the file factory/v1/run_service.proto.
@@ -72,6 +72,13 @@ export declare type WatchRunRequest = Message<"factory.v1.WatchRunRequest"> & {
    * @generated from field: string id = 1;
    */
   id: string;
+
+  /**
+   * Groups folded or opened in this page only, by identifier.
+   *
+   * @generated from field: map<string, bool> folded = 2;
+   */
+  folded: { [key: string]: boolean };
 };
 
 /**
@@ -95,16 +102,16 @@ export declare type WatchRunResponse = Message<"factory.v1.WatchRunResponse"> & 
   state: RunState;
 
   /**
-   * By step.
+   * By step, and by folded group.
    *
    * @generated from field: map<string, factory.v1.StepState> steps = 3;
    */
   steps: { [key: string]: StepState };
 
   /**
-   * @generated from field: repeated factory.v1.Link followed = 4;
+   * @generated from field: factory.v1.Drawing drawing = 4;
    */
-  followed: Link[];
+  drawing?: Drawing | undefined;
 
   /**
    * What Claude does now.
@@ -133,6 +140,18 @@ export declare type WatchRunResponse = Message<"factory.v1.WatchRunResponse"> & 
    * @generated from field: bool ours = 8;
    */
   ours: boolean;
+
+  /**
+   * What the developer is asked, in a few words.
+   *
+   * @generated from field: string asked = 9;
+   */
+  asked: string;
+
+  /**
+   * @generated from field: string title = 10;
+   */
+  title: string;
 };
 
 /**
@@ -377,7 +396,7 @@ export declare type ReadDocumentRequest = Message<"factory.v1.ReadDocumentReques
   path: string;
 
   /**
-   * From 1, the last one when it is not set.
+   * From 1.
    *
    * @generated from field: uint32 version = 3;
    */
@@ -400,11 +419,11 @@ export declare type ReadDocumentResponse = Message<"factory.v1.ReadDocumentRespo
   content: Uint8Array;
 
   /**
-   * Content of the version before, to show what is new.
+   * Lines that the version before did not have, from 1.
    *
-   * @generated from field: bytes previous = 2;
+   * @generated from field: repeated uint32 new_lines = 2;
    */
-  previous: Uint8Array;
+  newLines: number[];
 };
 
 /**

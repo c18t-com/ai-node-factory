@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package factory.v1;
 
+import "factory/v1/drawing.proto";
 import "factory/v1/workflow.proto";
 
 option go_package = "github.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1";
@@ -32,6 +33,7 @@ message WatchWorkflowResponse {
   // Empty when the workflow can be started.
   repeated Problem problems = 2;
   SaveState save_state = 3;
+  Drawing drawing = 4;
 }
 
 message Problem {

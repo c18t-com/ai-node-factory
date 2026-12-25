@@ -223,6 +223,13 @@ export declare type Group = Message<"factory.v1.Group"> & {
    * @generated from field: repeated string moved = 6;
    */
   moved: string[];
+
+  /**
+   * By how much they came up.
+   *
+   * @generated from field: double moved_by = 7;
+   */
+  movedBy: number;
 };
 
 /**

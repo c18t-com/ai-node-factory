@@ -197,8 +197,10 @@ func (x *StartRunResponse) GetToAccept() []string {
 }
 
 type WatchRunRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Groups folded or opened in this page only, by identifier.
+	Folded        map[string]bool `protobuf:"bytes,2,rep,name=folded,proto3" json:"folded,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -240,13 +242,20 @@ func (x *WatchRunRequest) GetId() string {
 	return ""
 }
 
+func (x *WatchRunRequest) GetFolded() map[string]bool {
+	if x != nil {
+		return x.Folded
+	}
+	return nil
+}
+
 type WatchRunResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Run   *Run                   `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
 	State RunState               `protobuf:"varint,2,opt,name=state,proto3,enum=factory.v1.RunState" json:"state,omitempty"`
-	// By step.
-	Steps    map[string]StepState `protobuf:"bytes,3,rep,name=steps,proto3" json:"steps,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value,enum=factory.v1.StepState"`
-	Followed []*Link              `protobuf:"bytes,4,rep,name=followed,proto3" json:"followed,omitempty"`
+	// By step, and by folded group.
+	Steps   map[string]StepState `protobuf:"bytes,3,rep,name=steps,proto3" json:"steps,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value,enum=factory.v1.StepState"`
+	Drawing *Drawing             `protobuf:"bytes,4,opt,name=drawing,proto3" json:"drawing,omitempty"`
 	// What Claude does now.
 	Doing *Action `protobuf:"bytes,5,opt,name=doing,proto3" json:"doing,omitempty"`
 	// Claude Code waits for a confirmation in the terminal, about this.
@@ -254,7 +263,10 @@ type WatchRunResponse struct {
 	// Title of the run that started this one.
 	ParentTitle string `protobuf:"bytes,7,opt,name=parent_title,json=parentTitle,proto3" json:"parent_title,omitempty"`
 	// The run can be changed from this session.
-	Ours          bool `protobuf:"varint,8,opt,name=ours,proto3" json:"ours,omitempty"`
+	Ours bool `protobuf:"varint,8,opt,name=ours,proto3" json:"ours,omitempty"`
+	// What the developer is asked, in a few words.
+	Asked         string `protobuf:"bytes,9,opt,name=asked,proto3" json:"asked,omitempty"`
+	Title         string `protobuf:"bytes,10,opt,name=title,proto3" json:"title,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -310,9 +322,9 @@ func (x *WatchRunResponse) GetSteps() map[string]StepState {
 	return nil
 }
 
-func (x *WatchRunResponse) GetFollowed() []*Link {
+func (x *WatchRunResponse) GetDrawing() *Drawing {
 	if x != nil {
-		return x.Followed
+		return x.Drawing
 	}
 	return nil
 }
@@ -343,6 +355,20 @@ func (x *WatchRunResponse) GetOurs() bool {
 		return x.Ours
 	}
 	return false
+}
+
+func (x *WatchRunResponse) GetAsked() string {
+	if x != nil {
+		return x.Asked
+	}
+	return ""
+}
+
+func (x *WatchRunResponse) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
 }
 
 type AnswerRunRequest struct {
@@ -949,7 +975,7 @@ type ReadDocumentRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Path  string                 `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
-	// From 1, the last one when it is not set.
+	// From 1.
 	Version       uint32 `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1009,8 +1035,8 @@ func (x *ReadDocumentRequest) GetVersion() uint32 {
 type ReadDocumentResponse struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Content []byte                 `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
-	// Content of the version before, to show what is new.
-	Previous      []byte `protobuf:"bytes,2,opt,name=previous,proto3" json:"previous,omitempty"`
+	// Lines that the version before did not have, from 1.
+	NewLines      []uint32 `protobuf:"varint,2,rep,packed,name=new_lines,json=newLines,proto3" json:"new_lines,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1052,9 +1078,9 @@ func (x *ReadDocumentResponse) GetContent() []byte {
 	return nil
 }
 
-func (x *ReadDocumentResponse) GetPrevious() []byte {
+func (x *ReadDocumentResponse) GetNewLines() []uint32 {
 	if x != nil {
-		return x.Previous
+		return x.NewLines
 	}
 	return nil
 }
@@ -1224,26 +1250,33 @@ var File_factory_v1_run_service_proto protoreflect.FileDescriptor
 const file_factory_v1_run_service_proto_rawDesc = "" +
 	"\n" +
 	"\x1cfactory/v1/run_service.proto\x12\n" +
-	"factory.v1\x1a\x14factory/v1/run.proto\x1a factory/v1/session_service.proto\x1a\x19factory/v1/workflow.proto\"c\n" +
+	"factory.v1\x1a\x18factory/v1/drawing.proto\x1a\x14factory/v1/run.proto\x1a factory/v1/session_service.proto\"c\n" +
 	"\x0fStartRunRequest\x12\x1a\n" +
 	"\bworkflow\x18\x01 \x01(\tR\bworkflow\x12\x18\n" +
 	"\arequest\x18\x02 \x01(\tR\arequest\x12\x1a\n" +
 	"\baccepted\x18\x03 \x03(\tR\baccepted\"?\n" +
 	"\x10StartRunResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
-	"\tto_accept\x18\x02 \x03(\tR\btoAccept\"!\n" +
+	"\tto_accept\x18\x02 \x03(\tR\btoAccept\"\x9d\x01\n" +
 	"\x0fWatchRunRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xa1\x03\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12?\n" +
+	"\x06folded\x18\x02 \x03(\v2'.factory.v1.WatchRunRequest.FoldedEntryR\x06folded\x1a9\n" +
+	"\vFoldedEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\bR\x05value:\x028\x01\"\xce\x03\n" +
 	"\x10WatchRunResponse\x12!\n" +
 	"\x03run\x18\x01 \x01(\v2\x0f.factory.v1.RunR\x03run\x12*\n" +
 	"\x05state\x18\x02 \x01(\x0e2\x14.factory.v1.RunStateR\x05state\x12=\n" +
-	"\x05steps\x18\x03 \x03(\v2'.factory.v1.WatchRunResponse.StepsEntryR\x05steps\x12,\n" +
-	"\bfollowed\x18\x04 \x03(\v2\x10.factory.v1.LinkR\bfollowed\x12(\n" +
+	"\x05steps\x18\x03 \x03(\v2'.factory.v1.WatchRunResponse.StepsEntryR\x05steps\x12-\n" +
+	"\adrawing\x18\x04 \x01(\v2\x13.factory.v1.DrawingR\adrawing\x12(\n" +
 	"\x05doing\x18\x05 \x01(\v2\x12.factory.v1.ActionR\x05doing\x12\x1f\n" +
 	"\vin_terminal\x18\x06 \x01(\tR\n" +
 	"inTerminal\x12!\n" +
 	"\fparent_title\x18\a \x01(\tR\vparentTitle\x12\x12\n" +
-	"\x04ours\x18\b \x01(\bR\x04ours\x1aO\n" +
+	"\x04ours\x18\b \x01(\bR\x04ours\x12\x14\n" +
+	"\x05asked\x18\t \x01(\tR\x05asked\x12\x14\n" +
+	"\x05title\x18\n" +
+	" \x01(\tR\x05title\x1aO\n" +
 	"\n" +
 	"StepsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12+\n" +
@@ -1277,10 +1310,10 @@ const file_factory_v1_run_service_proto_rawDesc = "" +
 	"\x13ReadDocumentRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x18\n" +
-	"\aversion\x18\x03 \x01(\rR\aversion\"L\n" +
+	"\aversion\x18\x03 \x01(\rR\aversion\"M\n" +
 	"\x14ReadDocumentResponse\x12\x18\n" +
-	"\acontent\x18\x01 \x01(\fR\acontent\x12\x1a\n" +
-	"\bprevious\x18\x02 \x01(\fR\bprevious\"\"\n" +
+	"\acontent\x18\x01 \x01(\fR\acontent\x12\x1b\n" +
+	"\tnew_lines\x18\x02 \x03(\rR\bnewLines\"\"\n" +
 	"\x10DeleteRunRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x13\n" +
 	"\x11DeleteRunResponse\"#\n" +
@@ -1324,7 +1357,7 @@ func file_factory_v1_run_service_proto_rawDescGZIP() []byte {
 }
 
 var file_factory_v1_run_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_factory_v1_run_service_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_factory_v1_run_service_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_factory_v1_run_service_proto_goTypes = []any{
 	(StepState)(0),                 // 0: factory.v1.StepState
 	(*StartRunRequest)(nil),        // 1: factory.v1.StartRunRequest
@@ -1351,50 +1384,52 @@ var file_factory_v1_run_service_proto_goTypes = []any{
 	(*DeleteRunResponse)(nil),      // 22: factory.v1.DeleteRunResponse
 	(*RestoreRunRequest)(nil),      // 23: factory.v1.RestoreRunRequest
 	(*RestoreRunResponse)(nil),     // 24: factory.v1.RestoreRunResponse
-	nil,                            // 25: factory.v1.WatchRunResponse.StepsEntry
-	(*Run)(nil),                    // 26: factory.v1.Run
-	(RunState)(0),                  // 27: factory.v1.RunState
-	(*Link)(nil),                   // 28: factory.v1.Link
-	(*Action)(nil),                 // 29: factory.v1.Action
-	(*Answer)(nil),                 // 30: factory.v1.Answer
+	nil,                            // 25: factory.v1.WatchRunRequest.FoldedEntry
+	nil,                            // 26: factory.v1.WatchRunResponse.StepsEntry
+	(*Run)(nil),                    // 27: factory.v1.Run
+	(RunState)(0),                  // 28: factory.v1.RunState
+	(*Drawing)(nil),                // 29: factory.v1.Drawing
+	(*Action)(nil),                 // 30: factory.v1.Action
+	(*Answer)(nil),                 // 31: factory.v1.Answer
 }
 var file_factory_v1_run_service_proto_depIdxs = []int32{
-	26, // 0: factory.v1.WatchRunResponse.run:type_name -> factory.v1.Run
-	27, // 1: factory.v1.WatchRunResponse.state:type_name -> factory.v1.RunState
-	25, // 2: factory.v1.WatchRunResponse.steps:type_name -> factory.v1.WatchRunResponse.StepsEntry
-	28, // 3: factory.v1.WatchRunResponse.followed:type_name -> factory.v1.Link
-	29, // 4: factory.v1.WatchRunResponse.doing:type_name -> factory.v1.Action
-	30, // 5: factory.v1.AnswerRunRequest.answer:type_name -> factory.v1.Answer
-	0,  // 6: factory.v1.WatchRunResponse.StepsEntry.value:type_name -> factory.v1.StepState
-	1,  // 7: factory.v1.RunService.StartRun:input_type -> factory.v1.StartRunRequest
-	3,  // 8: factory.v1.RunService.WatchRun:input_type -> factory.v1.WatchRunRequest
-	5,  // 9: factory.v1.RunService.AnswerRun:input_type -> factory.v1.AnswerRunRequest
-	7,  // 10: factory.v1.RunService.TellRun:input_type -> factory.v1.TellRunRequest
-	9,  // 11: factory.v1.RunService.PauseRun:input_type -> factory.v1.PauseRunRequest
-	11, // 12: factory.v1.RunService.ResumeRun:input_type -> factory.v1.ResumeRunRequest
-	13, // 13: factory.v1.RunService.EndRun:input_type -> factory.v1.EndRunRequest
-	15, // 14: factory.v1.RunService.ReconsiderRun:input_type -> factory.v1.ReconsiderRunRequest
-	17, // 15: factory.v1.RunService.ReviseDocument:input_type -> factory.v1.ReviseDocumentRequest
-	19, // 16: factory.v1.RunService.ReadDocument:input_type -> factory.v1.ReadDocumentRequest
-	21, // 17: factory.v1.RunService.DeleteRun:input_type -> factory.v1.DeleteRunRequest
-	23, // 18: factory.v1.RunService.RestoreRun:input_type -> factory.v1.RestoreRunRequest
-	2,  // 19: factory.v1.RunService.StartRun:output_type -> factory.v1.StartRunResponse
-	4,  // 20: factory.v1.RunService.WatchRun:output_type -> factory.v1.WatchRunResponse
-	6,  // 21: factory.v1.RunService.AnswerRun:output_type -> factory.v1.AnswerRunResponse
-	8,  // 22: factory.v1.RunService.TellRun:output_type -> factory.v1.TellRunResponse
-	10, // 23: factory.v1.RunService.PauseRun:output_type -> factory.v1.PauseRunResponse
-	12, // 24: factory.v1.RunService.ResumeRun:output_type -> factory.v1.ResumeRunResponse
-	14, // 25: factory.v1.RunService.EndRun:output_type -> factory.v1.EndRunResponse
-	16, // 26: factory.v1.RunService.ReconsiderRun:output_type -> factory.v1.ReconsiderRunResponse
-	18, // 27: factory.v1.RunService.ReviseDocument:output_type -> factory.v1.ReviseDocumentResponse
-	20, // 28: factory.v1.RunService.ReadDocument:output_type -> factory.v1.ReadDocumentResponse
-	22, // 29: factory.v1.RunService.DeleteRun:output_type -> factory.v1.DeleteRunResponse
-	24, // 30: factory.v1.RunService.RestoreRun:output_type -> factory.v1.RestoreRunResponse
-	19, // [19:31] is the sub-list for method output_type
-	7,  // [7:19] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	25, // 0: factory.v1.WatchRunRequest.folded:type_name -> factory.v1.WatchRunRequest.FoldedEntry
+	27, // 1: factory.v1.WatchRunResponse.run:type_name -> factory.v1.Run
+	28, // 2: factory.v1.WatchRunResponse.state:type_name -> factory.v1.RunState
+	26, // 3: factory.v1.WatchRunResponse.steps:type_name -> factory.v1.WatchRunResponse.StepsEntry
+	29, // 4: factory.v1.WatchRunResponse.drawing:type_name -> factory.v1.Drawing
+	30, // 5: factory.v1.WatchRunResponse.doing:type_name -> factory.v1.Action
+	31, // 6: factory.v1.AnswerRunRequest.answer:type_name -> factory.v1.Answer
+	0,  // 7: factory.v1.WatchRunResponse.StepsEntry.value:type_name -> factory.v1.StepState
+	1,  // 8: factory.v1.RunService.StartRun:input_type -> factory.v1.StartRunRequest
+	3,  // 9: factory.v1.RunService.WatchRun:input_type -> factory.v1.WatchRunRequest
+	5,  // 10: factory.v1.RunService.AnswerRun:input_type -> factory.v1.AnswerRunRequest
+	7,  // 11: factory.v1.RunService.TellRun:input_type -> factory.v1.TellRunRequest
+	9,  // 12: factory.v1.RunService.PauseRun:input_type -> factory.v1.PauseRunRequest
+	11, // 13: factory.v1.RunService.ResumeRun:input_type -> factory.v1.ResumeRunRequest
+	13, // 14: factory.v1.RunService.EndRun:input_type -> factory.v1.EndRunRequest
+	15, // 15: factory.v1.RunService.ReconsiderRun:input_type -> factory.v1.ReconsiderRunRequest
+	17, // 16: factory.v1.RunService.ReviseDocument:input_type -> factory.v1.ReviseDocumentRequest
+	19, // 17: factory.v1.RunService.ReadDocument:input_type -> factory.v1.ReadDocumentRequest
+	21, // 18: factory.v1.RunService.DeleteRun:input_type -> factory.v1.DeleteRunRequest
+	23, // 19: factory.v1.RunService.RestoreRun:input_type -> factory.v1.RestoreRunRequest
+	2,  // 20: factory.v1.RunService.StartRun:output_type -> factory.v1.StartRunResponse
+	4,  // 21: factory.v1.RunService.WatchRun:output_type -> factory.v1.WatchRunResponse
+	6,  // 22: factory.v1.RunService.AnswerRun:output_type -> factory.v1.AnswerRunResponse
+	8,  // 23: factory.v1.RunService.TellRun:output_type -> factory.v1.TellRunResponse
+	10, // 24: factory.v1.RunService.PauseRun:output_type -> factory.v1.PauseRunResponse
+	12, // 25: factory.v1.RunService.ResumeRun:output_type -> factory.v1.ResumeRunResponse
+	14, // 26: factory.v1.RunService.EndRun:output_type -> factory.v1.EndRunResponse
+	16, // 27: factory.v1.RunService.ReconsiderRun:output_type -> factory.v1.ReconsiderRunResponse
+	18, // 28: factory.v1.RunService.ReviseDocument:output_type -> factory.v1.ReviseDocumentResponse
+	20, // 29: factory.v1.RunService.ReadDocument:output_type -> factory.v1.ReadDocumentResponse
+	22, // 30: factory.v1.RunService.DeleteRun:output_type -> factory.v1.DeleteRunResponse
+	24, // 31: factory.v1.RunService.RestoreRun:output_type -> factory.v1.RestoreRunResponse
+	20, // [20:32] is the sub-list for method output_type
+	8,  // [8:20] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_factory_v1_run_service_proto_init() }
@@ -1402,16 +1437,16 @@ func file_factory_v1_run_service_proto_init() {
 	if File_factory_v1_run_service_proto != nil {
 		return
 	}
+	file_factory_v1_drawing_proto_init()
 	file_factory_v1_run_proto_init()
 	file_factory_v1_session_service_proto_init()
-	file_factory_v1_workflow_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_factory_v1_run_service_proto_rawDesc), len(file_factory_v1_run_service_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   25,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

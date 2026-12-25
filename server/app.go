@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -96,11 +97,12 @@ func (a *app) close() error {
 	if a.session != "" {
 		_ = os.Remove(markerPath(a.home, a.session))
 	}
-	var site error
-	if a.site != nil {
-		site = a.site.close()
-	}
+	served := a.site
 	a.mu.Unlock()
+	var site error
+	if served != nil {
+		site = served.close()
+	}
 	a.work.Wait()
 	return errors.Join(site, a.library.Close(), a.disk.Close())
 }
@@ -138,13 +140,13 @@ func (a *app) watchFolders() {
 // livingOthers names the other sessions that follow a run, so that the end of one of them is noticed.
 func (a *app) livingOthers() string {
 	all, _ := a.disk.List()
-	names := ""
+	var names strings.Builder
 	for _, r := range all {
 		if !run.Ended(r) && a.disk.Alive(r.GetOwner()) {
-			names += r.GetId()
+			names.WriteString(r.GetId())
 		}
 	}
-	return names
+	return names.String()
 }
 
 func (a *app) find(id string) *factoryv1.Run {
