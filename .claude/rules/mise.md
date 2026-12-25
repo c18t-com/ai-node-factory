@@ -1,3 +1,13 @@
+---
+paths:
+  - "mise.toml"
+  - "**/package.json"
+  - "server/go.mod"
+  - "buf*.yaml"
+  - "scripts/**"
+  - ".github/**"
+---
+
 # Dependencies: mise
 
 - `mise.toml` is the single source of truth for everything needed to work on the repository: runtimes, package managers, CLIs, linters. Add any new one there, pinned to an exact version (`mise use --pin <tool>@<version>`), in the same PR as the code that needs it.

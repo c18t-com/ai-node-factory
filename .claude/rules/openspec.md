@@ -1,3 +1,13 @@
+---
+paths:
+  - "openspec/**"
+  - "web/**"
+  - "server/**"
+  - "proto/**"
+  - "plugin/**"
+  - "e2e/**"
+---
+
 # OpenSpec workflow
 
 `openspec/specs/` is the source of truth for what the product does. Every feature or behavior change goes through an OpenSpec change, however small.
