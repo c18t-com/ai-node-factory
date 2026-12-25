@@ -5,3 +5,46 @@ node = "24.22.2"
 [tasks.hooks]
 description = "Enable the git hooks that refuse commits and pushes on main (once per clone)"
 run = "git config core.hooksPath .githooks"
+
+[tasks.install]
+description = "Install the npm packages"
+dir = "prototype"
+run = "npm ci"
+
+[tasks.dev]
+description = "Start the prototype on http://127.0.0.1:5199"
+dir = "prototype"
+run = "npm run dev -- --host 127.0.0.1 --port 5199 --strictPort"
+
+[tasks.build]
+description = "Build the prototype"
+dir = "prototype"
+run = "npm run build"
+
+[tasks.lint]
+description = "Lint the code"
+dir = "prototype"
+run = "npm run lint"
+
+[tasks.typecheck]
+description = "Check the types"
+dir = "prototype"
+run = "npm run typecheck"
+
+[tasks.test]
+description = "Run the tests"
+dir = "prototype"
+run = "npm test"
+
+[tasks.format]
+description = "Format the code"
+dir = "prototype"
+run = "npm run format"
+
+[tasks.check]
+description = "Run every check at the same time"
+depends = ["lint", "typecheck", "test", "specs"]
+
+[tasks.specs]
+description = "Validate the OpenSpec specs"
+run = "openspec validate --all --strict --no-interactive"

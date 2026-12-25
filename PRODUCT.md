@@ -8,7 +8,18 @@ web
 
 ## Stack
 
-A local web app served by a Node server. The UI framework is undecided.
+A Claude Code plugin that bundles a skill, an MCP server and hooks. The MCP server also serves the local web app.
+
+- **Tools:** versions and tasks live in `mise.toml`. Node, npm, TypeScript.
+- **Web app:** React, Vite, Tailwind, shadcn/ui, React Flow (`@xyflow/react`) and dagre for the canvas, zustand for all the data of the page, `react-markdown`.
+- **Server:** `@modelcontextprotocol/server` to talk to Claude, `hono` and `@hono/node-server` for the page, server-sent events for live updates.
+- **Shared:** `zod` checks the workflows, with the same types in the page and the server.
+- **Storage:** JSON files in a personal folder on the machine. No database.
+- **Quality:** Vitest, Playwright, ESLint, Prettier.
+
+One npm project with `web`, `server` and `shared` folders, published already built. The prototype becomes the web app, screen by screen, and is deleted once everything is moved.
+
+Left out until a need appears: React Query, a database, WebSocket, a monorepo, channels (still a research preview).
 
 ## Users
 
@@ -34,7 +45,8 @@ Steps written as text in a `CLAUDE.md` or a skill are instructions the agent may
 Confirmed:
 
 - Define nodes and connect them with conditions.
-- Edit, reuse and share a workflow.
+- Edit and reuse a workflow. It is shared by exporting and importing its file.
+- Claude asks the MCP server for each step and waits for the developer's answers.
 - A workflow is output as JSON, made of node types the software knows in advance.
 
 Out of scope for now: versioning workflows.
@@ -42,8 +54,7 @@ Out of scope for now: versioning workflows.
 Undecided:
 
 - The list of node types and the kinds of conditions.
-- How the server connects to the running session, and how it enforces the path.
-- How a workflow is shared.
+- How strictly the hooks can enforce the path.
 - Support for agents other than Claude.
 
 ## Evidence on Hand
