@@ -20,7 +20,10 @@ const inside = (s: Suite): NonNullable<Suite["specs"]> => [
 const unit = JSON.parse(read("reports/vitest.json")) as {
   testResults: { assertionResults: { title: string; status: string }[] }[]
 }
-const browser = JSON.parse(read("reports/playwright.json")) as Suite
+/** CI shares the tests between machines, each with its report. */
+const browser = globSync("reports/**/playwright.json").map(
+  (path) => JSON.parse(read(path)) as Suite
+)
 
 /** Go writes `TestName/capability:_Scenario` for a subtest. */
 const go = read("reports/go.jsonl")
@@ -44,7 +47,7 @@ const errors = check({
     ...unit.testResults
       .flatMap((f) => f.assertionResults)
       .map((t) => ({ title: t.title, passed: t.status === "passed" })),
-    ...inside(browser).map((t) => ({
+    ...browser.flatMap(inside).map((t) => ({
       title: t.title,
       passed: t.ok && t.tests.every((x) => x.status === "expected"),
     })),

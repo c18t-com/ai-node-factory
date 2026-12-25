@@ -49,6 +49,7 @@ import {
 } from "@/gen/factory/v1/workflow_service_pb"
 import { go, to } from "@/lib/address"
 import { newGesture, openWorkflow, type Editor } from "@/lib/editor"
+import { underWay } from "@/lib/under-way"
 import { send, workflows } from "@/lib/server"
 import { useFrozen } from "@/lib/session"
 import type { Tile } from "@/lib/steps"
@@ -433,15 +434,17 @@ function Canvas({
     const covered = isSmall() ? settings.width : 0
     const free = area.current.clientWidth - covered
     const zoom = Math.min(1, (free - 48) / width)
-    void flow.setViewport(
-      {
-        x: free / 2 - (x + width / 2) * zoom,
-        y: area.current.clientHeight / 2 - (y + height / 2) * zoom,
-        zoom,
-      },
-      {
-        duration: isStill() ? 0 : 400,
-      }
+    void underWay(
+      flow.setViewport(
+        {
+          x: free / 2 - (x + width / 2) * zoom,
+          y: area.current.clientHeight / 2 - (y + height / 2) * zoom,
+          zoom,
+        },
+        {
+          duration: isStill() ? 0 : 400,
+        }
+      )
     )
     setGoing(undefined)
   })
@@ -456,11 +459,13 @@ function Canvas({
     if (last?.id === seen.current) return
     seen.current = last?.id
     if (brought.length > 0)
-      void flow.fitView({
-        nodes: brought.map((id) => ({ id })),
-        duration: isStill() ? 0 : 500,
-        maxZoom: 0.9,
-      })
+      void underWay(
+        flow.fitView({
+          nodes: brought.map((id) => ({ id })),
+          duration: isStill() ? 0 : 500,
+          maxZoom: 0.9,
+        })
+      )
   })
   useEffect(() => {
     if (isHere) showBrought()

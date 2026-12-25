@@ -6,6 +6,7 @@ import {
 } from "@xyflow/react"
 import { Maximize, Minus, Plus } from "lucide-react"
 import { useRef } from "react"
+import { underWay } from "@/lib/under-way"
 
 export const MIN_ZOOM = 0.05
 const DURATION = 250
@@ -30,7 +31,7 @@ export function Zoom({
       now - last.current.at < DURATION ? last.current.zoom : flow.getZoom()
     const to = Math.min(Math.max(from * factor, MIN_ZOOM), maxZoom)
     last.current = { zoom: to, at: now }
-    void flow.zoomTo(to, { duration: duration() })
+    void underWay(flow.zoomTo(to, { duration: duration() }))
   }
   return (
     <Controls
@@ -60,7 +61,7 @@ export function Zoom({
         title="See everything"
         onClick={() => {
           onFitView?.()
-          void flow.fitView({ duration: duration() * 2 })
+          void underWay(flow.fitView({ duration: duration() * 2 }))
         }}
       >
         <Maximize className="fill-none!" />

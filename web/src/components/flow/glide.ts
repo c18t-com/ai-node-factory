@@ -2,6 +2,7 @@ import type { Edge, Node } from "@xyflow/react"
 import { useLayoutEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import type { Drawing } from "@/gen/factory/v1/drawing_pb"
+import { underWay } from "@/lib/under-way"
 import type { Boxes } from "./graph"
 
 const DURATION = 300
@@ -16,8 +17,10 @@ function createGlide(show: (boxes: Boxes) => void) {
   let held: Boxes = {}
   let frame = 0
   let holds = 0
+  let arrive = () => {}
   const settle = () => {
     cancelAnimationFrame(frame)
+    arrive()
     const from = now
     const moving = Object.keys(goals).filter(
       (id) =>
@@ -27,6 +30,7 @@ function createGlide(show: (boxes: Boxes) => void) {
     )
     now = { ...goals, ...held }
     if (moving.length === 0 || isStill()) return show(held)
+    void underWay(new Promise<void>((done) => (arrive = done)))
     const start = performance.now()
     const step = (time: number) => {
       const done = Math.min(Math.max((time - start) / DURATION, 0), 1)
@@ -47,6 +51,7 @@ function createGlide(show: (boxes: Boxes) => void) {
       if (done < 1) frame = requestAnimationFrame(step)
       // Before this frame is painted, or the cards would be seen at their goal first.
       flushSync(() => show(done < 1 ? between : held))
+      if (done === 1) arrive()
     }
     frame = requestAnimationFrame(step)
   }
