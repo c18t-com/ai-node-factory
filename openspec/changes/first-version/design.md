@@ -24,9 +24,19 @@ See `proposal.md` for the motivation and `PRODUCT.md` for the stack. `prototype/
 
 ## Decisions
 
-### One npm project: `web`, `server`, `shared`, `plugin`
+### One Go program, and a page that only reflects it
 
-`shared` holds the zod schemas and the pure functions on workflows and runs. `server` holds the MCP tools, the HTTP routes, the storage and the engine. `web` comes from `prototype/`. `plugin` holds the manifest, the skill and the hooks. Vite builds both the page and the server, with dependencies bundled, so that installing the plugin needs no `npm install`. A monorepo was left out: nothing is published separately.
+`server` is a Go program that is at once the MCP server, the web server and the hook of the plugin. It carries the built page, so there is one file to run and nothing to install beside it: Claude Code does not need Node, so the plugin must not either. `web` comes from `prototype/`. `plugin` holds the manifest, the skill, the hooks and the programs. Node was the first choice; a hook took 31 ms with it, against 13 ms with Go.
+
+All the logic is in the server (`.claude/rules/architecture.md`). What the prototype computes in the page moves there: problems of a workflow, tidying, frames of groups, undo and redo, search across runs, drafts and the arrangement of the page. During a drag the page draws the gesture alone, and the server answers with the result when it ends.
+
+### ConnectRPC between the page and the server
+
+`proto/` is the only definition of what they exchange; `buf` generates the Go and TypeScript types, which are committed, and CI checks that they are up to date. OpenRPC was considered: it describes calls but not streams.
+
+### One program for each system, chosen at start
+
+`plugin/server/factory` is a short shell script that starts the program made for the machine, on macOS and Linux, Intel and ARM. Windows ignores it and starts `factory.exe`, found under the same name. The plugin is meant to be installed from a zip attached to a GitHub release (`archive` source), which needs neither Git nor npm.
 
 ### The MCP server is the server
 
@@ -38,11 +48,11 @@ Claude calls `listen` when idle and `finish_step`, `choose_path`, `ask` during a
 
 ### The engine is a pure function
 
-`(run, event) → run` in `shared`, taken from `prototype/src/lib/run.ts`, with the clock passed in. The server applies it and saves the result. Tests replay events without waiting.
+`(run, event) → run` in Go, ported from `prototype/src/lib/run.ts`, with the clock passed in. The server applies it and saves the result. Tests replay events without waiting.
 
-### Hooks go through a small script that knows whether a run is in progress
+### Hooks run the same program, which knows whether a run is in progress
 
-`PreToolUse` on every tool, `PostToolUse`, `UserPromptSubmit`, `Interrupt` and `Stop` run one script. Without a marker file for the session, it answers at once and nothing is refused. With one, it asks the server, and a failure blocks the action. An `mcp_tool` hook with `onFailure: "block"` was rejected: it would also block ordinary sessions when the server is down.
+`PreToolUse` on every tool, `PostToolUse`, `UserPromptSubmit`, `Interrupt` and `Stop` run `factory hook`. Without a marker file for the session, it answers at once and nothing is refused. With one, it asks the server, and a failure blocks the action. An `mcp_tool` hook with `onFailure: "block"` was rejected: it would also block ordinary sessions when the server is down.
 
 - Tools that only read are allowed. File tools are checked against the files of the step. Any other tool that acts, including those of other MCP servers, is treated as a command.
 - An allowed action is answered with `allow`, so that the terminal does not ask again. The rules of Claude Code that forbid still win.
@@ -57,9 +67,9 @@ The settings of the session cannot be changed by a plugin during a run. The step
 
 Under `~/.ai-node-factory/`: `workflows/<id>.json`, `runs/<id>/` (state, copies of the files to read) and `settings.json`. Each write goes to a temporary file, then a rename. A workflow carries a number raised at each save; a save based on an older number is refused, which is how two sessions never overwrite each other. The server watches the folder to tell its page about changes. The plugin data folder was rejected because uninstalling deletes it.
 
-### The page receives numbered events
+### The page follows streams
 
-One stream of server-sent events, each with a number. After a cut, the page asks for what follows the last number it has. All data live in zustand; actions are plain POST requests.
+The page opens one ConnectRPC stream for each thing it shows. A stream starts with the whole current state, then sends each change; after a cut, the page opens it again and gets the state anew, so nothing can be missed. zustand keeps the last state received and what concerns the drawing.
 
 ### Closed to anything but the page
 
@@ -67,18 +77,18 @@ The server checks the `Host` and `Origin` of each request and a secret given in 
 
 ### Each scenario is a test
 
-A test is titled `<capability>: <scenario>`. `mise run scenarios` compares titles with the specs: a test that names an unknown scenario fails, and so does a scenario without a test once the task that covers it is ticked. Rules are tested on the engine, exchanges with a fake Claude (an MCP client that also runs the real hook script), screens with Playwright on the built server. Speed is measured on one reference machine, with a wider limit in CI.
+A test is titled `<capability>: <scenario>`; in Go, it is the name of a subtest. `mise run scenarios` compares titles with the specs: a test that names an unknown scenario fails, and so does a scenario without a test once the task that covers it is ticked. Rules are tested on the engine, exchanges with a fake Claude (an MCP client in Go that also runs the real hook), screens with Playwright on the real program. Speed is measured on one reference machine, with a wider limit in CI.
 
 ### New development dependencies
 
-`@modelcontextprotocol/client` for the fake Claude and `@axe-core/playwright` for accessibility, besides `@playwright/test`.
+`buf`, `golangci-lint`, and `@axe-core/playwright` for accessibility, besides `@playwright/test`. In the server: `connectrpc.com/connect` and the official MCP SDK for Go.
 
 ## Risks / Trade-offs
 
 - [An accepted command can write any file] → Commands of a step with limited files are always put to the developer, except those they listed.
 - [Claude Code changes its hooks or its limits] → The trial with a real Claude runs before each release, and the oldest supported version of Claude Code is stated.
-- [A hook script at each tool call slows Claude] → It reads one file when no run is in progress. Its time is measured in task 1.5.
-- [Points not proven yet: resuming a run in a new session, a cut link, a separate agent held to its step, a command that tries to go around the step] → Tried with a real Claude in task 1.5, before the rest is built. A failure there sends the spec back to the developer.
+- [A hook at each tool call slows Claude] → It reads one file when no run is in progress. Its time is measured in task 1.6.
+- [Points not proven yet: resuming a run in a new session, a cut link, a separate agent held to its step, a command that tries to go around the step] → Tried with a real Claude in task 1.6, before the rest is built. A failure there sends the spec back to the developer.
 - [One run at a time per session, while the prototype shows several] → Another session runs in parallel.
 
 ## Migration Plan
