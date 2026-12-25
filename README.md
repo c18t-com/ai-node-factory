@@ -10,21 +10,14 @@ Steps written in a `CLAUDE.md` or a skill are advice that Claude may drift from.
 
 ## Installing
 
-There is no release yet: build the plugin from this repository. You need [Claude Code](https://code.claude.com/docs) (tried with 2.1.358) and [mise](https://mise.jdx.dev), which brings the right versions of everything else.
+You need [Claude Code](https://code.claude.com/docs) (tried with 2.1.358), on macOS, Linux or Windows. In a terminal:
 
 ```sh
-git clone https://github.com/c18t-com/ai-node-factory.git
-cd ai-node-factory
-mise trust && mise install
-mise exec -- npm ci
-mise run build:here
+claude plugin marketplace add c18t-com/ai-node-factory
+claude plugin install ai-node-factory@c18t
 ```
 
-Then start Claude Code in your project with the plugin:
-
-```sh
-claude --plugin-dir /path/to/ai-node-factory/plugin
-```
+To get a new version later: `claude plugin update ai-node-factory@c18t`.
 
 ## First workflow
 
@@ -55,12 +48,19 @@ Workflows and runs are kept in `~/.ai-node-factory`, on your machine only. Share
 
 ## Working on it
 
+[mise](https://mise.jdx.dev) brings the right versions of everything.
+
 ```sh
+mise trust && mise install
 mise run install   # packages, and the browser of the tests
 mise run hooks     # once per clone: refuse commits on main
 mise run check     # every check, as in CI
 mise run trial     # a real Claude follows a path and draws ten workflows, on your account
 ```
+
+To use the plugin as built from the source, run `mise run build:here`, then start Claude Code in a project with `claude --plugin-dir /path/to/ai-node-factory/plugin`.
+
+To publish a version, start the `release` workflow on GitHub with its number, or run `gh workflow run release -f version=0.1.0`.
 
 `mise tasks` lists the others. What the product does is written in `openspec/specs`, and every scenario there has its test.
 

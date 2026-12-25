@@ -117,6 +117,33 @@ test("workflow-editor: Dropped on a link", async ({ page, add, api }) => {
   expect(y.B).toBeGreaterThan(y.Check + 130)
 })
 
+test("the tools of a link appear on it, not from elsewhere", async ({
+  page,
+  add,
+  api,
+}) => {
+  await edit(page, { add, api }, abc)
+  const at = await between(page, "A", "B")
+  // Looks at the first frame of the animation.
+  await page.evaluate(() => {
+    const look = () => {
+      const tools = document.querySelector("[aria-label='Insert a step here']")
+      if (!tools) return requestAnimationFrame(look)
+      const { x, y, width, height } = tools.getBoundingClientRect()
+      document.body.dataset.seen = JSON.stringify([
+        x + width / 2,
+        y + height / 2,
+      ])
+    }
+    look()
+  })
+  await page.mouse.move(at.x, at.y)
+  const body = page.locator("body")
+  await expect(body).toHaveAttribute("data-seen", /./)
+  const [x, y] = JSON.parse((await body.getAttribute("data-seen"))!) as number[]
+  expect(Math.hypot(x - at.x, y - at.y)).toBeLessThan(4)
+})
+
 test("workflow-editor: Added from a link", async ({ page, add, api }) => {
   const { links } = await edit(page, { add, api }, abc)
   const at = await between(page, "A", "B")
