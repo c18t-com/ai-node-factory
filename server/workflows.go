@@ -37,6 +37,11 @@ func (h workflowHandler) WatchWorkflow(
 	req *connect.Request[factoryv1.WatchWorkflowRequest],
 	out *connect.ServerStream[factoryv1.WatchWorkflowResponse],
 ) error {
+	stop, err := h.library.Watch(req.Msg.GetId())
+	if err != nil {
+		return workflowError(err)
+	}
+	defer stop()
 	var sent *factoryv1.WatchWorkflowResponse
 	for {
 		view, changed, err := h.library.Get(req.Msg.GetId())
@@ -96,4 +101,32 @@ func (h workflowHandler) ImportWorkflow(
 		return nil, workflowError(err)
 	}
 	return connect.NewResponse(&factoryv1.ImportWorkflowResponse{Id: id}), nil
+}
+
+func (h workflowHandler) CreateWorkflow(
+	context.Context, *connect.Request[factoryv1.CreateWorkflowRequest],
+) (*connect.Response[factoryv1.CreateWorkflowResponse], error) {
+	id, err := h.library.Create()
+	if err != nil {
+		return nil, workflowError(err)
+	}
+	return connect.NewResponse(&factoryv1.CreateWorkflowResponse{Id: id}), nil
+}
+
+func (h workflowHandler) DeleteWorkflow(
+	_ context.Context, req *connect.Request[factoryv1.DeleteWorkflowRequest],
+) (*connect.Response[factoryv1.DeleteWorkflowResponse], error) {
+	if err := h.library.Delete(req.Msg.GetId()); err != nil {
+		return nil, workflowError(err)
+	}
+	return connect.NewResponse(&factoryv1.DeleteWorkflowResponse{}), nil
+}
+
+func (h workflowHandler) RestoreWorkflow(
+	_ context.Context, req *connect.Request[factoryv1.RestoreWorkflowRequest],
+) (*connect.Response[factoryv1.RestoreWorkflowResponse], error) {
+	if err := h.library.Restore(req.Msg.GetId()); err != nil {
+		return nil, workflowError(err)
+	}
+	return connect.NewResponse(&factoryv1.RestoreWorkflowResponse{}), nil
 }

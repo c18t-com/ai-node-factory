@@ -1,0 +1,244 @@
+syntax = "proto3";
+
+package factory.v1;
+
+import "factory/v1/workflow.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1";
+
+// Run is one request going through a workflow. It is also the format of the files on the disk.
+message Run {
+  string id = 1;
+  string request = 2;
+  // Its own copy: changing the workflow never changes a run.
+  Workflow workflow = 3;
+  string folder = 4;
+  // Server of the session that follows it.
+  string owner = 5;
+  google.protobuf.Timestamp started_at = 6;
+  google.protobuf.Timestamp ended_at = 7;
+  // The developer ended it early.
+  bool stopped = 8;
+  Pause pause = 9;
+  // It has not had its turn yet.
+  bool queued = 10;
+
+  // The run and the step that started this one.
+  string parent = 11;
+  string parent_step = 12;
+  // Its parent does not wait for it: a separate agent follows it.
+  bool alone = 13;
+
+  // Every time it was on a step, in order. The last one is where it is.
+  repeated Visit visits = 14;
+  // What Claude needs from the developer, one at a time.
+  repeated Ask asks = 15;
+  // Failures in a row of each check.
+  map<string, uint32> failures = 16;
+  // Times each step was reached since the developer was last asked about it.
+  map<string, uint32> reached = 17;
+  repeated Grant grants = 18;
+  repeated Document documents = 19;
+  Revision revision = 20;
+  // What the end asked for.
+  string report = 21;
+  // Times in a row that Claude stopped without any progress.
+  uint32 stops = 22;
+
+  // What Claude has not proved to have received.
+  repeated Mail mail = 23;
+  // Separate agent that follows a run started without waiting.
+  string follower = 24;
+  // Separate agent that does the current step, when it has its own model, effort or memory.
+  string worker = 25;
+}
+
+enum Pause {
+  // Not paused.
+  PAUSE_UNSPECIFIED = 0;
+  // From the page.
+  PAUSE_PAGE = 1;
+  // The developer interrupted Claude or wrote to it in the terminal.
+  PAUSE_TERMINAL = 2;
+  // Claude stopped by itself too many times.
+  PAUSE_CLAUDE_STOPPED = 3;
+  // The session that followed the run is over.
+  PAUSE_SESSION_ENDED = 4;
+}
+
+message Visit {
+  string id = 1;
+  string step = 2;
+  google.protobuf.Timestamp started_at = 3;
+  google.protobuf.Timestamp ended_at = 4;
+  // Output it left by.
+  string output = 5;
+  // What it gives to the next step.
+  string result = 6;
+  repeated Entry entries = 7;
+  repeated Action actions = 8;
+  // Run that the step started.
+  string child = 9;
+  // Claude has received the step.
+  bool given = 10;
+}
+
+message Entry {
+  string id = 1;
+  From from = 2;
+  string text = 3;
+  google.protobuf.Timestamp at = 4;
+  // For a message sent without being asked: Claude has it.
+  bool received = 5;
+  // Shown apart: a choice of path, that the developer can change.
+  bool choice = 6;
+}
+
+enum From {
+  FROM_UNSPECIFIED = 0;
+  FROM_CLAUDE = 1;
+  FROM_DEVELOPER = 2;
+  FROM_SYSTEM = 3;
+}
+
+message Action {
+  string id = 1;
+  Kind kind = 2;
+  // File, command or workflow.
+  string target = 3;
+  google.protobuf.Timestamp at = 4;
+  Outcome outcome = 5;
+  uint32 added = 6;
+  uint32 removed = 7;
+
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_READ = 1;
+    KIND_EDIT = 2;
+    KIND_COMMAND = 3;
+    KIND_WORKFLOW = 4;
+  }
+  enum Outcome {
+    // Not finished.
+    OUTCOME_UNSPECIFIED = 0;
+    OUTCOME_DONE = 1;
+    OUTCOME_FAILED = 2;
+  }
+}
+
+message Ask {
+  string id = 1;
+  google.protobuf.Timestamp at = 2;
+  // Separate agent that asks, if any.
+  string agent = 3;
+  oneof kind {
+    Question question = 4;
+    CommandRequest command = 5;
+    Hesitation hesitation = 6;
+    ApprovalRequest approval = 7;
+    Stuck stuck = 8;
+    // The run came to the same step too many times.
+    Loop loop = 9;
+  }
+}
+
+message Question {
+  string text = 1;
+  repeated string answers = 2;
+}
+
+message CommandRequest {
+  string command = 1;
+  string why = 2;
+}
+
+message Hesitation {
+  string why = 1;
+  repeated Path paths = 2;
+  // The developer comes back to a choice: files changed since are kept.
+  bool again = 3;
+}
+
+message ApprovalRequest {
+  string message = 1;
+  repeated string checklist = 2;
+  bool needs_reason = 3;
+  string summary = 4;
+  repeated string files = 5;
+  string preview = 6;
+  // Which of the three above are shown, even when they are empty.
+  repeated Shown shows = 7;
+}
+
+message Stuck {
+  string title = 1;
+  string what_failed = 2;
+  uint32 attempts = 3;
+}
+
+message Loop {
+  uint32 times = 1;
+}
+
+// Grant lets a command run without asking, in one step.
+message Grant {
+  string step = 1;
+  string command = 2;
+  bool once = 3;
+}
+
+message Document {
+  string path = 1;
+  string step = 2;
+  repeated Version versions = 3;
+  // The file was deleted from the project.
+  bool gone = 4;
+
+  message Version {
+    google.protobuf.Timestamp at = 1;
+    // Name of the copy kept with the run.
+    string copy = 2;
+  }
+}
+
+// Revision is a change to a file that the developer asked for, once its step was done.
+message Revision {
+  string id = 1;
+  string path = 2;
+  string text = 3;
+}
+
+message Mail {
+  string id = 1;
+  // Separate agent it is for, empty for the session.
+  string agent = 2;
+  string text = 3;
+  // Entry that becomes received with it.
+  string entry = 4;
+  // It has been given at least once.
+  bool given = 5;
+}
+
+// Answer of the developer to a request.
+message Answer {
+  string ask = 1;
+  // Words of the developer, when no choice is made.
+  Choice choice = 2;
+  string text = 3;
+  string path = 4;
+  // How many points of an approval are ticked.
+  uint32 ticked = 5;
+}
+
+enum Choice {
+  // The text is the answer.
+  CHOICE_UNSPECIFIED = 0;
+  CHOICE_ALLOW = 1;
+  CHOICE_ALWAYS_ALLOW = 2;
+  CHOICE_REFUSE = 3;
+  CHOICE_PATH = 4;
+  CHOICE_APPROVE = 5;
+  CHOICE_GO_ON = 6;
+  CHOICE_END = 7;
+}

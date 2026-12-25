@@ -2,24 +2,38 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+const version = "0.0.0"
+
 func main() {
-	home, err := homeDir()
-	if err == nil {
-		if len(os.Args) > 1 && os.Args[1] == "hook" {
-			err = runHook(home, os.Stdin, os.Stdout)
-		} else {
-			err = serveTrial(home)
-		}
-	}
-	if err != nil {
+	if err := start(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+}
+
+func start() error {
+	home, err := homeDir()
+	if err != nil {
+		return err
+	}
+	if len(os.Args) > 1 && os.Args[1] == "hook" {
+		return runHook(home, os.Stdin, os.Stdout)
+	}
+	a, err := newApp(home, openBrowser)
+	if err != nil {
+		return err
+	}
+	// It ends with the session, which closes its input.
+	return errors.Join(a.tools().Run(context.Background(), &mcp.StdioTransport{}), a.close())
 }
 
 func homeDir() (string, error) {

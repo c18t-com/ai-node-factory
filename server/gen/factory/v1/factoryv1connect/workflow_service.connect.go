@@ -48,6 +48,15 @@ const (
 	// WorkflowServiceImportWorkflowProcedure is the fully-qualified name of the WorkflowService's
 	// ImportWorkflow RPC.
 	WorkflowServiceImportWorkflowProcedure = "/factory.v1.WorkflowService/ImportWorkflow"
+	// WorkflowServiceCreateWorkflowProcedure is the fully-qualified name of the WorkflowService's
+	// CreateWorkflow RPC.
+	WorkflowServiceCreateWorkflowProcedure = "/factory.v1.WorkflowService/CreateWorkflow"
+	// WorkflowServiceDeleteWorkflowProcedure is the fully-qualified name of the WorkflowService's
+	// DeleteWorkflow RPC.
+	WorkflowServiceDeleteWorkflowProcedure = "/factory.v1.WorkflowService/DeleteWorkflow"
+	// WorkflowServiceRestoreWorkflowProcedure is the fully-qualified name of the WorkflowService's
+	// RestoreWorkflow RPC.
+	WorkflowServiceRestoreWorkflowProcedure = "/factory.v1.WorkflowService/RestoreWorkflow"
 )
 
 // WorkflowServiceClient is a client for the factory.v1.WorkflowService service.
@@ -61,6 +70,11 @@ type WorkflowServiceClient interface {
 	ExportWorkflow(context.Context, *connect.Request[v1.ExportWorkflowRequest]) (*connect.Response[v1.ExportWorkflowResponse], error)
 	// ImportWorkflow adds a new workflow, or says why the file is refused.
 	ImportWorkflow(context.Context, *connect.Request[v1.ImportWorkflowRequest]) (*connect.Response[v1.ImportWorkflowResponse], error)
+	// CreateWorkflow adds a workflow with a start, one step to fill in and an end.
+	CreateWorkflow(context.Context, *connect.Request[v1.CreateWorkflowRequest]) (*connect.Response[v1.CreateWorkflowResponse], error)
+	// DeleteWorkflow can be undone by RestoreWorkflow.
+	DeleteWorkflow(context.Context, *connect.Request[v1.DeleteWorkflowRequest]) (*connect.Response[v1.DeleteWorkflowResponse], error)
+	RestoreWorkflow(context.Context, *connect.Request[v1.RestoreWorkflowRequest]) (*connect.Response[v1.RestoreWorkflowResponse], error)
 }
 
 // NewWorkflowServiceClient constructs a client for the factory.v1.WorkflowService service. By
@@ -104,6 +118,24 @@ func NewWorkflowServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(workflowServiceMethods.ByName("ImportWorkflow")),
 			connect.WithClientOptions(opts...),
 		),
+		createWorkflow: connect.NewClient[v1.CreateWorkflowRequest, v1.CreateWorkflowResponse](
+			httpClient,
+			baseURL+WorkflowServiceCreateWorkflowProcedure,
+			connect.WithSchema(workflowServiceMethods.ByName("CreateWorkflow")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteWorkflow: connect.NewClient[v1.DeleteWorkflowRequest, v1.DeleteWorkflowResponse](
+			httpClient,
+			baseURL+WorkflowServiceDeleteWorkflowProcedure,
+			connect.WithSchema(workflowServiceMethods.ByName("DeleteWorkflow")),
+			connect.WithClientOptions(opts...),
+		),
+		restoreWorkflow: connect.NewClient[v1.RestoreWorkflowRequest, v1.RestoreWorkflowResponse](
+			httpClient,
+			baseURL+WorkflowServiceRestoreWorkflowProcedure,
+			connect.WithSchema(workflowServiceMethods.ByName("RestoreWorkflow")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -114,6 +146,9 @@ type workflowServiceClient struct {
 	keepAsCopy       *connect.Client[v1.KeepAsCopyRequest, v1.KeepAsCopyResponse]
 	exportWorkflow   *connect.Client[v1.ExportWorkflowRequest, v1.ExportWorkflowResponse]
 	importWorkflow   *connect.Client[v1.ImportWorkflowRequest, v1.ImportWorkflowResponse]
+	createWorkflow   *connect.Client[v1.CreateWorkflowRequest, v1.CreateWorkflowResponse]
+	deleteWorkflow   *connect.Client[v1.DeleteWorkflowRequest, v1.DeleteWorkflowResponse]
+	restoreWorkflow  *connect.Client[v1.RestoreWorkflowRequest, v1.RestoreWorkflowResponse]
 }
 
 // WatchWorkflow calls factory.v1.WorkflowService.WatchWorkflow.
@@ -141,6 +176,21 @@ func (c *workflowServiceClient) ImportWorkflow(ctx context.Context, req *connect
 	return c.importWorkflow.CallUnary(ctx, req)
 }
 
+// CreateWorkflow calls factory.v1.WorkflowService.CreateWorkflow.
+func (c *workflowServiceClient) CreateWorkflow(ctx context.Context, req *connect.Request[v1.CreateWorkflowRequest]) (*connect.Response[v1.CreateWorkflowResponse], error) {
+	return c.createWorkflow.CallUnary(ctx, req)
+}
+
+// DeleteWorkflow calls factory.v1.WorkflowService.DeleteWorkflow.
+func (c *workflowServiceClient) DeleteWorkflow(ctx context.Context, req *connect.Request[v1.DeleteWorkflowRequest]) (*connect.Response[v1.DeleteWorkflowResponse], error) {
+	return c.deleteWorkflow.CallUnary(ctx, req)
+}
+
+// RestoreWorkflow calls factory.v1.WorkflowService.RestoreWorkflow.
+func (c *workflowServiceClient) RestoreWorkflow(ctx context.Context, req *connect.Request[v1.RestoreWorkflowRequest]) (*connect.Response[v1.RestoreWorkflowResponse], error) {
+	return c.restoreWorkflow.CallUnary(ctx, req)
+}
+
 // WorkflowServiceHandler is an implementation of the factory.v1.WorkflowService service.
 type WorkflowServiceHandler interface {
 	// WatchWorkflow sends the workflow at once, then each time something about it changes.
@@ -152,6 +202,11 @@ type WorkflowServiceHandler interface {
 	ExportWorkflow(context.Context, *connect.Request[v1.ExportWorkflowRequest]) (*connect.Response[v1.ExportWorkflowResponse], error)
 	// ImportWorkflow adds a new workflow, or says why the file is refused.
 	ImportWorkflow(context.Context, *connect.Request[v1.ImportWorkflowRequest]) (*connect.Response[v1.ImportWorkflowResponse], error)
+	// CreateWorkflow adds a workflow with a start, one step to fill in and an end.
+	CreateWorkflow(context.Context, *connect.Request[v1.CreateWorkflowRequest]) (*connect.Response[v1.CreateWorkflowResponse], error)
+	// DeleteWorkflow can be undone by RestoreWorkflow.
+	DeleteWorkflow(context.Context, *connect.Request[v1.DeleteWorkflowRequest]) (*connect.Response[v1.DeleteWorkflowResponse], error)
+	RestoreWorkflow(context.Context, *connect.Request[v1.RestoreWorkflowRequest]) (*connect.Response[v1.RestoreWorkflowResponse], error)
 }
 
 // NewWorkflowServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -191,6 +246,24 @@ func NewWorkflowServiceHandler(svc WorkflowServiceHandler, opts ...connect.Handl
 		connect.WithSchema(workflowServiceMethods.ByName("ImportWorkflow")),
 		connect.WithHandlerOptions(opts...),
 	)
+	workflowServiceCreateWorkflowHandler := connect.NewUnaryHandler(
+		WorkflowServiceCreateWorkflowProcedure,
+		svc.CreateWorkflow,
+		connect.WithSchema(workflowServiceMethods.ByName("CreateWorkflow")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowServiceDeleteWorkflowHandler := connect.NewUnaryHandler(
+		WorkflowServiceDeleteWorkflowProcedure,
+		svc.DeleteWorkflow,
+		connect.WithSchema(workflowServiceMethods.ByName("DeleteWorkflow")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowServiceRestoreWorkflowHandler := connect.NewUnaryHandler(
+		WorkflowServiceRestoreWorkflowProcedure,
+		svc.RestoreWorkflow,
+		connect.WithSchema(workflowServiceMethods.ByName("RestoreWorkflow")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/factory.v1.WorkflowService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case WorkflowServiceWatchWorkflowProcedure:
@@ -203,6 +276,12 @@ func NewWorkflowServiceHandler(svc WorkflowServiceHandler, opts ...connect.Handl
 			workflowServiceExportWorkflowHandler.ServeHTTP(w, r)
 		case WorkflowServiceImportWorkflowProcedure:
 			workflowServiceImportWorkflowHandler.ServeHTTP(w, r)
+		case WorkflowServiceCreateWorkflowProcedure:
+			workflowServiceCreateWorkflowHandler.ServeHTTP(w, r)
+		case WorkflowServiceDeleteWorkflowProcedure:
+			workflowServiceDeleteWorkflowHandler.ServeHTTP(w, r)
+		case WorkflowServiceRestoreWorkflowProcedure:
+			workflowServiceRestoreWorkflowHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -230,4 +309,16 @@ func (UnimplementedWorkflowServiceHandler) ExportWorkflow(context.Context, *conn
 
 func (UnimplementedWorkflowServiceHandler) ImportWorkflow(context.Context, *connect.Request[v1.ImportWorkflowRequest]) (*connect.Response[v1.ImportWorkflowResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("factory.v1.WorkflowService.ImportWorkflow is not implemented"))
+}
+
+func (UnimplementedWorkflowServiceHandler) CreateWorkflow(context.Context, *connect.Request[v1.CreateWorkflowRequest]) (*connect.Response[v1.CreateWorkflowResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("factory.v1.WorkflowService.CreateWorkflow is not implemented"))
+}
+
+func (UnimplementedWorkflowServiceHandler) DeleteWorkflow(context.Context, *connect.Request[v1.DeleteWorkflowRequest]) (*connect.Response[v1.DeleteWorkflowResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("factory.v1.WorkflowService.DeleteWorkflow is not implemented"))
+}
+
+func (UnimplementedWorkflowServiceHandler) RestoreWorkflow(context.Context, *connect.Request[v1.RestoreWorkflowRequest]) (*connect.Response[v1.RestoreWorkflowResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("factory.v1.WorkflowService.RestoreWorkflow is not implemented"))
 }

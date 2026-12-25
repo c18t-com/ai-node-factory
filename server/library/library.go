@@ -3,12 +3,15 @@ package library
 
 import (
 	"crypto/rand"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -35,6 +38,7 @@ type Library struct {
 
 	mu      sync.Mutex
 	opened  map[string]*opened
+	onDisk  map[string]onDisk
 	changed chan struct{}
 	closed  bool
 }
@@ -46,6 +50,18 @@ type opened struct {
 	revision int
 	state    factoryv1.SaveState
 	retrying bool
+	// toAccept holds the commands that the developer did not write and has not accepted yet.
+	toAccept []string
+	// watched counts the pages that show it: its content only changes under their eyes when they ask for it.
+	watched int
+}
+
+// onDisk is a file already read.
+type onDisk struct {
+	at   time.Time
+	size int64
+	file file
+	now  *factoryv1.Workflow
 }
 
 // file is what is on the disk.
@@ -53,23 +69,58 @@ type file struct {
 	// Revision goes up at each save. A session only replaces the revision it knows.
 	Revision int             `json:"revision"`
 	Workflow json.RawMessage `json:"workflow"`
+	ToAccept []string        `json:"toAccept,omitempty"`
 }
 
 // Open gives the workflows kept in a folder, which is created if needed.
 func Open(folder string) (*Library, error) {
-	if err := os.MkdirAll(folder, 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(folder), 0o700); err != nil {
 		return nil, err
+	}
+	first := os.Mkdir(folder, 0o700)
+	if first != nil && !errors.Is(first, fs.ErrExist) {
+		return nil, first
 	}
 	root, err := os.OpenRoot(folder)
 	if err != nil {
 		return nil, err
 	}
-	return &Library{
+	l := &Library{
 		folder:  root,
 		lock:    flock.New(filepath.Join(folder, ".lock")),
 		opened:  map[string]*opened{},
+		onDisk:  map[string]onDisk{},
 		changed: make(chan struct{}),
-	}, nil
+	}
+	if first == nil {
+		return l, l.addExamples()
+	}
+	return l, l.emptyBin()
+}
+
+//go:embed examples
+var examples embed.FS
+
+// addExamples gives the workflows of the first start on a machine.
+func (l *Library) addExamples() error {
+	names, err := fs.Glob(examples, "examples/*.json")
+	if err != nil {
+		return err
+	}
+	for _, name := range names {
+		content, err := examples.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		w, err := workflow.Parse(content)
+		if err != nil {
+			return err
+		}
+		if _, err := l.add(w, nil); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Close stops trying to save.
@@ -98,6 +149,74 @@ func (l *Library) Get(id string) (View, <-chan struct{}, error) {
 	return View{Workflow: o.now, Problems: workflow.Problems(o.now, l.find), State: o.state}, l.changed, nil
 }
 
+// Watch keeps the version of this session while a page shows it, until stop is called.
+func (l *Library) Watch(id string) (stop func(), err error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.forget(id)
+	o, err := l.open(id)
+	if err != nil {
+		return nil, err
+	}
+	o.watched++
+	return func() {
+		l.mu.Lock()
+		defer l.mu.Unlock()
+		if o := l.opened[id]; o != nil {
+			o.watched--
+			l.forget(id)
+		}
+	}, nil
+}
+
+// forget lets the version of another session replace this one, when nothing would be lost.
+func (l *Library) forget(id string) {
+	if o := l.opened[id]; o != nil && o.watched <= 0 && o.state == factoryv1.SaveState_SAVE_STATE_SAVED {
+		delete(l.opened, id)
+	}
+}
+
+// List gives every workflow, in the order of their names, and a channel closed at the next change in this session.
+func (l *Library) List() ([]View, <-chan struct{}, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	names, err := fs.Glob(l.folder.FS(), "*.json")
+	if err != nil {
+		return nil, nil, err
+	}
+	var all []View
+	for _, name := range names {
+		// A damaged file only hides its own workflow.
+		if w := l.find(strings.TrimSuffix(name, ".json")); w != nil {
+			all = append(all, View{Workflow: w, Problems: workflow.Problems(w, l.find)})
+		}
+	}
+	slices.SortStableFunc(all, func(a, b View) int {
+		return strings.Compare(strings.ToLower(a.Workflow.GetName()), strings.ToLower(b.Workflow.GetName()))
+	})
+	return all, l.changed, nil
+}
+
+// Find gives the workflow as it is now, nil when it does not exist, with what keeps it from being started.
+func (l *Library) Find(id string) (*factoryv1.Workflow, []*factoryv1.Problem) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	w := l.find(id)
+	if w == nil {
+		return nil, nil
+	}
+	return w, workflow.Problems(w, l.find)
+}
+
+// Modified tells when the folder last changed, whichever session did it.
+func (l *Library) Modified() (time.Time, error) {
+	info, err := l.folder.Stat(".")
+	if err != nil {
+		return time.Time{}, err
+	}
+	return info.ModTime(), nil
+}
+
 // find reads the workflows that this session did not open from the disk. The lock is held.
 func (l *Library) find(id string) *factoryv1.Workflow {
 	if o := l.opened[id]; o != nil {
@@ -118,7 +237,9 @@ func (l *Library) open(id string) (*opened, error) {
 	if err != nil {
 		return nil, err
 	}
-	o := &opened{now: w, revision: revision, state: factoryv1.SaveState_SAVE_STATE_SAVED}
+	o := &opened{
+		now: w, revision: revision, state: factoryv1.SaveState_SAVE_STATE_SAVED, toAccept: l.onDisk[id].file.ToAccept,
+	}
 	l.opened[id] = o
 	return o, nil
 }
@@ -126,6 +247,15 @@ func (l *Library) open(id string) (*opened, error) {
 // Edit changes a workflow and saves it. A change that is refused leaves the workflow as it was; one that cannot be
 // saved is kept, and State says so.
 func (l *Library) Edit(id string, change func(*factoryv1.Workflow) error) error {
+	return l.edit(id, change, false)
+}
+
+// EditForClaude is Edit for a change that Claude makes: its new commands are to be accepted before they run.
+func (l *Library) EditForClaude(id string, change func(*factoryv1.Workflow) error) error {
+	return l.edit(id, change, true)
+}
+
+func (l *Library) edit(id string, change func(*factoryv1.Workflow) error, byClaude bool) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	o, err := l.open(id)
@@ -142,6 +272,14 @@ func (l *Library) Edit(id string, change func(*factoryv1.Workflow) error) error 
 	if proto.Equal(next, o.now) {
 		return nil
 	}
+	if byClaude {
+		before := workflow.FreeCommands(o.now)
+		for _, command := range workflow.FreeCommands(next) {
+			if !slices.Contains(before, command) && !slices.Contains(o.toAccept, command) {
+				o.toAccept = append(o.toAccept, command)
+			}
+		}
+	}
 	o.now = next
 	l.save(id, o)
 	return nil
@@ -149,7 +287,7 @@ func (l *Library) Edit(id string, change func(*factoryv1.Workflow) error) error 
 
 // save writes the workflow, and tries again later when the disk refuses. The lock is held.
 func (l *Library) save(id string, o *opened) {
-	err := l.write(id, o.now, o.revision)
+	err := l.write(id, o.now, o.revision, o.toAccept)
 	switch {
 	case err == nil:
 		o.revision++
@@ -193,7 +331,14 @@ func (l *Library) reload(id string) error {
 	if err != nil {
 		return err
 	}
-	l.opened[id] = &opened{now: w, revision: revision, state: factoryv1.SaveState_SAVE_STATE_SAVED}
+	watched := 0
+	if o := l.opened[id]; o != nil {
+		watched = o.watched
+	}
+	l.opened[id] = &opened{
+		now: w, revision: revision, state: factoryv1.SaveState_SAVE_STATE_SAVED, toAccept: l.onDisk[id].file.ToAccept,
+		watched: watched,
+	}
 	l.tell()
 	return nil
 }
@@ -208,7 +353,7 @@ func (l *Library) KeepAsCopy(id string) (string, error) {
 	}
 	mine := proto.CloneOf(o.now)
 	mine.Name += " (copy)"
-	copied, err := l.add(mine)
+	copied, err := l.add(mine, o.toAccept)
 	if err != nil {
 		return "", err
 	}
@@ -227,7 +372,7 @@ func (l *Library) Import(content []byte) (string, error) {
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return l.add(w)
+	return l.add(w, workflow.FreeCommands(w))
 }
 
 // Export gives a workflow as a file.
@@ -243,9 +388,9 @@ func (l *Library) Export(id string) ([]byte, error) {
 	return workflow.Encode(w)
 }
 
-func (l *Library) add(w *factoryv1.Workflow) (string, error) {
+func (l *Library) add(w *factoryv1.Workflow, toAccept []string) (string, error) {
 	w.Id = rand.Text()
-	if err := l.write(w.GetId(), w, 0); err != nil {
+	if err := l.write(w.GetId(), w, 0, toAccept); err != nil {
 		return "", err
 	}
 	l.tell()
@@ -253,10 +398,17 @@ func (l *Library) add(w *factoryv1.Workflow) (string, error) {
 }
 
 func (l *Library) read(id string) (*factoryv1.Workflow, int, error) {
-	content, err := l.folder.ReadFile(id + ".json")
+	info, err := l.folder.Stat(id + ".json")
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, 0, ErrNotFound
 	}
+	if err != nil {
+		return nil, 0, fmt.Errorf("read workflow %s: %w", id, err)
+	}
+	if known := l.onDisk[id]; known.now != nil && known.at.Equal(info.ModTime()) && known.size == info.Size() {
+		return known.now, known.file.Revision, nil
+	}
+	content, err := l.folder.ReadFile(id + ".json")
 	if err != nil {
 		return nil, 0, fmt.Errorf("read workflow %s: %w", id, err)
 	}
@@ -268,16 +420,18 @@ func (l *Library) read(id string) (*factoryv1.Workflow, int, error) {
 	if err != nil {
 		return nil, 0, fmt.Errorf("read workflow %s: %v", id, err)
 	}
+	w.Id = id
+	l.onDisk[id] = onDisk{at: info.ModTime(), size: info.Size(), file: f, now: w}
 	return w, f.Revision, nil
 }
 
 // write replaces the file of a workflow, provided that its revision is still the one given, 0 for a new file.
-func (l *Library) write(id string, w *factoryv1.Workflow, revision int) (err error) {
+func (l *Library) write(id string, w *factoryv1.Workflow, revision int, toAccept []string) (err error) {
 	encoded, err := workflow.Encode(w)
 	if err != nil {
 		return err
 	}
-	content, err := json.Marshal(file{Revision: revision + 1, Workflow: encoded})
+	content, err := json.Marshal(file{Revision: revision + 1, Workflow: encoded, ToAccept: toAccept})
 	if err != nil {
 		return err
 	}
@@ -285,6 +439,8 @@ func (l *Library) write(id string, w *factoryv1.Workflow, revision int) (err err
 		return err
 	}
 	defer func() { err = errors.Join(err, l.lock.Unlock()) }()
+	// Read again even if its date is the same: two sessions may save within the same tick of the clock.
+	delete(l.onDisk, id)
 	_, onDisk, err := l.read(id)
 	if err != nil && !errors.Is(err, ErrNotFound) {
 		return err
@@ -297,7 +453,117 @@ func (l *Library) write(id string, w *factoryv1.Workflow, revision int) (err err
 	if err := l.writeAll(temporary, content); err != nil {
 		return err
 	}
+	delete(l.onDisk, id)
 	return l.folder.Rename(temporary, id+".json")
+}
+
+// Create adds a workflow with a start, one step to fill in and an end.
+func (l *Library) Create() (string, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.add(workflow.New(), nil)
+}
+
+const bin = ".deleted"
+
+// Delete removes a workflow, which Restore can bring back.
+func (l *Library) Delete(id string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if err := l.folder.Mkdir(bin, 0o700); err != nil && !errors.Is(err, fs.ErrExist) {
+		return err
+	}
+	err := l.folder.Rename(id+".json", filepath.Join(bin, id+".json"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	delete(l.opened, id)
+	delete(l.onDisk, id)
+	l.tell()
+	return nil
+}
+
+// Restore undoes Delete.
+func (l *Library) Restore(id string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	err := l.folder.Rename(filepath.Join(bin, id+".json"), id+".json")
+	if errors.Is(err, fs.ErrNotExist) {
+		return ErrNotFound
+	}
+	l.tell()
+	return err
+}
+
+// emptyBin removes what was deleted more than a day ago, which no page offers to restore any more.
+func (l *Library) emptyBin() error {
+	names, err := fs.Glob(l.folder.FS(), bin+"/*.json")
+	if err != nil {
+		return err
+	}
+	for _, name := range names {
+		if info, err := l.folder.Stat(name); err == nil && time.Since(info.ModTime()) > 24*time.Hour {
+			_ = l.folder.Remove(name)
+		}
+	}
+	return nil
+}
+
+// ToAccept gives the commands that would run without asking, that the developer neither wrote nor accepted, in this
+// workflow and in those it runs.
+func (l *Library) ToAccept(id string) []string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	var all []string
+	l.eachRun(id, map[string]bool{}, func(id string, w *factoryv1.Workflow) {
+		waiting := l.onDisk[id].file.ToAccept
+		if o := l.opened[id]; o != nil {
+			waiting = o.toAccept
+		}
+		for _, command := range workflow.FreeCommands(w) {
+			if slices.Contains(waiting, command) && !slices.Contains(all, command) {
+				all = append(all, command)
+			}
+		}
+	})
+	return all
+}
+
+// Accept lets the commands given run from now on.
+func (l *Library) Accept(id string, commands []string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	var failed error
+	l.eachRun(id, map[string]bool{}, func(id string, _ *factoryv1.Workflow) {
+		o, err := l.open(id)
+		if err != nil {
+			failed = errors.Join(failed, err)
+			return
+		}
+		left := slices.DeleteFunc(slices.Clone(o.toAccept), func(c string) bool { return slices.Contains(commands, c) })
+		if len(left) != len(o.toAccept) {
+			o.toAccept = left
+			l.save(id, o)
+		}
+	})
+	return failed
+}
+
+func (l *Library) eachRun(id string, seen map[string]bool, do func(id string, w *factoryv1.Workflow)) {
+	w := l.find(id)
+	if w == nil || seen[id] {
+		return
+	}
+	seen[id] = true
+	do(id, w)
+	for _, s := range w.GetSteps() {
+		if next := s.GetRunWorkflow().GetWorkflowId(); next != "" {
+			l.eachRun(next, seen, do)
+		}
+	}
 }
 
 func (l *Library) writeAll(name string, content []byte) error {

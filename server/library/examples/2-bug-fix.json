@@ -1,0 +1,111 @@
+{
+  "name": "Bug fix",
+  "description": "Reproduce first, then fix the cause",
+  "steps": [
+    {
+      "id": "idea",
+      "name": "Bug report",
+      "position": {
+        "x": 216,
+        "y": 0
+      },
+      "start": {}
+    },
+    {
+      "id": "repro",
+      "name": "Reproduce",
+      "position": {
+        "x": 164,
+        "y": 144
+      },
+      "claude": {
+        "instructions": "Write a failing test that shows the bug.",
+        "noQuestions": true
+      }
+    },
+    {
+      "id": "found",
+      "name": "Reproduced?",
+      "position": {
+        "x": 164,
+        "y": 364
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "repro",
+            "name": "New test",
+            "run": "npm test -- repro"
+          }
+        ],
+        "attempts": 2
+      }
+    },
+    {
+      "id": "fix",
+      "name": "Fix",
+      "position": {
+        "x": 0,
+        "y": 594
+      },
+      "claude": {
+        "instructions": "Fix the root cause, not the symptom.",
+        "noQuestions": true
+      }
+    },
+    {
+      "id": "more",
+      "name": "Ask for details",
+      "position": {
+        "x": 328,
+        "y": 594
+      },
+      "claude": {
+        "instructions": "Ask what is missing to reproduce.",
+        "commands": "COMMAND_RULE_REFUSE"
+      }
+    },
+    {
+      "id": "pr",
+      "name": "Pull request",
+      "position": {
+        "x": 380,
+        "y": 814
+      },
+      "end": {}
+    }
+  ],
+  "links": [
+    {
+      "from": "idea",
+      "output": "out",
+      "to": "repro"
+    },
+    {
+      "from": "repro",
+      "output": "out",
+      "to": "found"
+    },
+    {
+      "from": "found",
+      "output": "pass",
+      "to": "fix"
+    },
+    {
+      "from": "found",
+      "output": "fail",
+      "to": "more"
+    },
+    {
+      "from": "more",
+      "output": "out",
+      "to": "repro"
+    },
+    {
+      "from": "fix",
+      "output": "out",
+      "to": "pr"
+    }
+  ],
+  "groups": []
+}

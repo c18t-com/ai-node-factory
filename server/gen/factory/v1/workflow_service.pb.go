@@ -576,6 +576,246 @@ func (x *ImportWorkflowResponse) GetId() string {
 	return ""
 }
 
+type CreateWorkflowRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateWorkflowRequest) Reset() {
+	*x = CreateWorkflowRequest{}
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateWorkflowRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateWorkflowRequest) ProtoMessage() {}
+
+func (x *CreateWorkflowRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateWorkflowRequest.ProtoReflect.Descriptor instead.
+func (*CreateWorkflowRequest) Descriptor() ([]byte, []int) {
+	return file_factory_v1_workflow_service_proto_rawDescGZIP(), []int{11}
+}
+
+type CreateWorkflowResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateWorkflowResponse) Reset() {
+	*x = CreateWorkflowResponse{}
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateWorkflowResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateWorkflowResponse) ProtoMessage() {}
+
+func (x *CreateWorkflowResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateWorkflowResponse.ProtoReflect.Descriptor instead.
+func (*CreateWorkflowResponse) Descriptor() ([]byte, []int) {
+	return file_factory_v1_workflow_service_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *CreateWorkflowResponse) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DeleteWorkflowRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteWorkflowRequest) Reset() {
+	*x = DeleteWorkflowRequest{}
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteWorkflowRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteWorkflowRequest) ProtoMessage() {}
+
+func (x *DeleteWorkflowRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteWorkflowRequest.ProtoReflect.Descriptor instead.
+func (*DeleteWorkflowRequest) Descriptor() ([]byte, []int) {
+	return file_factory_v1_workflow_service_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *DeleteWorkflowRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DeleteWorkflowResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteWorkflowResponse) Reset() {
+	*x = DeleteWorkflowResponse{}
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteWorkflowResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteWorkflowResponse) ProtoMessage() {}
+
+func (x *DeleteWorkflowResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteWorkflowResponse.ProtoReflect.Descriptor instead.
+func (*DeleteWorkflowResponse) Descriptor() ([]byte, []int) {
+	return file_factory_v1_workflow_service_proto_rawDescGZIP(), []int{14}
+}
+
+type RestoreWorkflowRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestoreWorkflowRequest) Reset() {
+	*x = RestoreWorkflowRequest{}
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestoreWorkflowRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestoreWorkflowRequest) ProtoMessage() {}
+
+func (x *RestoreWorkflowRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestoreWorkflowRequest.ProtoReflect.Descriptor instead.
+func (*RestoreWorkflowRequest) Descriptor() ([]byte, []int) {
+	return file_factory_v1_workflow_service_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *RestoreWorkflowRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type RestoreWorkflowResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestoreWorkflowResponse) Reset() {
+	*x = RestoreWorkflowResponse{}
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestoreWorkflowResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestoreWorkflowResponse) ProtoMessage() {}
+
+func (x *RestoreWorkflowResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestoreWorkflowResponse.ProtoReflect.Descriptor instead.
+func (*RestoreWorkflowResponse) Descriptor() ([]byte, []int) {
+	return file_factory_v1_workflow_service_proto_rawDescGZIP(), []int{16}
+}
+
 var File_factory_v1_workflow_service_proto protoreflect.FileDescriptor
 
 const file_factory_v1_workflow_service_proto_rawDesc = "" +
@@ -606,19 +846,31 @@ const file_factory_v1_workflow_service_proto_rawDesc = "" +
 	"\x15ImportWorkflowRequest\x12\x12\n" +
 	"\x04file\x18\x01 \x01(\fR\x04file\"(\n" +
 	"\x16ImportWorkflowResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id*y\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x17\n" +
+	"\x15CreateWorkflowRequest\"(\n" +
+	"\x16CreateWorkflowResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"'\n" +
+	"\x15DeleteWorkflowRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x18\n" +
+	"\x16DeleteWorkflowResponse\"(\n" +
+	"\x16RestoreWorkflowRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x19\n" +
+	"\x17RestoreWorkflowResponse*y\n" +
 	"\tSaveState\x12\x1a\n" +
 	"\x16SAVE_STATE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10SAVE_STATE_SAVED\x10\x01\x12\x18\n" +
 	"\x14SAVE_STATE_NOT_SAVED\x10\x02\x12 \n" +
-	"\x1cSAVE_STATE_CHANGED_ELSEWHERE\x10\x032\xd1\x03\n" +
+	"\x1cSAVE_STATE_CHANGED_ELSEWHERE\x10\x032\xe5\x05\n" +
 	"\x0fWorkflowService\x12X\n" +
 	"\rWatchWorkflow\x12 .factory.v1.WatchWorkflowRequest\x1a!.factory.v1.WatchWorkflowResponse\"\x000\x01\x12_\n" +
 	"\x10LoadOtherVersion\x12#.factory.v1.LoadOtherVersionRequest\x1a$.factory.v1.LoadOtherVersionResponse\"\x00\x12M\n" +
 	"\n" +
 	"KeepAsCopy\x12\x1d.factory.v1.KeepAsCopyRequest\x1a\x1e.factory.v1.KeepAsCopyResponse\"\x00\x12Y\n" +
 	"\x0eExportWorkflow\x12!.factory.v1.ExportWorkflowRequest\x1a\".factory.v1.ExportWorkflowResponse\"\x00\x12Y\n" +
-	"\x0eImportWorkflow\x12!.factory.v1.ImportWorkflowRequest\x1a\".factory.v1.ImportWorkflowResponse\"\x00BEZCgithub.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1b\x06proto3"
+	"\x0eImportWorkflow\x12!.factory.v1.ImportWorkflowRequest\x1a\".factory.v1.ImportWorkflowResponse\"\x00\x12Y\n" +
+	"\x0eCreateWorkflow\x12!.factory.v1.CreateWorkflowRequest\x1a\".factory.v1.CreateWorkflowResponse\"\x00\x12Y\n" +
+	"\x0eDeleteWorkflow\x12!.factory.v1.DeleteWorkflowRequest\x1a\".factory.v1.DeleteWorkflowResponse\"\x00\x12\\\n" +
+	"\x0fRestoreWorkflow\x12\".factory.v1.RestoreWorkflowRequest\x1a#.factory.v1.RestoreWorkflowResponse\"\x00BEZCgithub.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1b\x06proto3"
 
 var (
 	file_factory_v1_workflow_service_proto_rawDescOnce sync.Once
@@ -633,7 +885,7 @@ func file_factory_v1_workflow_service_proto_rawDescGZIP() []byte {
 }
 
 var file_factory_v1_workflow_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_factory_v1_workflow_service_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_factory_v1_workflow_service_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_factory_v1_workflow_service_proto_goTypes = []any{
 	(SaveState)(0),                   // 0: factory.v1.SaveState
 	(*WatchWorkflowRequest)(nil),     // 1: factory.v1.WatchWorkflowRequest
@@ -647,10 +899,16 @@ var file_factory_v1_workflow_service_proto_goTypes = []any{
 	(*ExportWorkflowResponse)(nil),   // 9: factory.v1.ExportWorkflowResponse
 	(*ImportWorkflowRequest)(nil),    // 10: factory.v1.ImportWorkflowRequest
 	(*ImportWorkflowResponse)(nil),   // 11: factory.v1.ImportWorkflowResponse
-	(*Workflow)(nil),                 // 12: factory.v1.Workflow
+	(*CreateWorkflowRequest)(nil),    // 12: factory.v1.CreateWorkflowRequest
+	(*CreateWorkflowResponse)(nil),   // 13: factory.v1.CreateWorkflowResponse
+	(*DeleteWorkflowRequest)(nil),    // 14: factory.v1.DeleteWorkflowRequest
+	(*DeleteWorkflowResponse)(nil),   // 15: factory.v1.DeleteWorkflowResponse
+	(*RestoreWorkflowRequest)(nil),   // 16: factory.v1.RestoreWorkflowRequest
+	(*RestoreWorkflowResponse)(nil),  // 17: factory.v1.RestoreWorkflowResponse
+	(*Workflow)(nil),                 // 18: factory.v1.Workflow
 }
 var file_factory_v1_workflow_service_proto_depIdxs = []int32{
-	12, // 0: factory.v1.WatchWorkflowResponse.workflow:type_name -> factory.v1.Workflow
+	18, // 0: factory.v1.WatchWorkflowResponse.workflow:type_name -> factory.v1.Workflow
 	3,  // 1: factory.v1.WatchWorkflowResponse.problems:type_name -> factory.v1.Problem
 	0,  // 2: factory.v1.WatchWorkflowResponse.save_state:type_name -> factory.v1.SaveState
 	1,  // 3: factory.v1.WorkflowService.WatchWorkflow:input_type -> factory.v1.WatchWorkflowRequest
@@ -658,13 +916,19 @@ var file_factory_v1_workflow_service_proto_depIdxs = []int32{
 	6,  // 5: factory.v1.WorkflowService.KeepAsCopy:input_type -> factory.v1.KeepAsCopyRequest
 	8,  // 6: factory.v1.WorkflowService.ExportWorkflow:input_type -> factory.v1.ExportWorkflowRequest
 	10, // 7: factory.v1.WorkflowService.ImportWorkflow:input_type -> factory.v1.ImportWorkflowRequest
-	2,  // 8: factory.v1.WorkflowService.WatchWorkflow:output_type -> factory.v1.WatchWorkflowResponse
-	5,  // 9: factory.v1.WorkflowService.LoadOtherVersion:output_type -> factory.v1.LoadOtherVersionResponse
-	7,  // 10: factory.v1.WorkflowService.KeepAsCopy:output_type -> factory.v1.KeepAsCopyResponse
-	9,  // 11: factory.v1.WorkflowService.ExportWorkflow:output_type -> factory.v1.ExportWorkflowResponse
-	11, // 12: factory.v1.WorkflowService.ImportWorkflow:output_type -> factory.v1.ImportWorkflowResponse
-	8,  // [8:13] is the sub-list for method output_type
-	3,  // [3:8] is the sub-list for method input_type
+	12, // 8: factory.v1.WorkflowService.CreateWorkflow:input_type -> factory.v1.CreateWorkflowRequest
+	14, // 9: factory.v1.WorkflowService.DeleteWorkflow:input_type -> factory.v1.DeleteWorkflowRequest
+	16, // 10: factory.v1.WorkflowService.RestoreWorkflow:input_type -> factory.v1.RestoreWorkflowRequest
+	2,  // 11: factory.v1.WorkflowService.WatchWorkflow:output_type -> factory.v1.WatchWorkflowResponse
+	5,  // 12: factory.v1.WorkflowService.LoadOtherVersion:output_type -> factory.v1.LoadOtherVersionResponse
+	7,  // 13: factory.v1.WorkflowService.KeepAsCopy:output_type -> factory.v1.KeepAsCopyResponse
+	9,  // 14: factory.v1.WorkflowService.ExportWorkflow:output_type -> factory.v1.ExportWorkflowResponse
+	11, // 15: factory.v1.WorkflowService.ImportWorkflow:output_type -> factory.v1.ImportWorkflowResponse
+	13, // 16: factory.v1.WorkflowService.CreateWorkflow:output_type -> factory.v1.CreateWorkflowResponse
+	15, // 17: factory.v1.WorkflowService.DeleteWorkflow:output_type -> factory.v1.DeleteWorkflowResponse
+	17, // 18: factory.v1.WorkflowService.RestoreWorkflow:output_type -> factory.v1.RestoreWorkflowResponse
+	11, // [11:19] is the sub-list for method output_type
+	3,  // [3:11] is the sub-list for method input_type
 	3,  // [3:3] is the sub-list for extension type_name
 	3,  // [3:3] is the sub-list for extension extendee
 	0,  // [0:3] is the sub-list for field type_name
@@ -682,7 +946,7 @@ func file_factory_v1_workflow_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_factory_v1_workflow_service_proto_rawDesc), len(file_factory_v1_workflow_service_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   11,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -1,0 +1,112 @@
+syntax = "proto3";
+
+package factory.v1;
+
+import "factory/v1/workflow.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1";
+
+// SessionService gives what surrounds every screen: the session, its runs and the workflows.
+service SessionService {
+  // WatchSession sends the whole state at once, then each time it changes.
+  rpc WatchSession(WatchSessionRequest) returns (stream WatchSessionResponse) {}
+  // SetArrangement keeps how the page is arranged, for every session.
+  rpc SetArrangement(SetArrangementRequest) returns (SetArrangementResponse) {}
+  // SetDraft keeps a request that is not started yet, for this folder.
+  rpc SetDraft(SetDraftRequest) returns (SetDraftResponse) {}
+}
+
+message WatchSessionRequest {}
+
+message WatchSessionResponse {
+  // Name of the folder, without what is above it.
+  string folder = 1;
+  string title = 2;
+  Listening listening = 3;
+  repeated RunLine runs = 4;
+  repeated WorkflowCard workflows = 5;
+  Arrangement arrangement = 6;
+  Draft draft = 7;
+}
+
+enum Listening {
+  LISTENING_UNSPECIFIED = 0;
+  // Claude waits for the page.
+  LISTENING_WAITING = 1;
+  LISTENING_WORKING = 2;
+  // The skill has to be started again.
+  LISTENING_NOT = 3;
+}
+
+message RunLine {
+  string id = 1;
+  string title = 2;
+  string workflow = 3;
+  RunState state = 4;
+  // What it is on, or what it asks, in a few words.
+  string status = 5;
+  // Names of the steps.
+  repeated string done = 6;
+  string current = 7;
+  repeated string next = 8;
+  // How many paths may follow, when the next step is not known yet.
+  uint32 paths = 9;
+  google.protobuf.Timestamp started_at = 10;
+  string parent = 11;
+}
+
+enum RunState {
+  RUN_STATE_UNSPECIFIED = 0;
+  RUN_STATE_WAITING = 1;
+  RUN_STATE_WORKING = 2;
+  RUN_STATE_QUEUED = 3;
+  RUN_STATE_PAUSED = 4;
+  RUN_STATE_FINISHED = 5;
+  RUN_STATE_STOPPED = 6;
+}
+
+message WorkflowCard {
+  // Without the settings of its steps.
+  Workflow preview = 1;
+  // Its description, or else its number of steps.
+  string subtitle = 2;
+  // How many problems keep it from being started.
+  uint32 problems = 3;
+  // What a request should mention.
+  repeated string mentions = 4;
+}
+
+message Arrangement {
+  Theme theme = 1;
+  bool sidebar_folded = 2;
+  // Width in pixels of each panel that was resized.
+  map<string, uint32> widths = 3;
+  // System notifications are on.
+  bool notifications = 4;
+}
+
+enum Theme {
+  // The one of the system.
+  THEME_UNSPECIFIED = 0;
+  THEME_LIGHT = 1;
+  THEME_DARK = 2;
+}
+
+message Draft {
+  string request = 1;
+  // Workflow chosen: the last one used in the folder until another is picked.
+  string workflow = 2;
+}
+
+message SetArrangementRequest {
+  Arrangement arrangement = 1;
+}
+
+message SetArrangementResponse {}
+
+message SetDraftRequest {
+  Draft draft = 1;
+}
+
+message SetDraftResponse {}

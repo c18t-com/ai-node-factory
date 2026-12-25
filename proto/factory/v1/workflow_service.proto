@@ -16,6 +16,11 @@ service WorkflowService {
   rpc ExportWorkflow(ExportWorkflowRequest) returns (ExportWorkflowResponse) {}
   // ImportWorkflow adds a new workflow, or says why the file is refused.
   rpc ImportWorkflow(ImportWorkflowRequest) returns (ImportWorkflowResponse) {}
+  // CreateWorkflow adds a workflow with a start, one step to fill in and an end.
+  rpc CreateWorkflow(CreateWorkflowRequest) returns (CreateWorkflowResponse) {}
+  // DeleteWorkflow can be undone by RestoreWorkflow.
+  rpc DeleteWorkflow(DeleteWorkflowRequest) returns (DeleteWorkflowResponse) {}
+  rpc RestoreWorkflow(RestoreWorkflowRequest) returns (RestoreWorkflowResponse) {}
 }
 
 message WatchWorkflowRequest {
@@ -72,3 +77,21 @@ message ImportWorkflowRequest {
 message ImportWorkflowResponse {
   string id = 1;
 }
+
+message CreateWorkflowRequest {}
+
+message CreateWorkflowResponse {
+  string id = 1;
+}
+
+message DeleteWorkflowRequest {
+  string id = 1;
+}
+
+message DeleteWorkflowResponse {}
+
+message RestoreWorkflowRequest {
+  string id = 1;
+}
+
+message RestoreWorkflowResponse {}
