@@ -40,8 +40,8 @@ jobs:
       pull-requests: read
     steps:
       - run: |
-          branch=$(gh pr list --app dependabot --json headRefName,mergeStateStatus,autoMergeRequest \
-            --jq '[.[] | select(.mergeStateStatus == "BEHIND" and .autoMergeRequest)] | last | .headRefName // empty')
+          branch=$(gh pr list --json headRefName,mergeStateStatus,autoMergeRequest \
+            --jq '[.[] | select((.headRefName | test("^(dependabot|tools)/")) and .mergeStateStatus == "BEHIND" and .autoMergeRequest)] | last | .headRefName // empty')
           [ -n "$branch" ] || exit 0
           # With these words, Dependabot can still rebase its branch.
           gh api "repos/$GH_REPO/merges" -f base="$branch" -f head=main -f commit_message="Merge main [dependabot skip]" --silent
