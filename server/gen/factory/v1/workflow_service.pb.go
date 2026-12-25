@@ -127,9 +127,10 @@ type WatchWorkflowResponse struct {
 	SaveState SaveState  `protobuf:"varint,3,opt,name=save_state,json=saveState,proto3,enum=factory.v1.SaveState" json:"save_state,omitempty"`
 	Drawing   *Drawing   `protobuf:"bytes,4,opt,name=drawing,proto3" json:"drawing,omitempty"`
 	// Goes up at each change, so that the page knows which of its changes are in.
-	Version       uint32 `protobuf:"varint,5,opt,name=version,proto3" json:"version,omitempty"`
-	CanUndo       bool   `protobuf:"varint,6,opt,name=can_undo,json=canUndo,proto3" json:"can_undo,omitempty"`
-	CanRedo       bool   `protobuf:"varint,7,opt,name=can_redo,json=canRedo,proto3" json:"can_redo,omitempty"`
+	Version       uint32        `protobuf:"varint,5,opt,name=version,proto3" json:"version,omitempty"`
+	CanUndo       bool          `protobuf:"varint,6,opt,name=can_undo,json=canUndo,proto3" json:"can_undo,omitempty"`
+	CanRedo       bool          `protobuf:"varint,7,opt,name=can_redo,json=canRedo,proto3" json:"can_redo,omitempty"`
+	Conversation  *Conversation `protobuf:"bytes,8,opt,name=conversation,proto3" json:"conversation,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -211,6 +212,13 @@ func (x *WatchWorkflowResponse) GetCanRedo() bool {
 		return x.CanRedo
 	}
 	return false
+}
+
+func (x *WatchWorkflowResponse) GetConversation() *Conversation {
+	if x != nil {
+		return x.Conversation
+	}
+	return nil
 }
 
 type Problem struct {
@@ -1124,14 +1132,191 @@ func (*RedoEditResponse) Descriptor() ([]byte, []int) {
 	return file_factory_v1_workflow_service_proto_rawDescGZIP(), []int{22}
 }
 
+type SendMessageRequest struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Workflow string                 `protobuf:"bytes,1,opt,name=workflow,proto3" json:"workflow,omitempty"`
+	Text     string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	// The step it is about, or else the whole workflow.
+	Step          string `protobuf:"bytes,3,opt,name=step,proto3" json:"step,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendMessageRequest) Reset() {
+	*x = SendMessageRequest{}
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendMessageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendMessageRequest) ProtoMessage() {}
+
+func (x *SendMessageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendMessageRequest.ProtoReflect.Descriptor instead.
+func (*SendMessageRequest) Descriptor() ([]byte, []int) {
+	return file_factory_v1_workflow_service_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *SendMessageRequest) GetWorkflow() string {
+	if x != nil {
+		return x.Workflow
+	}
+	return ""
+}
+
+func (x *SendMessageRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *SendMessageRequest) GetStep() string {
+	if x != nil {
+		return x.Step
+	}
+	return ""
+}
+
+type SendMessageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendMessageResponse) Reset() {
+	*x = SendMessageResponse{}
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendMessageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendMessageResponse) ProtoMessage() {}
+
+func (x *SendMessageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendMessageResponse.ProtoReflect.Descriptor instead.
+func (*SendMessageResponse) Descriptor() ([]byte, []int) {
+	return file_factory_v1_workflow_service_proto_rawDescGZIP(), []int{24}
+}
+
+type SendAgainRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Workflow      string                 `protobuf:"bytes,1,opt,name=workflow,proto3" json:"workflow,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendAgainRequest) Reset() {
+	*x = SendAgainRequest{}
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendAgainRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendAgainRequest) ProtoMessage() {}
+
+func (x *SendAgainRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendAgainRequest.ProtoReflect.Descriptor instead.
+func (*SendAgainRequest) Descriptor() ([]byte, []int) {
+	return file_factory_v1_workflow_service_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *SendAgainRequest) GetWorkflow() string {
+	if x != nil {
+		return x.Workflow
+	}
+	return ""
+}
+
+type SendAgainResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendAgainResponse) Reset() {
+	*x = SendAgainResponse{}
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendAgainResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendAgainResponse) ProtoMessage() {}
+
+func (x *SendAgainResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_workflow_service_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendAgainResponse.ProtoReflect.Descriptor instead.
+func (*SendAgainResponse) Descriptor() ([]byte, []int) {
+	return file_factory_v1_workflow_service_proto_rawDescGZIP(), []int{26}
+}
+
 var File_factory_v1_workflow_service_proto protoreflect.FileDescriptor
 
 const file_factory_v1_workflow_service_proto_rawDesc = "" +
 	"\n" +
 	"!factory/v1/workflow_service.proto\x12\n" +
-	"factory.v1\x1a\x18factory/v1/drawing.proto\x1a\x15factory/v1/edit.proto\x1a\x19factory/v1/workflow.proto\"&\n" +
+	"factory.v1\x1a\x1dfactory/v1/conversation.proto\x1a\x18factory/v1/drawing.proto\x1a\x15factory/v1/edit.proto\x1a\x19factory/v1/workflow.proto\"&\n" +
 	"\x14WatchWorkflowRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xaf\x02\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xed\x02\n" +
 	"\x15WatchWorkflowResponse\x120\n" +
 	"\bworkflow\x18\x01 \x01(\v2\x14.factory.v1.WorkflowR\bworkflow\x12/\n" +
 	"\bproblems\x18\x02 \x03(\v2\x13.factory.v1.ProblemR\bproblems\x124\n" +
@@ -1140,7 +1325,8 @@ const file_factory_v1_workflow_service_proto_rawDesc = "" +
 	"\adrawing\x18\x04 \x01(\v2\x13.factory.v1.DrawingR\adrawing\x12\x18\n" +
 	"\aversion\x18\x05 \x01(\rR\aversion\x12\x19\n" +
 	"\bcan_undo\x18\x06 \x01(\bR\acanUndo\x12\x19\n" +
-	"\bcan_redo\x18\a \x01(\bR\acanRedo\"6\n" +
+	"\bcan_redo\x18\a \x01(\bR\acanRedo\x12<\n" +
+	"\fconversation\x18\b \x01(\v2\x18.factory.v1.ConversationR\fconversation\"6\n" +
 	"\aProblem\x12\x17\n" +
 	"\astep_id\x18\x01 \x01(\tR\x06stepId\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\")\n" +
@@ -1180,12 +1366,20 @@ const file_factory_v1_workflow_service_proto_rawDesc = "" +
 	"\x10UndoEditResponse\"!\n" +
 	"\x0fRedoEditRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x12\n" +
-	"\x10RedoEditResponse*y\n" +
+	"\x10RedoEditResponse\"X\n" +
+	"\x12SendMessageRequest\x12\x1a\n" +
+	"\bworkflow\x18\x01 \x01(\tR\bworkflow\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12\x12\n" +
+	"\x04step\x18\x03 \x01(\tR\x04step\"\x15\n" +
+	"\x13SendMessageResponse\".\n" +
+	"\x10SendAgainRequest\x12\x1a\n" +
+	"\bworkflow\x18\x01 \x01(\tR\bworkflow\"\x13\n" +
+	"\x11SendAgainResponse*y\n" +
 	"\tSaveState\x12\x1a\n" +
 	"\x16SAVE_STATE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10SAVE_STATE_SAVED\x10\x01\x12\x18\n" +
 	"\x14SAVE_STATE_NOT_SAVED\x10\x02\x12 \n" +
-	"\x1cSAVE_STATE_CHANGED_ELSEWHERE\x10\x032\xcc\a\n" +
+	"\x1cSAVE_STATE_CHANGED_ELSEWHERE\x10\x032\xea\b\n" +
 	"\x0fWorkflowService\x12X\n" +
 	"\rWatchWorkflow\x12 .factory.v1.WatchWorkflowRequest\x1a!.factory.v1.WatchWorkflowResponse\"\x000\x01\x12_\n" +
 	"\x10LoadOtherVersion\x12#.factory.v1.LoadOtherVersionRequest\x1a$.factory.v1.LoadOtherVersionResponse\"\x00\x12M\n" +
@@ -1198,7 +1392,9 @@ const file_factory_v1_workflow_service_proto_rawDesc = "" +
 	"\x0fRestoreWorkflow\x12\".factory.v1.RestoreWorkflowRequest\x1a#.factory.v1.RestoreWorkflowResponse\"\x00\x12S\n" +
 	"\fEditWorkflow\x12\x1f.factory.v1.EditWorkflowRequest\x1a .factory.v1.EditWorkflowResponse\"\x00\x12G\n" +
 	"\bUndoEdit\x12\x1b.factory.v1.UndoEditRequest\x1a\x1c.factory.v1.UndoEditResponse\"\x00\x12G\n" +
-	"\bRedoEdit\x12\x1b.factory.v1.RedoEditRequest\x1a\x1c.factory.v1.RedoEditResponse\"\x00BEZCgithub.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1b\x06proto3"
+	"\bRedoEdit\x12\x1b.factory.v1.RedoEditRequest\x1a\x1c.factory.v1.RedoEditResponse\"\x00\x12P\n" +
+	"\vSendMessage\x12\x1e.factory.v1.SendMessageRequest\x1a\x1f.factory.v1.SendMessageResponse\"\x00\x12J\n" +
+	"\tSendAgain\x12\x1c.factory.v1.SendAgainRequest\x1a\x1d.factory.v1.SendAgainResponse\"\x00BEZCgithub.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1b\x06proto3"
 
 var (
 	file_factory_v1_workflow_service_proto_rawDescOnce sync.Once
@@ -1213,7 +1409,7 @@ func file_factory_v1_workflow_service_proto_rawDescGZIP() []byte {
 }
 
 var file_factory_v1_workflow_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_factory_v1_workflow_service_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_factory_v1_workflow_service_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_factory_v1_workflow_service_proto_goTypes = []any{
 	(SaveState)(0),                   // 0: factory.v1.SaveState
 	(*WatchWorkflowRequest)(nil),     // 1: factory.v1.WatchWorkflowRequest
@@ -1239,43 +1435,53 @@ var file_factory_v1_workflow_service_proto_goTypes = []any{
 	(*UndoEditResponse)(nil),         // 21: factory.v1.UndoEditResponse
 	(*RedoEditRequest)(nil),          // 22: factory.v1.RedoEditRequest
 	(*RedoEditResponse)(nil),         // 23: factory.v1.RedoEditResponse
-	(*Workflow)(nil),                 // 24: factory.v1.Workflow
-	(*Drawing)(nil),                  // 25: factory.v1.Drawing
-	(*Edit)(nil),                     // 26: factory.v1.Edit
+	(*SendMessageRequest)(nil),       // 24: factory.v1.SendMessageRequest
+	(*SendMessageResponse)(nil),      // 25: factory.v1.SendMessageResponse
+	(*SendAgainRequest)(nil),         // 26: factory.v1.SendAgainRequest
+	(*SendAgainResponse)(nil),        // 27: factory.v1.SendAgainResponse
+	(*Workflow)(nil),                 // 28: factory.v1.Workflow
+	(*Drawing)(nil),                  // 29: factory.v1.Drawing
+	(*Conversation)(nil),             // 30: factory.v1.Conversation
+	(*Edit)(nil),                     // 31: factory.v1.Edit
 }
 var file_factory_v1_workflow_service_proto_depIdxs = []int32{
-	24, // 0: factory.v1.WatchWorkflowResponse.workflow:type_name -> factory.v1.Workflow
+	28, // 0: factory.v1.WatchWorkflowResponse.workflow:type_name -> factory.v1.Workflow
 	3,  // 1: factory.v1.WatchWorkflowResponse.problems:type_name -> factory.v1.Problem
 	0,  // 2: factory.v1.WatchWorkflowResponse.save_state:type_name -> factory.v1.SaveState
-	25, // 3: factory.v1.WatchWorkflowResponse.drawing:type_name -> factory.v1.Drawing
-	26, // 4: factory.v1.EditWorkflowRequest.edit:type_name -> factory.v1.Edit
-	1,  // 5: factory.v1.WorkflowService.WatchWorkflow:input_type -> factory.v1.WatchWorkflowRequest
-	4,  // 6: factory.v1.WorkflowService.LoadOtherVersion:input_type -> factory.v1.LoadOtherVersionRequest
-	6,  // 7: factory.v1.WorkflowService.KeepAsCopy:input_type -> factory.v1.KeepAsCopyRequest
-	8,  // 8: factory.v1.WorkflowService.ExportWorkflow:input_type -> factory.v1.ExportWorkflowRequest
-	10, // 9: factory.v1.WorkflowService.ImportWorkflow:input_type -> factory.v1.ImportWorkflowRequest
-	12, // 10: factory.v1.WorkflowService.CreateWorkflow:input_type -> factory.v1.CreateWorkflowRequest
-	14, // 11: factory.v1.WorkflowService.DeleteWorkflow:input_type -> factory.v1.DeleteWorkflowRequest
-	16, // 12: factory.v1.WorkflowService.RestoreWorkflow:input_type -> factory.v1.RestoreWorkflowRequest
-	18, // 13: factory.v1.WorkflowService.EditWorkflow:input_type -> factory.v1.EditWorkflowRequest
-	20, // 14: factory.v1.WorkflowService.UndoEdit:input_type -> factory.v1.UndoEditRequest
-	22, // 15: factory.v1.WorkflowService.RedoEdit:input_type -> factory.v1.RedoEditRequest
-	2,  // 16: factory.v1.WorkflowService.WatchWorkflow:output_type -> factory.v1.WatchWorkflowResponse
-	5,  // 17: factory.v1.WorkflowService.LoadOtherVersion:output_type -> factory.v1.LoadOtherVersionResponse
-	7,  // 18: factory.v1.WorkflowService.KeepAsCopy:output_type -> factory.v1.KeepAsCopyResponse
-	9,  // 19: factory.v1.WorkflowService.ExportWorkflow:output_type -> factory.v1.ExportWorkflowResponse
-	11, // 20: factory.v1.WorkflowService.ImportWorkflow:output_type -> factory.v1.ImportWorkflowResponse
-	13, // 21: factory.v1.WorkflowService.CreateWorkflow:output_type -> factory.v1.CreateWorkflowResponse
-	15, // 22: factory.v1.WorkflowService.DeleteWorkflow:output_type -> factory.v1.DeleteWorkflowResponse
-	17, // 23: factory.v1.WorkflowService.RestoreWorkflow:output_type -> factory.v1.RestoreWorkflowResponse
-	19, // 24: factory.v1.WorkflowService.EditWorkflow:output_type -> factory.v1.EditWorkflowResponse
-	21, // 25: factory.v1.WorkflowService.UndoEdit:output_type -> factory.v1.UndoEditResponse
-	23, // 26: factory.v1.WorkflowService.RedoEdit:output_type -> factory.v1.RedoEditResponse
-	16, // [16:27] is the sub-list for method output_type
-	5,  // [5:16] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	29, // 3: factory.v1.WatchWorkflowResponse.drawing:type_name -> factory.v1.Drawing
+	30, // 4: factory.v1.WatchWorkflowResponse.conversation:type_name -> factory.v1.Conversation
+	31, // 5: factory.v1.EditWorkflowRequest.edit:type_name -> factory.v1.Edit
+	1,  // 6: factory.v1.WorkflowService.WatchWorkflow:input_type -> factory.v1.WatchWorkflowRequest
+	4,  // 7: factory.v1.WorkflowService.LoadOtherVersion:input_type -> factory.v1.LoadOtherVersionRequest
+	6,  // 8: factory.v1.WorkflowService.KeepAsCopy:input_type -> factory.v1.KeepAsCopyRequest
+	8,  // 9: factory.v1.WorkflowService.ExportWorkflow:input_type -> factory.v1.ExportWorkflowRequest
+	10, // 10: factory.v1.WorkflowService.ImportWorkflow:input_type -> factory.v1.ImportWorkflowRequest
+	12, // 11: factory.v1.WorkflowService.CreateWorkflow:input_type -> factory.v1.CreateWorkflowRequest
+	14, // 12: factory.v1.WorkflowService.DeleteWorkflow:input_type -> factory.v1.DeleteWorkflowRequest
+	16, // 13: factory.v1.WorkflowService.RestoreWorkflow:input_type -> factory.v1.RestoreWorkflowRequest
+	18, // 14: factory.v1.WorkflowService.EditWorkflow:input_type -> factory.v1.EditWorkflowRequest
+	20, // 15: factory.v1.WorkflowService.UndoEdit:input_type -> factory.v1.UndoEditRequest
+	22, // 16: factory.v1.WorkflowService.RedoEdit:input_type -> factory.v1.RedoEditRequest
+	24, // 17: factory.v1.WorkflowService.SendMessage:input_type -> factory.v1.SendMessageRequest
+	26, // 18: factory.v1.WorkflowService.SendAgain:input_type -> factory.v1.SendAgainRequest
+	2,  // 19: factory.v1.WorkflowService.WatchWorkflow:output_type -> factory.v1.WatchWorkflowResponse
+	5,  // 20: factory.v1.WorkflowService.LoadOtherVersion:output_type -> factory.v1.LoadOtherVersionResponse
+	7,  // 21: factory.v1.WorkflowService.KeepAsCopy:output_type -> factory.v1.KeepAsCopyResponse
+	9,  // 22: factory.v1.WorkflowService.ExportWorkflow:output_type -> factory.v1.ExportWorkflowResponse
+	11, // 23: factory.v1.WorkflowService.ImportWorkflow:output_type -> factory.v1.ImportWorkflowResponse
+	13, // 24: factory.v1.WorkflowService.CreateWorkflow:output_type -> factory.v1.CreateWorkflowResponse
+	15, // 25: factory.v1.WorkflowService.DeleteWorkflow:output_type -> factory.v1.DeleteWorkflowResponse
+	17, // 26: factory.v1.WorkflowService.RestoreWorkflow:output_type -> factory.v1.RestoreWorkflowResponse
+	19, // 27: factory.v1.WorkflowService.EditWorkflow:output_type -> factory.v1.EditWorkflowResponse
+	21, // 28: factory.v1.WorkflowService.UndoEdit:output_type -> factory.v1.UndoEditResponse
+	23, // 29: factory.v1.WorkflowService.RedoEdit:output_type -> factory.v1.RedoEditResponse
+	25, // 30: factory.v1.WorkflowService.SendMessage:output_type -> factory.v1.SendMessageResponse
+	27, // 31: factory.v1.WorkflowService.SendAgain:output_type -> factory.v1.SendAgainResponse
+	19, // [19:32] is the sub-list for method output_type
+	6,  // [6:19] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_factory_v1_workflow_service_proto_init() }
@@ -1283,6 +1489,7 @@ func file_factory_v1_workflow_service_proto_init() {
 	if File_factory_v1_workflow_service_proto != nil {
 		return
 	}
+	file_factory_v1_conversation_proto_init()
 	file_factory_v1_drawing_proto_init()
 	file_factory_v1_edit_proto_init()
 	file_factory_v1_workflow_proto_init()
@@ -1292,7 +1499,7 @@ func file_factory_v1_workflow_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_factory_v1_workflow_service_proto_rawDesc), len(file_factory_v1_workflow_service_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   23,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -88,6 +88,11 @@ func NewUse(id, tool, agent string, input map[string]any, inFolder func(string) 
 	return u
 }
 
+// Reads tells whether an action changes nothing, even through another agent.
+func Reads(u Use) bool {
+	return slices.Contains(harmless, u.Tool) && u.Tool != "Agent" && u.Tool != "Task"
+}
+
 // Judge tells whether the current step allows an action.
 func Judge(r *factoryv1.Run, u Use) Verdict {
 	if slices.Contains(harmless, u.Tool) {

@@ -140,6 +140,8 @@ func (a *app) hears() factoryv1.Listening {
 		return factoryv1.Listening_LISTENING_WORKING
 	case a.listening > 0:
 		return factoryv1.Listening_LISTENING_WAITING
+	case slices.ContainsFunc(a.questions, func(q *question) bool { return q.given }):
+		return factoryv1.Listening_LISTENING_WORKING
 	case time.Since(a.lastCall) < silence:
 		return factoryv1.Listening_LISTENING_WORKING
 	default:

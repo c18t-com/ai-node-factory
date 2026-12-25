@@ -38,6 +38,10 @@ type app struct {
 	// ours are the runs that this session follows, oldest first. They are replaced at each change, never modified.
 	ours    []*factoryv1.Run
 	changed chan struct{}
+	// questions are the messages about workflows that Claude has not answered, oldest first.
+	questions []*question
+	// answered is the version of each workflow that the last answer left.
+	answered map[string]uint32
 
 	session string
 	folder  string
@@ -82,6 +86,7 @@ func newApp(home string, open func(address string) error) (*app, error) {
 		changed: make(
 			chan struct{},
 		),
+		answered:   map[string]uint32{},
 		inTerminal: map[string]string{},
 		checks:     map[string]context.CancelFunc{},
 		minute:     time.Minute,
@@ -345,13 +350,13 @@ func (a *app) startChild(r *factoryv1.Run) error {
 	return a.start(child)
 }
 
-// mark tells the hooks whether a run is in progress.
+// mark tells the hooks whether a run is in progress, or a message being answered.
 func (a *app) mark() error {
 	if a.session == "" || a.site == nil {
 		return nil
 	}
 	path := markerPath(a.home, a.session)
-	if a.followed("") != nil ||
+	if a.followed("") != nil || slices.ContainsFunc(a.questions, func(q *question) bool { return q.given }) ||
 		slices.ContainsFunc(a.ours, func(r *factoryv1.Run) bool { return !run.Ended(r) && !r.GetQueued() }) {
 		return writeJSON(path, marker{Address: a.site.address, Secret: a.site.hookSecret})
 	}

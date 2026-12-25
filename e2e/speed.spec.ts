@@ -132,6 +132,9 @@ test("workflow-editor: Step moved", async ({ page, claude, add, api }) => {
   expect(claude).toBeDefined()
   const { now } = await edit(page, { add, api }, editable)
   const before = (await now()).steps
+  // Leaves the most room to the canvas.
+  await page.getByRole("button", { name: "Close the conversation" }).click()
+  await still(page)
   await page.getByRole("button", { name: "See everything" }).click()
   await still(page)
   await expect(drawnSteps(page)).toHaveCount(105)

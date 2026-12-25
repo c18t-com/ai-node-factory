@@ -84,10 +84,11 @@ func handOver(r *factoryv1.Run, s *factoryv1.Step) {
 	}
 	Post(r, "", fmt.Sprintf("The next step is for a separate agent. Start one with the Agent tool%s, without a fork, and "+
 		"give it exactly this prompt: %q. Then call listen, without doing anything of the step yourself.",
-		settings, agentPrompt(key)), "").Id = handing + key
+		settings, AgentPrompt(key)), "").Id = handing + key
 }
 
-func agentPrompt(key string) string {
+// AgentPrompt is what a separate agent is started with, to know what to do.
+func AgentPrompt(key string) string {
 	return "Call the tool current_step of the plugin ai-node-factory with key: " + key + ". Do what it says, and nothing else."
 }
 
@@ -95,7 +96,7 @@ func followText(r *factoryv1.Run) string {
 	return fmt.Sprintf(
 		"Another workflow runs on its own, beside this one. Start a separate agent with the Agent tool, in "+
 			"the background, and give it exactly this prompt: %q. Then go on with your own work.",
-		agentPrompt("run-"+r.GetId()),
+		AgentPrompt("run-"+r.GetId()),
 	)
 }
 

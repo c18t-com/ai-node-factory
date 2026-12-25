@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package factory.v1;
 
+import "factory/v1/conversation.proto";
 import "factory/v1/drawing.proto";
 import "factory/v1/edit.proto";
 import "factory/v1/workflow.proto";
@@ -28,6 +29,10 @@ service WorkflowService {
   // UndoEdit goes back before the last change, whoever made it.
   rpc UndoEdit(UndoEditRequest) returns (UndoEditResponse) {}
   rpc RedoEdit(RedoEditRequest) returns (RedoEditResponse) {}
+  // SendMessage tells Claude how the workflow should be. Its answer comes with the workflow.
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse) {}
+  // SendAgain gives Claude the last message again, when it stopped before answering.
+  rpc SendAgain(SendAgainRequest) returns (SendAgainResponse) {}
 }
 
 message WatchWorkflowRequest {
@@ -44,6 +49,7 @@ message WatchWorkflowResponse {
   uint32 version = 5;
   bool can_undo = 6;
   bool can_redo = 7;
+  Conversation conversation = 8;
 }
 
 message Problem {
@@ -133,3 +139,18 @@ message RedoEditRequest {
 }
 
 message RedoEditResponse {}
+
+message SendMessageRequest {
+  string workflow = 1;
+  string text = 2;
+  // The step it is about, or else the whole workflow.
+  string step = 3;
+}
+
+message SendMessageResponse {}
+
+message SendAgainRequest {
+  string workflow = 1;
+}
+
+message SendAgainResponse {}

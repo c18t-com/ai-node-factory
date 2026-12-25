@@ -272,6 +272,11 @@ func TestCommandsStayToAccept(t *testing.T) {
 		"step copied, then the first one removed": {any, func(w *factoryv1.Workflow) {
 			workflow.Step(w, "a").Id = "b"
 		}, []string{`Any command that Claude chooses, at the step "A"`}},
+		"copied, then written in another folder": {refused, func(w *factoryv1.Workflow) {
+			w.Steps = append(w.GetSteps(), &factoryv1.Step{Id: "b", Kind: &factoryv1.Step_Check{Check: &factoryv1.Check{
+				Commands: []*factoryv1.Command{{Id: "c", Run: "rm -r build", Folder: "web/"}},
+			}}})
+		}, []string{"rm -r build (in web)"}},
 		"rule changed": {refused, func(w *factoryv1.Workflow) {
 			claude(w).Commands = factoryv1.CommandRule_COMMAND_RULE_UNSPECIFIED
 		}, []string{"rm -r build"}},

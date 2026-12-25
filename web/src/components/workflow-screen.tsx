@@ -11,6 +11,7 @@ import {
   Download,
   Folder,
   LayoutGrid,
+  MessageSquare,
   MoreHorizontal,
   Play,
   Redo2,
@@ -40,6 +41,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { Changed } from "@/gen/factory/v1/conversation_pb"
 import type { Step, Workflow } from "@/gen/factory/v1/workflow_pb"
 import {
   SaveState,
@@ -50,6 +52,7 @@ import { newGesture, openWorkflow, type Editor } from "@/lib/editor"
 import { send, workflows } from "@/lib/server"
 import { useFrozen } from "@/lib/session"
 import type { Tile } from "@/lib/steps"
+import { Assistant } from "./assistant"
 import { Find, markZoom } from "./flow/find"
 import { useComings, useGlide } from "./flow/glide"
 import {
@@ -75,6 +78,8 @@ const GRID = 8
 /** From the pointer to the corner of the step that it holds. */
 const HELD = { x: 100, y: 24 }
 const LEAVING = 200
+const isSmall = () => matchMedia("(width < 64rem)").matches
+const isStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 
 type Place = { x: number; y: number }
 type Output = { step: string; output: string }
@@ -161,11 +166,15 @@ function Bar({
   editor,
   workflow,
   view,
+  isTalking,
+  onTalk,
   onShow,
 }: {
   editor: Editor
   workflow: Workflow
   view: WatchWorkflowResponse
+  isTalking: boolean
+  onTalk: () => void
   onShow: (step: string) => void
 }) {
   const [gesture, setGesture] = useState("")
@@ -219,6 +228,14 @@ function Bar({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+        <Button
+          variant={isTalking ? "secondary" : "ghost"}
+          aria-pressed={isTalking}
+          onClick={onTalk}
+        >
+          <MessageSquare />
+          <span className="max-md:sr-only">Build with Claude</span>
+        </Button>
         <Find steps={steps} onPick={onShow} />
         <Actions>
           <IconAction
@@ -308,7 +325,7 @@ function Canvas({
   workflow: Workflow
   view: WatchWorkflowResponse
 }) {
-  const { drawing, problems } = view
+  const { drawing, problems, conversation } = view
   const flow = useReactFlow<FlowNode, FlowLink>()
   const frozen = useFrozen()
   const area = useRef<HTMLDivElement>(null)
@@ -321,6 +338,12 @@ function Canvas({
   const [picking, setPicking] = useState<Picking>()
   const [going, setGoing] = useState<string>()
   const [naming, setNaming] = useState("")
+  const [isTalking, setIsTalking] = useState(() => !isSmall())
+
+  const last = conversation?.messages.at(-1)
+  const brought = (last?.changes ?? [])
+    .filter((c) => c.changed === Changed.ADDED)
+    .map((c) => c.step)
 
   const chosen = workflow.steps.filter((s) => selected.includes(s.id))
   const only = chosen.length === 1 ? chosen[0] : undefined
@@ -344,7 +367,7 @@ function Canvas({
         }))
       : [],
   }
-  const { nodes, edges } = useComings<FlowNode, FlowLink>(now, drawing)
+  const { nodes, edges } = useComings<FlowNode, FlowLink>(now, drawing, brought)
 
   const add = async (tile: Tile, at: Place | undefined, from?: From) => {
     const position = at && onGrid(at)
@@ -407,7 +430,7 @@ function Canvas({
   const target = going ? drawing?.cards[going]?.box : undefined
   const goTo = useEffectEvent(({ x, y, width, height }: Boxes[string]) => {
     if (!area.current) return
-    const covered = matchMedia("(width < 64rem)").matches ? settings.width : 0
+    const covered = isSmall() ? settings.width : 0
     const free = area.current.clientWidth - covered
     const zoom = Math.min(1, (free - 48) / width)
     void flow.setViewport(
@@ -417,9 +440,7 @@ function Canvas({
         zoom,
       },
       {
-        duration: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? 0
-          : 400,
+        duration: isStill() ? 0 : 400,
       }
     )
     setGoing(undefined)
@@ -427,6 +448,23 @@ function Canvas({
   useEffect(() => {
     if (target) goTo(target)
   }, [target])
+
+  // What Claude has just added comes into view.
+  const seen = useRef(last?.id)
+  const isHere = brought.every((id) => drawing?.cards[id])
+  const showBrought = useEffectEvent(() => {
+    if (last?.id === seen.current) return
+    seen.current = last?.id
+    if (brought.length > 0)
+      void flow.fitView({
+        nodes: brought.map((id) => ({ id })),
+        duration: isStill() ? 0 : 500,
+        maxZoom: 0.9,
+      })
+  })
+  useEffect(() => {
+    if (isHere) showBrought()
+  }, [last?.id, isHere])
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     const isElsewhere =
@@ -448,11 +486,15 @@ function Canvas({
     return () => window.removeEventListener("keydown", listen)
   }, [])
 
-  const drop = async (places: Record<string, Place>, gesture: string) => {
+  const drop = async (
+    places: Record<string, Place>,
+    gesture: string,
+    hold: number
+  ) => {
     setOver(undefined)
     const done = await editor.edit({ case: "move", value: { places } }, gesture)
     if (done) await editor.shown(done.version)
-    glide.release()
+    glide.release(hold)
   }
   const onNodesChange = (changes: NodeChangeset<FlowNode>) => {
     const next = new Set(selected)
@@ -485,9 +527,9 @@ function Canvas({
       }
       hold(id, x, y)
     }
-    glide.hold(held)
+    const release = glide.hold(held)
     // Moves made with the arrows are undone together.
-    if (isOver) void drop(moved, `move ${ids.join(" ")}`)
+    if (isOver) void drop(moved, `move ${ids.join(" ")}`, release)
   }
   /** The group that a step would join, or stay in. */
   const groupUnder = (id: string) => {
@@ -555,9 +597,30 @@ function Canvas({
 
   return (
     <>
-      <Bar editor={editor} workflow={workflow} view={view} onShow={show} />
+      <Bar
+        editor={editor}
+        workflow={workflow}
+        view={view}
+        isTalking={isTalking}
+        onTalk={() => setIsTalking(!isTalking)}
+        onShow={show}
+      />
       <SaveBanner id={workflow.id} state={view.saveState} />
       <main className="relative flex min-h-0 flex-1">
+        {conversation && (
+          <Assistant
+            open={isTalking}
+            editor={editor}
+            workflow={workflow}
+            conversation={conversation}
+            about={only}
+            onShow={(step) => {
+              if (isSmall()) setIsTalking(false)
+              show(step)
+            }}
+            onClose={() => setIsTalking(false)}
+          />
+        )}
         <div ref={area} className="relative min-w-0 flex-1">
           <LinkTools
             value={

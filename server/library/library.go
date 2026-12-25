@@ -277,9 +277,8 @@ func (l *Library) EditInGesture(id, gesture string, change func(*factoryv1.Workf
 }
 
 // EditForClaude is Edit for a change that Claude makes: its new commands are to be accepted before they run.
-func (l *Library) EditForClaude(id string, change func(*factoryv1.Workflow) error) error {
-	_, err := l.edit(id, "", change, true)
-	return err
+func (l *Library) EditForClaude(id string, change func(*factoryv1.Workflow) error) (version uint32, err error) {
+	return l.edit(id, "", change, true)
 }
 
 func (l *Library) edit(
@@ -317,11 +316,13 @@ func (l *Library) edit(
 func notByDeveloper(o *opened, next *factoryv1.Workflow, byClaude bool) (keys []string) {
 	before := workflow.Commands(o.now)
 	for _, c := range workflow.Commands(next) {
-		fresh := !slices.Contains(before, c)
-		// The copy of a step may run what the step may, which the developer has not accepted.
-		copied := workflow.IsAny(c.Key) && slices.ContainsFunc(o.toAccept, workflow.IsAny) &&
-			!slices.ContainsFunc(before, func(old workflow.Command) bool { return old.Key == c.Key })
-		if (byClaude && fresh || copied) && !slices.Contains(o.toAccept, c.Key) && !slices.Contains(keys, c.Key) {
+		// Copied, or moved to another folder: the developer still has not accepted what it runs.
+		carried := !slices.ContainsFunc(before, func(old workflow.Command) bool { return old.Key == c.Key }) &&
+			slices.ContainsFunc(before, func(old workflow.Command) bool {
+				return old.Runs == c.Runs && slices.Contains(o.toAccept, old.Key)
+			})
+		if (byClaude && !slices.Contains(before, c) || carried) &&
+			!slices.Contains(o.toAccept, c.Key) && !slices.Contains(keys, c.Key) {
 			keys = append(keys, c.Key)
 		}
 	}
@@ -589,6 +590,7 @@ func (l *Library) emptyBin() error {
 	for _, name := range names {
 		if info, err := l.folder.Stat(name); err == nil && time.Since(info.ModTime()) > 24*time.Hour {
 			_ = l.folder.Remove(name)
+			_ = l.folder.Remove(filepath.Join(conversations, filepath.Base(name)))
 		}
 	}
 	return nil

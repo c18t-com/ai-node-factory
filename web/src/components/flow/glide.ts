@@ -15,6 +15,7 @@ function createGlide(show: (boxes: Boxes) => void) {
   let goals: Boxes = {}
   let held: Boxes = {}
   let frame = 0
+  let holds = 0
   const settle = () => {
     cancelAnimationFrame(frame)
     const from = now
@@ -57,13 +58,16 @@ function createGlide(show: (boxes: Boxes) => void) {
       settle()
     },
     boxOf: (id: string) => now[id],
-    /** Cards that follow the hand. */
+    /** Cards that follow the hand. Gives what to release once the server has them. */
     hold(boxes: Boxes) {
       held = { ...held, ...boxes }
       now = { ...now, ...held }
       show(held)
+      return ++holds
     },
-    release() {
+    release(hold: number) {
+      // Moved again meanwhile.
+      if (hold !== holds) return
       held = {}
       settle()
     },
@@ -82,15 +86,23 @@ const ARRIVING = 300
 
 type Shown<N, E> = { nodes: N[]; edges: E[] }
 
-/** Lets what was added to the canvas fade in, and what was removed from it fade out. */
+/** From one step to the next, when several come one after the other. */
+const TURN = 140
+
+/**
+ * Lets what was added to the canvas fade in, and what was removed from it fade out. The nodes of `inTurn` come one after
+ * the other.
+ */
 export function useComings<N extends Node, E extends Edge>(
   now: Shown<N, E>,
-  drawing: Drawing | undefined
+  drawing: Drawing | undefined,
+  inTurn: string[] = []
 ): Shown<N, E> {
   const before = useRef<Shown<N, E>>(undefined)
   const [gone, setGone] = useState<Shown<N, E>>()
   const [fresh, setFresh] = useState<string[]>([])
   const latest = useRef(now)
+  const turns = inTurn.length
   useLayoutEffect(() => {
     latest.current = now
   })
@@ -108,12 +120,17 @@ export function useComings<N extends Node, E extends Edge>(
     setFresh([...has].filter((id) => !had.has(id)))
     const timers = [
       setTimeout(() => setGone(undefined), LEAVING),
-      setTimeout(() => setFresh([]), ARRIVING),
+      setTimeout(() => setFresh([]), ARRIVING + turns * TURN),
     ]
     return () => timers.forEach(clearTimeout)
-  }, [drawing])
+  }, [drawing, turns])
   const isHere = new Set([...now.nodes, ...now.edges].map((x) => x.id))
   const isFresh = new Set(fresh)
+  const wait = (x: N | E) => {
+    const ends = "source" in x ? [x.source, x.target] : [x.id]
+    const turn = Math.max(...ends.map((id) => inTurn.indexOf(id)), 0)
+    return { ...x.style, "--wait": `${turn * TURN}ms` }
+  }
   const show = <T extends N | E>(here: T[], left: T[] = []): T[] => [
     ...left
       .filter((x) => !isHere.has(x.id))
@@ -121,7 +138,7 @@ export function useComings<N extends Node, E extends Edge>(
     ...(fresh.length === 0
       ? here
       : here.map((x) =>
-          isFresh.has(x.id) ? { ...x, className: "fresh" } : x
+          isFresh.has(x.id) ? { ...x, className: "fresh", style: wait(x) } : x
         )),
   ]
   return {

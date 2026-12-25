@@ -287,6 +287,8 @@ test("workflow-editor: Moved together", async ({ page, add, api }) => {
 test("workflow-editor: Duplicated", async ({ page, add, api }) => {
   const { now, links } = await edit(page, { add, api }, fork)
   const before = await links()
+  // The copy goes beside the step: there has to be room to see it.
+  await page.getByRole("button", { name: "Close the conversation" }).click()
   await select(page, "Tests")
   await page.keyboard.press("ControlOrMeta+d")
   await expect(card(page, "Tests")).toHaveCount(2)
@@ -685,10 +687,12 @@ test("arrows move a step, and are undone together", async ({
   const { now } = await edit(page, { add, api }, abc)
   const before = await now()
   await select(page, "A")
-  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight")
-  await expect
-    .poll(async () => (await now()).steps[1].position.x)
-    .toBeGreaterThan(before.steps[1].position.x + 20)
+  for (const x of [8, 16, 24]) {
+    await page.keyboard.press("ArrowRight")
+    await expect
+      .poll(async () => (await now()).steps[1].position.x)
+      .toBe(before.steps[1].position.x + x)
+  }
   await undo(page).click()
   await expect.poll(now).toEqual(before)
 })

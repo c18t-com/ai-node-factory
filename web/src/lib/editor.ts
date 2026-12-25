@@ -129,6 +129,10 @@ export function openWorkflow(id: string) {
       edit({ case: "link", value: { from, output, to } }, gesture),
     undo: () => inTurn(() => workflows.undoEdit({ id })),
     redo: () => inTurn(() => workflows.redoEdit({ id })),
+    /** Tells Claude how the workflow should be, once it has what was typed before. */
+    tell: (text: string, step = "") =>
+      inTurn(() => workflows.sendMessage({ workflow: id, text, step })),
+    sendAgain: () => inTurn(() => workflows.sendAgain({ workflow: id })),
   }
 }
 export type Editor = ReturnType<typeof openWorkflow>

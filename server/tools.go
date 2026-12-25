@@ -14,6 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	factoryv1 "github.com/c18t-com/ai-node-factory/server/gen/factory/v1"
+	"github.com/c18t-com/ai-node-factory/server/library"
 	"github.com/c18t-com/ai-node-factory/server/run"
 )
 
@@ -108,6 +109,11 @@ func (a *app) tools() *mcp.Server {
 		Description: "Tells the developer something in the page during a run: they read the page, not the terminal. " +
 			"Use it for what matters to them, in one or two sentences.",
 	}, a.say)
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "change_workflow",
+		Description: "Answers a message of the developer about a workflow, and changes this workflow. Then it waits like " +
+			"listen. Without any change, the answer is only read.",
+	}, a.changeWorkflow)
 	return server
 }
 
@@ -132,6 +138,7 @@ func (a *app) meet(c caller) error {
 	if len(c.Received) == 0 {
 		return nil
 	}
+	a.received(c.Received)
 	for _, r := range slices.Clone(a.ours) {
 		if err := a.replace(r.GetId(), func(r *factoryv1.Run) error {
 			run.Received(r, c.Received)
@@ -164,6 +171,7 @@ func (a *app) listen(ctx context.Context, req *mcp.CallToolRequest, in struct{ c
 
 func (a *app) currentStep(ctx context.Context, req *mcp.CallToolRequest, in currentStepInput) (reply, any, error) {
 	return a.wait(ctx, req, in.caller, func() error {
+		a.bind(in.Agent, in.Key)
 		for _, r := range slices.Clone(a.ours) {
 			if err := a.changeLocked(r.GetId(), func(r *factoryv1.Run) error {
 				run.Bind(r, in.Key, in.Agent)
@@ -206,7 +214,7 @@ func (a *app) ask(ctx context.Context, req *mcp.CallToolRequest, in askInput) (r
 			_, err := run.AskQuestion(r, in.Agent, in.Question, in.Answers, time.Now())
 			return err
 		})
-	}, a.mail)
+	}, a.pause)
 }
 
 func (a *app) askToRun(ctx context.Context, req *mcp.CallToolRequest, in askToRunInput) (reply, any, error) {
@@ -215,7 +223,7 @@ func (a *app) askToRun(ctx context.Context, req *mcp.CallToolRequest, in askToRu
 			_, err := run.AskCommand(r, in.Agent, in.Command, in.Why, time.Now())
 			return err
 		})
-	}, a.mail)
+	}, a.pause)
 }
 
 func (a *app) say(_ context.Context, _ *mcp.CallToolRequest, in sayInput) (reply, any, error) {
@@ -253,8 +261,18 @@ func (a *app) act(agent string, apply func(*factoryv1.Run) error) error {
 type give func(agent string) (string, error)
 
 // mail gives only the answers: Claude is in the middle of a step that it knows.
-func (a *app) mail(agent string) (string, error) {
-	var texts, ids []string
+func (a *app) mail(agent string) (string, error) { return a.letters(agent, nil, nil) }
+
+// pause gives the answers, and the messages about workflows that waited for the run to stop.
+func (a *app) pause(agent string) (string, error) {
+	if agent != "" {
+		return a.mail(agent)
+	}
+	texts, ids := a.handOver()
+	return a.letters(agent, texts, ids)
+}
+
+func (a *app) letters(agent string, texts, ids []string) (string, error) {
 	for _, r := range slices.Clone(a.ours) {
 		if len(r.GetMail()) == 0 {
 			continue
@@ -274,11 +292,18 @@ func (a *app) mail(agent string) (string, error) {
 		strings.Join(ids, "\", \"") + "\"].)", nil
 }
 
-// everything gives the answers, then the step to do.
+// everything gives the answers, then the message to answer or the step to do.
 func (a *app) everything(agent string) (string, error) {
-	text, err := a.mail(agent)
+	text, err := a.pause(agent)
 	if err != nil {
 		return "", err
+	}
+	if q := a.toAnswer(agent); q != nil {
+		about, err := a.questionText(q)
+		if errors.Is(err, library.ErrNotFound) {
+			return text, a.drop(func(other *question) bool { return other == q })
+		}
+		return strings.TrimSpace(text + "\n\n" + about), errors.Join(err, a.mark())
 	}
 	r := a.followed(agent)
 	if r == nil || !run.Doing(r, agent) {
@@ -370,11 +395,12 @@ func (a *app) wait(
 
 // employs tells whether a separate agent still has something to do or to wait for.
 func (a *app) employs(agent string) bool {
-	return slices.ContainsFunc(a.ours, func(r *factoryv1.Run) bool {
-		// It may only help with the step, and ask something for it.
-		asks := slices.ContainsFunc(r.GetAsks(), func(q *factoryv1.Ask) bool { return q.GetAgent() == agent })
-		return !run.Ended(r) && (r.GetWorker() == agent || r.GetFollower() == agent || asks)
-	})
+	return slices.ContainsFunc(a.questions, func(q *question) bool { return q.agent == agent }) ||
+		slices.ContainsFunc(a.ours, func(r *factoryv1.Run) bool {
+			// It may only help with the step, and ask something for it.
+			asks := slices.ContainsFunc(r.GetAsks(), func(q *factoryv1.Ask) bool { return q.GetAgent() == agent })
+			return !run.Ended(r) && (r.GetWorker() == agent || r.GetFollower() == agent || asks)
+		})
 }
 
 // inFolder gives a path from the folder of the run, with .. in front when it is outside. Links are followed, so that a

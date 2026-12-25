@@ -197,7 +197,7 @@
   }
   /* What is added to the canvas, or removed from it. */
   .react-flow__node.fresh,
-  .react-flow__edge.fresh {
+  .react-flow__edge.fresh > path {
     animation: fresh-step 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
     animation-delay: var(--wait, 0ms);
   }

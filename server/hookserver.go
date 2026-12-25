@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/http"
 	"path"
@@ -37,13 +38,24 @@ func (a *app) hook(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) decide(h hookInput) (*hookAnswer, error) {
+	if h.Event == "Interrupt" || h.Event == "UserPromptSubmit" && byDeveloper(h.Prompt) {
+		// What the session was answering is over. An interruption also ends its agents.
+		if err := a.drop(
+			func(q *question) bool { return q.given && (!q.apart || h.Event == "Interrupt") },
+		); err != nil {
+			return nil, err
+		}
+	}
 	r := a.followed(h.AgentID)
+	use := run.NewUse(h.ToolUseID, h.Tool, h.AgentID, h.ToolInput, func(file string) string {
+		return inFolder(cmp.Or(r.GetFolder(), a.folder), file)
+	})
+	if q := a.answering(h.AgentID); q != nil {
+		return a.guard(q, h, use)
+	}
 	if r == nil {
 		return nil, nil
 	}
-	use := run.NewUse(h.ToolUseID, h.Tool, h.AgentID, h.ToolInput, func(file string) string {
-		return inFolder(r.GetFolder(), file)
-	})
 	switch h.Event {
 	case "UserPromptSubmit":
 		if !byDeveloper(h.Prompt) {

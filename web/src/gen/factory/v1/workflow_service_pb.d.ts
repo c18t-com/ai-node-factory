@@ -6,6 +6,7 @@ import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobu
 import type { Message } from "@bufbuild/protobuf";
 import type { Workflow } from "./workflow_pb";
 import type { Drawing } from "./drawing_pb";
+import type { Conversation } from "./conversation_pb";
 import type { Edit } from "./edit_pb";
 
 /**
@@ -71,6 +72,11 @@ export declare type WatchWorkflowResponse = Message<"factory.v1.WatchWorkflowRes
    * @generated from field: bool can_redo = 7;
    */
   canRedo: boolean;
+
+  /**
+   * @generated from field: factory.v1.Conversation conversation = 8;
+   */
+  conversation?: Conversation | undefined;
 };
 
 /**
@@ -418,6 +424,74 @@ export declare type RedoEditResponse = Message<"factory.v1.RedoEditResponse"> & 
 export declare const RedoEditResponseSchema: GenMessage<RedoEditResponse>;
 
 /**
+ * @generated from message factory.v1.SendMessageRequest
+ */
+export declare type SendMessageRequest = Message<"factory.v1.SendMessageRequest"> & {
+  /**
+   * @generated from field: string workflow = 1;
+   */
+  workflow: string;
+
+  /**
+   * @generated from field: string text = 2;
+   */
+  text: string;
+
+  /**
+   * The step it is about, or else the whole workflow.
+   *
+   * @generated from field: string step = 3;
+   */
+  step: string;
+};
+
+/**
+ * Describes the message factory.v1.SendMessageRequest.
+ * Use `create(SendMessageRequestSchema)` to create a new message.
+ */
+export declare const SendMessageRequestSchema: GenMessage<SendMessageRequest>;
+
+/**
+ * @generated from message factory.v1.SendMessageResponse
+ */
+export declare type SendMessageResponse = Message<"factory.v1.SendMessageResponse"> & {
+};
+
+/**
+ * Describes the message factory.v1.SendMessageResponse.
+ * Use `create(SendMessageResponseSchema)` to create a new message.
+ */
+export declare const SendMessageResponseSchema: GenMessage<SendMessageResponse>;
+
+/**
+ * @generated from message factory.v1.SendAgainRequest
+ */
+export declare type SendAgainRequest = Message<"factory.v1.SendAgainRequest"> & {
+  /**
+   * @generated from field: string workflow = 1;
+   */
+  workflow: string;
+};
+
+/**
+ * Describes the message factory.v1.SendAgainRequest.
+ * Use `create(SendAgainRequestSchema)` to create a new message.
+ */
+export declare const SendAgainRequestSchema: GenMessage<SendAgainRequest>;
+
+/**
+ * @generated from message factory.v1.SendAgainResponse
+ */
+export declare type SendAgainResponse = Message<"factory.v1.SendAgainResponse"> & {
+};
+
+/**
+ * Describes the message factory.v1.SendAgainResponse.
+ * Use `create(SendAgainResponseSchema)` to create a new message.
+ */
+export declare const SendAgainResponseSchema: GenMessage<SendAgainResponse>;
+
+/**
  * @generated from enum factory.v1.SaveState
  */
 export enum SaveState {
@@ -558,6 +632,26 @@ export declare const WorkflowService: GenService<{
     methodKind: "unary";
     input: typeof RedoEditRequestSchema;
     output: typeof RedoEditResponseSchema;
+  },
+  /**
+   * SendMessage tells Claude how the workflow should be. Its answer comes with the workflow.
+   *
+   * @generated from rpc factory.v1.WorkflowService.SendMessage
+   */
+  sendMessage: {
+    methodKind: "unary";
+    input: typeof SendMessageRequestSchema;
+    output: typeof SendMessageResponseSchema;
+  },
+  /**
+   * SendAgain gives Claude the last message again, when it stopped before answering.
+   *
+   * @generated from rpc factory.v1.WorkflowService.SendAgain
+   */
+  sendAgain: {
+    methodKind: "unary";
+    input: typeof SendAgainRequestSchema;
+    output: typeof SendAgainResponseSchema;
   },
 }>;
 

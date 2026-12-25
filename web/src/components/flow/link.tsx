@@ -49,6 +49,7 @@ export function LinkLine({
   targetY,
   data,
   selected,
+  style,
 }: EdgeProps<FlowLink>) {
   const editing = useContext(LinkTools)
   const tools = data?.folded ? null : editing
@@ -70,6 +71,7 @@ export function LinkLine({
         interactionWidth={28}
         className={data?.moving ? "edge-moving" : undefined}
         style={{
+          ...style,
           stroke:
             data?.moving || active
               ? "var(--work)"

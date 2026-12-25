@@ -79,7 +79,7 @@ A task that lists requirements is done when every scenario of these requirements
   - `workflow-editor`: Add a step; Insert a step on a link; Create a step from a link in the void; Link two steps; Change or remove a link; Link without a mouse; Settings of a step; Act on several steps; Delete a step
 - [x] 8.2 Kinds of steps, their links and what is left to fix (17 tests)
   - `workflow-steps`: Seven kinds of steps; Links between steps; Report what is incomplete
-- [ ] 8.3 Automatic save, conflicts between sessions, export and import (10 tests)
+- [x] 8.3 Automatic save, conflicts between sessions, export and import (10 tests)
   - `workflow-library`: Save automatically; Report a failed save; Never overwrite the work of another session; Export a workflow; Import a workflow
 - [x] 8.4 Undo, tidy and move around (17 tests)
   - `workflow-editor`: Tidy the canvas; Undo and redo; Move around the canvas; Find a step; Go to a problem; Small screens; Everything with the keyboard
@@ -92,11 +92,11 @@ A task that lists requirements is done when every scenario of these requirements
 
 ## 9. Build with Claude
 
-- [ ] 9.1 Changes to a workflow sent by Claude, checked and undone at once (18 tests)
+- [x] 9.1 Changes to a workflow sent by Claude, checked and undone at once (18 tests)
   - `workflow-assistant`: Build a workflow from a description; Change only what is asked; Ask instead of guessing; Never apply an invalid change; Show what changed; Undo a change by Claude; The developer keeps the hand; Nothing but the workflow
-- [ ] 9.2 Conversation, selected step and suggestions (8 tests)
+- [x] 9.2 Conversation, selected step and suggestions (8 tests)
   - `workflow-assistant`: Conversation kept with the workflow; Talk about the selected step; Suggestions; No answer from Claude
-- [ ] 9.3 Messages during a run (3 tests)
+- [x] 9.3 Messages during a run (3 tests)
   - `workflow-assistant`: Wait for the current step of a run
 
 ## 10. Before the first release

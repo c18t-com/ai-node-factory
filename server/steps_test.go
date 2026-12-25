@@ -763,7 +763,8 @@ func TestCommandsToAccept(t *testing.T) {
 	}
 	t.Run("workflow-steps: Command added by Claude", func(t *testing.T) {
 		if got := edited(t, func(a *app, id string, change func(*factoryv1.Workflow) error) error {
-			return a.library.EditForClaude(id, change)
+			_, err := a.library.EditForClaude(id, change)
+			return err
 		}); !slices.Equal(got, []string{"echo > ran"}) {
 			t.Errorf("got %q to accept; want the command that Claude added", got)
 		}

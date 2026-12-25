@@ -186,6 +186,8 @@ export class Claude {
 
   /** The developer presses Escape while a tool waits. */
   async interrupt() {
+    // Nobody does it before the server has heard the call.
+    await new Promise((done) => setTimeout(done, 200))
     // Whatever the server still says about it is ignored, as Claude Code does.
     this.waiting.delete(this.last)
     this.tell({
@@ -499,6 +501,12 @@ export async function select(page: Page, ...names: string[]) {
       modifiers: i > 0 ? ["ControlOrMeta"] : [],
     })
 }
+
+/** Waits until the page has arrived: React hears nothing while it prepares a transition. */
+export const arrived = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => document.activeViewTransition === null))
+    .toBe(true)
 
 /** Waits until nothing moves on the canvas any more. */
 export async function still(page: Page) {

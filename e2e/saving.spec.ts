@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmdirSync } from "node:fs"
 import { join } from "node:path"
 import type { Locator, Page } from "@playwright/test"
-import { card, edit, expect, flow, settings, test } from "./claude.ts"
+import { arrived, card, edit, expect, flow, settings, test } from "./claude.ts"
 
 // Every test needs a session.
 test.beforeEach(({ claude }) => expect(claude).toBeDefined())
@@ -138,6 +138,7 @@ async function importIt(
   file: Parameters<Locator["setInputFiles"]>[0]
 ) {
   await expect(page.getByRole("button", { name: "Import" })).toBeEnabled()
+  await arrived(page)
   await page.getByLabel("File to import").setInputFiles(file)
 }
 
