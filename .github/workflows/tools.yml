@@ -37,9 +37,12 @@ jobs:
             branch=tools/$name
             [ "$kind" = same ] || branch=tools/$name-${version%%.*}
             title="build: update $name to $version"
+            # Anyone can open a PR from a fork with the same branch name: only those of this repository count.
+            gh pr list --head "$branch" --state all --json number,title,state,isCrossRepository \
+              --jq 'map(select(.isCrossRepository | not))' > /tmp/prs
             # Already proposed. A major version that was closed is not proposed again.
-            seen=$(gh pr list --head "$branch" --state all --json title,state \
-              --jq "any(.[]; .title == \"$title\" or (\"$kind\" == \"major\" and .state == \"CLOSED\"))")
+            seen=$(jq --arg title "$title" --arg kind "$kind" \
+              'any(.[]; .title == $title or ($kind == "major" and .state == "CLOSED"))' /tmp/prs)
             [ "$seen" = false ] || continue
             git switch -qC "$branch" origin/main
             sed -i "s|^\(\"\{0,1\}$tool\"\{0,1\} = \)\".*\"|\1\"$version\"|" mise.toml
@@ -47,12 +50,13 @@ jobs:
             git push -qf origin "$branch"
             body="Moves $tool to $version in \`mise.toml\`. It has been out for a week at least."
             [ "$kind" = same ] || body="$body This is a major version: read what it changes, then merge it by hand. Close this PR to stay on the current one."
-            if [ "$(gh pr list --head "$branch" --json number --jq length)" = 0 ]; then
-              gh pr create --head "$branch" --title "$title" --body "$body"
+            pr=$(jq -r 'map(select(.state == "OPEN"))[0].number // empty' /tmp/prs)
+            if [ -n "$pr" ]; then
+              gh pr edit "$pr" --title "$title" --body "$body"
             else
-              gh pr edit "$branch" --title "$title" --body "$body"
+              pr=$(gh pr create --head "$branch" --title "$title" --body "$body")
             fi
-            [ "$kind" = major ] || gh pr merge "$branch" --auto --squash
+            [ "$kind" = major ] || gh pr merge "$pr" --auto --squash
             # GitHub does not start ci by itself on what a workflow pushes.
             gh workflow run ci --ref "$branch"
           done < /tmp/updates
