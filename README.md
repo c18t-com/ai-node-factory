@@ -62,7 +62,7 @@ To use the plugin as built from the source, run `mise run build:here`, then star
 
 Releases are made by [Release Please](https://github.com/googleapis/release-please). It keeps a pull request open with the next version and its changelog, worked out from the titles merged since the last one: `fix:` for a patch, `feat:` for a minor. Merging it publishes the version.
 
-Dependabot updates the packages every week, and its pull requests merge by themselves once the checks pass. Those of the GitHub actions wait for a person. The tools in `mise.toml` are updated by hand.
+Dependabot updates the packages every week, and its pull requests merge by themselves once the checks pass. Those of the GitHub actions wait for a person. The `tools` workflow does the same for the tools in `mise.toml`, except that a person merges their major versions.
 
 `mise tasks` lists the others. What the product does is written in `openspec/specs`, and every scenario there has its test.
 

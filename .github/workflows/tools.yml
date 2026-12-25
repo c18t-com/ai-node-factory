@@ -1,0 +1,58 @@
+name: tools
+
+# Dependabot does not know mise.toml: this does the same for the tools it lists.
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          install: false
+          cache: false
+      - name: Open a PR for each new version
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          scripts/tool-updates.sh > /tmp/updates
+          cat /tmp/updates
+          while read -r tool version kind; do
+            name=${tool##*/}
+            branch=tools/$name
+            [ "$kind" = same ] || branch=tools/$name-${version%%.*}
+            title="build: update $name to $version"
+            # Already proposed. A major version that was closed is not proposed again.
+            seen=$(gh pr list --head "$branch" --state all --json title,state \
+              --jq "any(.[]; .title == \"$title\" or (\"$kind\" == \"major\" and .state == \"CLOSED\"))")
+            [ "$seen" = false ] || continue
+            git switch -qC "$branch" origin/main
+            sed -i "s|^\(\"\{0,1\}$tool\"\{0,1\} = \)\".*\"|\1\"$version\"|" mise.toml
+            git commit -qam "$title"
+            git push -qf origin "$branch"
+            body="Moves $tool to $version in \`mise.toml\`. It has been out for a week at least."
+            [ "$kind" = same ] || body="$body This is a major version: read what it changes, then merge it by hand. Close this PR to stay on the current one."
+            if [ "$(gh pr list --head "$branch" --json number --jq length)" = 0 ]; then
+              gh pr create --head "$branch" --title "$title" --body "$body"
+            else
+              gh pr edit "$branch" --title "$title" --body "$body"
+            fi
+            [ "$kind" = major ] || gh pr merge "$branch" --auto --squash
+            # GitHub does not start ci by itself on what a workflow pushes.
+            gh workflow run ci --ref "$branch"
+          done < /tmp/updates
