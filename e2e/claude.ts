@@ -186,6 +186,8 @@ export class Claude {
 
   /** The developer presses Escape while a tool waits. */
   async interrupt() {
+    // Whatever the server still says about it is ignored, as Claude Code does.
+    this.waiting.delete(this.last)
     this.tell({
       method: "notifications/cancelled",
       params: { requestId: this.last },
@@ -432,6 +434,7 @@ export async function edit(
   const id = await add(workflow)
   await page.goto(new URL(`/workflows/${id}`, page.url()).href)
   await expect(card(page, "Start")).toBeVisible()
+  await still(page)
   const now = async () => {
     const { file } = await api("WorkflowService/ExportWorkflow", { id })
     const saved = JSON.parse(
