@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -27,17 +28,22 @@ type hookInput struct {
 	AgentID   string         `json:"agent_id"`
 	Tool      string         `json:"tool_name"`
 	ToolInput map[string]any `json:"tool_input"`
+	ToolUseID string         `json:"tool_use_id"`
+	Prompt    string         `json:"prompt"`
+
+	ToolResponse json.RawMessage `json:"tool_response"`
 }
 
 type hookAnswer struct {
-	Decision string      `json:"decision,omitempty"`
-	Reason   string      `json:"reason,omitempty"`
-	Specific *permission `json:"hookSpecificOutput,omitempty"`
+	Decision string          `json:"decision,omitempty"`
+	Reason   string          `json:"reason,omitempty"`
+	Specific *specificAnswer `json:"hookSpecificOutput,omitempty"`
 }
 
-type permission struct {
+type specificAnswer struct {
 	Event        string         `json:"hookEventName"`
-	Decision     string         `json:"permissionDecision"`
+	Decision     string         `json:"permissionDecision,omitempty"`
+	Context      string         `json:"additionalContext,omitempty"`
 	Reason       string         `json:"permissionDecisionReason,omitempty"`
 	UpdatedInput map[string]any `json:"updatedInput,omitempty"`
 }
@@ -77,7 +83,8 @@ func runHook(home string, in io.Reader, out io.Writer) error {
 		}
 		hook.ToolInput["session"] = hook.SessionID
 		hook.ToolInput["agent"] = hook.AgentID
-		return json.NewEncoder(out).Encode(hookAnswer{Specific: &permission{
+		hook.ToolInput["folder"] = cmp.Or(os.Getenv("CLAUDE_PROJECT_DIR"), hook.Folder)
+		return json.NewEncoder(out).Encode(hookAnswer{Specific: &specificAnswer{
 			Event: hook.Event, Decision: "allow", UpdatedInput: hook.ToolInput,
 		}})
 	case hook.Event == "PreToolUse" && slices.Contains(readingTools, hook.Tool):
@@ -85,7 +92,7 @@ func runHook(home string, in io.Reader, out io.Writer) error {
 	}
 	answer, err := askServer(path, body)
 	if err != nil && hook.Event == "PreToolUse" {
-		return json.NewEncoder(out).Encode(hookAnswer{Specific: &permission{
+		return json.NewEncoder(out).Encode(hookAnswer{Specific: &specificAnswer{
 			Event: hook.Event, Decision: "deny",
 			Reason: "A run is in progress and AI Node Factory does not answer, so nothing can be changed. " +
 				"Ask the developer to reconnect it with /mcp.",

@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package factory.v1;
 
+import "factory/v1/drawing.proto";
 import "factory/v1/workflow.proto";
 
 option go_package = "github.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1";
@@ -16,6 +17,11 @@ service WorkflowService {
   rpc ExportWorkflow(ExportWorkflowRequest) returns (ExportWorkflowResponse) {}
   // ImportWorkflow adds a new workflow, or says why the file is refused.
   rpc ImportWorkflow(ImportWorkflowRequest) returns (ImportWorkflowResponse) {}
+  // CreateWorkflow adds a workflow with a start, one step to fill in and an end.
+  rpc CreateWorkflow(CreateWorkflowRequest) returns (CreateWorkflowResponse) {}
+  // DeleteWorkflow can be undone by RestoreWorkflow.
+  rpc DeleteWorkflow(DeleteWorkflowRequest) returns (DeleteWorkflowResponse) {}
+  rpc RestoreWorkflow(RestoreWorkflowRequest) returns (RestoreWorkflowResponse) {}
 }
 
 message WatchWorkflowRequest {
@@ -27,6 +33,7 @@ message WatchWorkflowResponse {
   // Empty when the workflow can be started.
   repeated Problem problems = 2;
   SaveState save_state = 3;
+  Drawing drawing = 4;
 }
 
 message Problem {
@@ -72,3 +79,21 @@ message ImportWorkflowRequest {
 message ImportWorkflowResponse {
   string id = 1;
 }
+
+message CreateWorkflowRequest {}
+
+message CreateWorkflowResponse {
+  string id = 1;
+}
+
+message DeleteWorkflowRequest {
+  string id = 1;
+}
+
+message DeleteWorkflowResponse {}
+
+message RestoreWorkflowRequest {
+  string id = 1;
+}
+
+message RestoreWorkflowResponse {}

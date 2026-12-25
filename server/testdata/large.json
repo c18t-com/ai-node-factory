@@ -1,0 +1,3575 @@
+{
+  "name": "Whole product (stress test)",
+  "description": "More than a hundred steps, to test quantity",
+  "steps": [
+    {
+      "id": "idea",
+      "name": "Idea",
+      "position": {
+        "x": 52,
+        "y": 0
+      },
+      "start": {}
+    },
+    {
+      "id": "plan0",
+      "name": "Plan: discovery",
+      "position": {
+        "x": -87,
+        "y": 212
+      },
+      "claude": {
+        "instructions": "List what the request changes in: discovery.",
+        "document": "plans/discovery.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "size0",
+      "name": "Discovery: how much?",
+      "position": {
+        "x": -143,
+        "y": 432
+      },
+      "intersection": {
+        "paths": [
+          {
+            "id": "some",
+            "name": "Interview notes",
+            "condition": "only interview notes change"
+          },
+          {
+            "id": "lots",
+            "name": "Problem statement",
+            "condition": "problem statement must be redone"
+          },
+          {
+            "id": "none",
+            "name": "Nothing",
+            "condition": "this area is not concerned"
+          }
+        ],
+        "doubt": "DOUBT_CLOSEST"
+      }
+    },
+    {
+      "id": "some0",
+      "name": "Interview notes",
+      "position": {
+        "x": -164,
+        "y": 662
+      },
+      "claude": {
+        "instructions": "Prepare: interview notes.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "lots0",
+      "name": "Problem statement",
+      "position": {
+        "x": 164,
+        "y": 662
+      },
+      "claude": {
+        "instructions": "Prepare: problem statement.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "extra0",
+      "name": "Success measures",
+      "position": {
+        "x": 0,
+        "y": 882
+      },
+      "claude": {
+        "instructions": "Complete with: success measures.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "check0",
+      "name": "Discovery: checks",
+      "position": {
+        "x": 0,
+        "y": 1102
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "a47f00d8",
+            "name": "Lint",
+            "run": "npm run lint"
+          },
+          {
+            "id": "7d59d2d9",
+            "name": "Tests",
+            "run": "npm test -- discovery"
+          }
+        ]
+      }
+    },
+    {
+      "id": "review0",
+      "name": "Review: discovery",
+      "position": {
+        "x": -87,
+        "y": 1360
+      },
+      "claude": {
+        "instructions": "Review the change against the request.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "plan1",
+      "name": "Plan: scope",
+      "position": {
+        "x": -87,
+        "y": 404
+      },
+      "claude": {
+        "instructions": "List what the request changes in: scope.",
+        "document": "plans/scope.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "size1",
+      "name": "Scope: how much?",
+      "position": {
+        "x": -143,
+        "y": 624
+      },
+      "intersection": {
+        "paths": [
+          {
+            "id": "some",
+            "name": "Must have list",
+            "condition": "only must have list change"
+          },
+          {
+            "id": "lots",
+            "name": "Out of scope list",
+            "condition": "out of scope list must be redone"
+          },
+          {
+            "id": "none",
+            "name": "Nothing",
+            "condition": "this area is not concerned"
+          }
+        ],
+        "doubt": "DOUBT_CLOSEST"
+      }
+    },
+    {
+      "id": "some1",
+      "name": "Must have list",
+      "position": {
+        "x": -164,
+        "y": 854
+      },
+      "claude": {
+        "instructions": "Prepare: must have list.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "lots1",
+      "name": "Out of scope list",
+      "position": {
+        "x": 164,
+        "y": 854
+      },
+      "claude": {
+        "instructions": "Prepare: out of scope list.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "extra1",
+      "name": "Milestones",
+      "position": {
+        "x": 0,
+        "y": 1074
+      },
+      "claude": {
+        "instructions": "Complete with: milestones.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "check1",
+      "name": "Scope: checks",
+      "position": {
+        "x": 0,
+        "y": 1294
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "8d58a220",
+            "name": "Lint",
+            "run": "npm run lint"
+          },
+          {
+            "id": "5e7f4806",
+            "name": "Tests",
+            "run": "npm test -- scope"
+          }
+        ]
+      }
+    },
+    {
+      "id": "review1",
+      "name": "Review: scope",
+      "position": {
+        "x": -87,
+        "y": 1552
+      },
+      "claude": {
+        "instructions": "Review the change against the request.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "plan2",
+      "name": "Plan: data model",
+      "position": {
+        "x": -87,
+        "y": 596
+      },
+      "claude": {
+        "instructions": "List what the request changes in: data model.",
+        "document": "plans/data-model.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "size2",
+      "name": "Data model: how much?",
+      "position": {
+        "x": -143,
+        "y": 816
+      },
+      "intersection": {
+        "paths": [
+          {
+            "id": "some",
+            "name": "New tables",
+            "condition": "only new tables change"
+          },
+          {
+            "id": "lots",
+            "name": "Migration",
+            "condition": "migration must be redone"
+          },
+          {
+            "id": "none",
+            "name": "Nothing",
+            "condition": "this area is not concerned"
+          }
+        ],
+        "doubt": "DOUBT_CLOSEST"
+      }
+    },
+    {
+      "id": "some2",
+      "name": "New tables",
+      "position": {
+        "x": -164,
+        "y": 1046
+      },
+      "claude": {
+        "instructions": "Prepare: new tables.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "lots2",
+      "name": "Migration",
+      "position": {
+        "x": 164,
+        "y": 1046
+      },
+      "claude": {
+        "instructions": "Prepare: migration.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "extra2",
+      "name": "Indexes",
+      "position": {
+        "x": 0,
+        "y": 1266
+      },
+      "claude": {
+        "instructions": "Complete with: indexes.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "check2",
+      "name": "Data model: checks",
+      "position": {
+        "x": 0,
+        "y": 1486
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "2ece932c",
+            "name": "Lint",
+            "run": "npm run lint"
+          },
+          {
+            "id": "c6aa059a",
+            "name": "Tests",
+            "run": "npm test -- data-model"
+          }
+        ]
+      }
+    },
+    {
+      "id": "review2",
+      "name": "Review: data model",
+      "position": {
+        "x": -87,
+        "y": 1744
+      },
+      "claude": {
+        "instructions": "Review the change against the request.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "plan3",
+      "name": "Plan: api",
+      "position": {
+        "x": -87,
+        "y": 788
+      },
+      "claude": {
+        "instructions": "List what the request changes in: api.",
+        "document": "plans/api.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "size3",
+      "name": "API: how much?",
+      "position": {
+        "x": -143,
+        "y": 1008
+      },
+      "intersection": {
+        "paths": [
+          {
+            "id": "some",
+            "name": "Endpoints",
+            "condition": "only endpoints change"
+          },
+          {
+            "id": "lots",
+            "name": "Validation",
+            "condition": "validation must be redone"
+          },
+          {
+            "id": "none",
+            "name": "Nothing",
+            "condition": "this area is not concerned"
+          }
+        ],
+        "doubt": "DOUBT_CLOSEST"
+      }
+    },
+    {
+      "id": "some3",
+      "name": "Endpoints",
+      "position": {
+        "x": -164,
+        "y": 1238
+      },
+      "claude": {
+        "instructions": "Prepare: endpoints.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "lots3",
+      "name": "Validation",
+      "position": {
+        "x": 164,
+        "y": 1238
+      },
+      "claude": {
+        "instructions": "Prepare: validation.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "extra3",
+      "name": "Error answers",
+      "position": {
+        "x": 0,
+        "y": 1458
+      },
+      "claude": {
+        "instructions": "Complete with: error answers.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "check3",
+      "name": "API: checks",
+      "position": {
+        "x": 0,
+        "y": 1678
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "4c4a60d6",
+            "name": "Lint",
+            "run": "npm run lint"
+          },
+          {
+            "id": "0bcc8074",
+            "name": "Tests",
+            "run": "npm test -- api"
+          }
+        ]
+      }
+    },
+    {
+      "id": "review3",
+      "name": "Review: api",
+      "position": {
+        "x": -87,
+        "y": 1936
+      },
+      "claude": {
+        "instructions": "Review the change against the request.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "ok3",
+      "name": "Approve: api",
+      "position": {
+        "x": -87,
+        "y": 2156
+      },
+      "approval": {
+        "shows": [
+          "SHOWN_SUMMARY",
+          "SHOWN_FILES"
+        ]
+      }
+    },
+    {
+      "id": "plan4",
+      "name": "Plan: permissions",
+      "position": {
+        "x": -87,
+        "y": 980
+      },
+      "claude": {
+        "instructions": "List what the request changes in: permissions.",
+        "document": "plans/permissions.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "size4",
+      "name": "Permissions: how much?",
+      "position": {
+        "x": -143,
+        "y": 1200
+      },
+      "intersection": {
+        "paths": [
+          {
+            "id": "some",
+            "name": "Roles",
+            "condition": "only roles change"
+          },
+          {
+            "id": "lots",
+            "name": "Access rules",
+            "condition": "access rules must be redone"
+          },
+          {
+            "id": "none",
+            "name": "Nothing",
+            "condition": "this area is not concerned"
+          }
+        ]
+      }
+    },
+    {
+      "id": "some4",
+      "name": "Roles",
+      "position": {
+        "x": -164,
+        "y": 1430
+      },
+      "claude": {
+        "instructions": "Prepare: roles.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "lots4",
+      "name": "Access rules",
+      "position": {
+        "x": 164,
+        "y": 1430
+      },
+      "claude": {
+        "instructions": "Prepare: access rules.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "extra4",
+      "name": "Audit trail",
+      "position": {
+        "x": 0,
+        "y": 1650
+      },
+      "claude": {
+        "instructions": "Complete with: audit trail.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "check4",
+      "name": "Permissions: checks",
+      "position": {
+        "x": 0,
+        "y": 1870
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "35f03ee5",
+            "name": "Lint",
+            "run": "npm run lint"
+          },
+          {
+            "id": "dd177f49",
+            "name": "Tests",
+            "run": "npm test -- permissions"
+          }
+        ]
+      }
+    },
+    {
+      "id": "review4",
+      "name": "Review: permissions",
+      "position": {
+        "x": -87,
+        "y": 2128
+      },
+      "claude": {
+        "instructions": "Review the change against the request.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "plan5",
+      "name": "Plan: design",
+      "position": {
+        "x": -87,
+        "y": 1172
+      },
+      "claude": {
+        "instructions": "List what the request changes in: design.",
+        "document": "plans/design.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "size5",
+      "name": "Design: how much?",
+      "position": {
+        "x": -143,
+        "y": 1392
+      },
+      "intersection": {
+        "paths": [
+          {
+            "id": "some",
+            "name": "Wireframes",
+            "condition": "only wireframes change"
+          },
+          {
+            "id": "lots",
+            "name": "Final screens",
+            "condition": "final screens must be redone"
+          },
+          {
+            "id": "none",
+            "name": "Nothing",
+            "condition": "this area is not concerned"
+          }
+        ],
+        "doubt": "DOUBT_CLOSEST"
+      }
+    },
+    {
+      "id": "some5",
+      "name": "Wireframes",
+      "position": {
+        "x": -164,
+        "y": 1622
+      },
+      "claude": {
+        "instructions": "Prepare: wireframes.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "lots5",
+      "name": "Final screens",
+      "position": {
+        "x": 164,
+        "y": 1622
+      },
+      "claude": {
+        "instructions": "Prepare: final screens.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "extra5",
+      "name": "Empty states",
+      "position": {
+        "x": 0,
+        "y": 1842
+      },
+      "claude": {
+        "instructions": "Complete with: empty states.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "check5",
+      "name": "Design: checks",
+      "position": {
+        "x": 0,
+        "y": 2062
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "4a124b40",
+            "name": "Lint",
+            "run": "npm run lint"
+          },
+          {
+            "id": "27ef99c2",
+            "name": "Tests",
+            "run": "npm test -- design"
+          }
+        ]
+      }
+    },
+    {
+      "id": "review5",
+      "name": "Review: design",
+      "position": {
+        "x": -87,
+        "y": 2320
+      },
+      "claude": {
+        "instructions": "Review the change against the request.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "plan6",
+      "name": "Plan: checkout page",
+      "position": {
+        "x": -87,
+        "y": 1364
+      },
+      "claude": {
+        "instructions": "List what the request changes in: checkout page.",
+        "document": "plans/checkout-page.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "size6",
+      "name": "Checkout page: how much?",
+      "position": {
+        "x": -143,
+        "y": 1584
+      },
+      "intersection": {
+        "paths": [
+          {
+            "id": "some",
+            "name": "Layout",
+            "condition": "only layout change"
+          },
+          {
+            "id": "lots",
+            "name": "Form",
+            "condition": "form must be redone"
+          },
+          {
+            "id": "none",
+            "name": "Nothing",
+            "condition": "this area is not concerned"
+          }
+        ],
+        "doubt": "DOUBT_CLOSEST"
+      }
+    },
+    {
+      "id": "some6",
+      "name": "Layout",
+      "position": {
+        "x": -164,
+        "y": 1814
+      },
+      "claude": {
+        "instructions": "Prepare: layout.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "lots6",
+      "name": "Form",
+      "position": {
+        "x": 164,
+        "y": 1814
+      },
+      "claude": {
+        "instructions": "Prepare: form.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "extra6",
+      "name": "Totals",
+      "position": {
+        "x": 0,
+        "y": 2034
+      },
+      "claude": {
+        "instructions": "Complete with: totals.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "check6",
+      "name": "Checkout page: checks",
+      "position": {
+        "x": 0,
+        "y": 2254
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "06511178",
+            "name": "Lint",
+            "run": "npm run lint"
+          },
+          {
+            "id": "3bfcf980",
+            "name": "Tests",
+            "run": "npm test -- checkout-page"
+          }
+        ]
+      }
+    },
+    {
+      "id": "review6",
+      "name": "Review: checkout page",
+      "position": {
+        "x": -87,
+        "y": 2512
+      },
+      "claude": {
+        "instructions": "Review the change against the request.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "plan7",
+      "name": "Plan: account page",
+      "position": {
+        "x": -87,
+        "y": 1556
+      },
+      "claude": {
+        "instructions": "List what the request changes in: account page.",
+        "document": "plans/account-page.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "size7",
+      "name": "Account page: how much?",
+      "position": {
+        "x": -143,
+        "y": 1776
+      },
+      "intersection": {
+        "paths": [
+          {
+            "id": "some",
+            "name": "Order list",
+            "condition": "only order list change"
+          },
+          {
+            "id": "lots",
+            "name": "Order details",
+            "condition": "order details must be redone"
+          },
+          {
+            "id": "none",
+            "name": "Nothing",
+            "condition": "this area is not concerned"
+          }
+        ],
+        "doubt": "DOUBT_CLOSEST"
+      }
+    },
+    {
+      "id": "some7",
+      "name": "Order list",
+      "position": {
+        "x": -164,
+        "y": 2006
+      },
+      "claude": {
+        "instructions": "Prepare: order list.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "lots7",
+      "name": "Order details",
+      "position": {
+        "x": 164,
+        "y": 2006
+      },
+      "claude": {
+        "instructions": "Prepare: order details.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "extra7",
+      "name": "Reorder",
+      "position": {
+        "x": 0,
+        "y": 2226
+      },
+      "claude": {
+        "instructions": "Complete with: reorder.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "check7",
+      "name": "Account page: checks",
+      "position": {
+        "x": 0,
+        "y": 2446
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "5ebd1ae5",
+            "name": "Lint",
+            "run": "npm run lint"
+          },
+          {
+            "id": "3d1e8db1",
+            "name": "Tests",
+            "run": "npm test -- account-page"
+          }
+        ]
+      }
+    },
+    {
+      "id": "review7",
+      "name": "Review: account page",
+      "position": {
+        "x": -87,
+        "y": 2704
+      },
+      "claude": {
+        "instructions": "Review the change against the request.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "ok7",
+      "name": "Approve: account page",
+      "position": {
+        "x": -87,
+        "y": 2924
+      },
+      "approval": {
+        "shows": [
+          "SHOWN_SUMMARY",
+          "SHOWN_FILES"
+        ]
+      }
+    },
+    {
+      "id": "plan8",
+      "name": "Plan: mobile app",
+      "position": {
+        "x": -87,
+        "y": 1748
+      },
+      "claude": {
+        "instructions": "List what the request changes in: mobile app.",
+        "document": "plans/mobile-app.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "size8",
+      "name": "Mobile app: how much?",
+      "position": {
+        "x": -143,
+        "y": 1968
+      },
+      "intersection": {
+        "paths": [
+          {
+            "id": "some",
+            "name": "Navigation",
+            "condition": "only navigation change"
+          },
+          {
+            "id": "lots",
+            "name": "Offline mode",
+            "condition": "offline mode must be redone"
+          },
+          {
+            "id": "none",
+            "name": "Nothing",
+            "condition": "this area is not concerned"
+          }
+        ],
+        "doubt": "DOUBT_CLOSEST"
+      }
+    },
+    {
+      "id": "some8",
+      "name": "Navigation",
+      "position": {
+        "x": -164,
+        "y": 2198
+      },
+      "claude": {
+        "instructions": "Prepare: navigation.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "lots8",
+      "name": "Offline mode",
+      "position": {
+        "x": 164,
+        "y": 2198
+      },
+      "claude": {
+        "instructions": "Prepare: offline mode.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "extra8",
+      "name": "Notifications",
+      "position": {
+        "x": 0,
+        "y": 2418
+      },
+      "claude": {
+        "instructions": "Complete with: notifications.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "check8",
+      "name": "Mobile app: checks",
+      "position": {
+        "x": 0,
+        "y": 2638
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "7202a08f",
+            "name": "Lint",
+            "run": "npm run lint"
+          },
+          {
+            "id": "09646bb5",
+            "name": "Tests",
+            "run": "npm test -- mobile-app"
+          }
+        ]
+      }
+    },
+    {
+      "id": "review8",
+      "name": "Review: mobile app",
+      "position": {
+        "x": -87,
+        "y": 2896
+      },
+      "claude": {
+        "instructions": "Review the change against the request.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "plan9",
+      "name": "Plan: emails",
+      "position": {
+        "x": -87,
+        "y": 1940
+      },
+      "claude": {
+        "instructions": "List what the request changes in: emails.",
+        "document": "plans/emails.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "size9",
+      "name": "Emails: how much?",
+      "position": {
+        "x": -143,
+        "y": 2160
+      },
+      "intersection": {
+        "paths": [
+          {
+            "id": "some",
+            "name": "Templates",
+            "condition": "only templates change"
+          },
+          {
+            "id": "lots",
+            "name": "Translations",
+            "condition": "translations must be redone"
+          },
+          {
+            "id": "none",
+            "name": "Nothing",
+            "condition": "this area is not concerned"
+          }
+        ]
+      }
+    },
+    {
+      "id": "some9",
+      "name": "Templates",
+      "position": {
+        "x": -164,
+        "y": 2390
+      },
+      "claude": {
+        "instructions": "Prepare: templates.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "lots9",
+      "name": "Translations",
+      "position": {
+        "x": 164,
+        "y": 2390
+      },
+      "claude": {
+        "instructions": "Prepare: translations.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "extra9",
+      "name": "Sending rules",
+      "position": {
+        "x": 0,
+        "y": 2610
+      },
+      "claude": {
+        "instructions": "Complete with: sending rules.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "check9",
+      "name": "Emails: checks",
+      "position": {
+        "x": 0,
+        "y": 2830
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "294a230b",
+            "name": "Lint",
+            "run": "npm run lint"
+          },
+          {
+            "id": "97eb58a2",
+            "name": "Tests",
+            "run": "npm test -- emails"
+          }
+        ]
+      }
+    },
+    {
+      "id": "review9",
+      "name": "Review: emails",
+      "position": {
+        "x": -87,
+        "y": 3088
+      },
+      "claude": {
+        "instructions": "Review the change against the request.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "plan10",
+      "name": "Plan: performance",
+      "position": {
+        "x": -87,
+        "y": 2132
+      },
+      "claude": {
+        "instructions": "List what the request changes in: performance.",
+        "document": "plans/performance.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "size10",
+      "name": "Performance: how much?",
+      "position": {
+        "x": -143,
+        "y": 2352
+      },
+      "intersection": {
+        "paths": [
+          {
+            "id": "some",
+            "name": "Measures",
+            "condition": "only measures change"
+          },
+          {
+            "id": "lots",
+            "name": "Caching",
+            "condition": "caching must be redone"
+          },
+          {
+            "id": "none",
+            "name": "Nothing",
+            "condition": "this area is not concerned"
+          }
+        ],
+        "doubt": "DOUBT_CLOSEST"
+      }
+    },
+    {
+      "id": "some10",
+      "name": "Measures",
+      "position": {
+        "x": -164,
+        "y": 2582
+      },
+      "claude": {
+        "instructions": "Prepare: measures.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "lots10",
+      "name": "Caching",
+      "position": {
+        "x": 164,
+        "y": 2582
+      },
+      "claude": {
+        "instructions": "Prepare: caching.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "extra10",
+      "name": "Image sizes",
+      "position": {
+        "x": 0,
+        "y": 2802
+      },
+      "claude": {
+        "instructions": "Complete with: image sizes.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "check10",
+      "name": "Performance: checks",
+      "position": {
+        "x": 0,
+        "y": 3022
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "6846ecd3",
+            "name": "Lint",
+            "run": "npm run lint"
+          },
+          {
+            "id": "521eceba",
+            "name": "Tests",
+            "run": "npm test -- performance"
+          }
+        ]
+      }
+    },
+    {
+      "id": "review10",
+      "name": "Review: performance",
+      "position": {
+        "x": -87,
+        "y": 3280
+      },
+      "claude": {
+        "instructions": "Review the change against the request.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "plan11",
+      "name": "Plan: accessibility",
+      "position": {
+        "x": -87,
+        "y": 2324
+      },
+      "claude": {
+        "instructions": "List what the request changes in: accessibility.",
+        "document": "plans/accessibility.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "size11",
+      "name": "Accessibility: how much?",
+      "position": {
+        "x": -143,
+        "y": 2544
+      },
+      "intersection": {
+        "paths": [
+          {
+            "id": "some",
+            "name": "Keyboard",
+            "condition": "only keyboard change"
+          },
+          {
+            "id": "lots",
+            "name": "Contrast",
+            "condition": "contrast must be redone"
+          },
+          {
+            "id": "none",
+            "name": "Nothing",
+            "condition": "this area is not concerned"
+          }
+        ],
+        "doubt": "DOUBT_CLOSEST"
+      }
+    },
+    {
+      "id": "some11",
+      "name": "Keyboard",
+      "position": {
+        "x": -164,
+        "y": 2774
+      },
+      "claude": {
+        "instructions": "Prepare: keyboard.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "lots11",
+      "name": "Contrast",
+      "position": {
+        "x": 164,
+        "y": 2774
+      },
+      "claude": {
+        "instructions": "Prepare: contrast.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "extra11",
+      "name": "Screen readers",
+      "position": {
+        "x": 0,
+        "y": 2994
+      },
+      "claude": {
+        "instructions": "Complete with: screen readers.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "check11",
+      "name": "Accessibility: checks",
+      "position": {
+        "x": 0,
+        "y": 3214
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "6720f4af",
+            "name": "Lint",
+            "run": "npm run lint"
+          },
+          {
+            "id": "4d903987",
+            "name": "Tests",
+            "run": "npm test -- accessibility"
+          }
+        ]
+      }
+    },
+    {
+      "id": "review11",
+      "name": "Review: accessibility",
+      "position": {
+        "x": -87,
+        "y": 3472
+      },
+      "claude": {
+        "instructions": "Review the change against the request.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "ok11",
+      "name": "Approve: accessibility",
+      "position": {
+        "x": -87,
+        "y": 3692
+      },
+      "approval": {
+        "shows": [
+          "SHOWN_SUMMARY",
+          "SHOWN_FILES"
+        ]
+      }
+    },
+    {
+      "id": "plan12",
+      "name": "Plan: documentation",
+      "position": {
+        "x": -87,
+        "y": 2516
+      },
+      "claude": {
+        "instructions": "List what the request changes in: documentation.",
+        "document": "plans/documentation.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "size12",
+      "name": "Documentation: how much?",
+      "position": {
+        "x": -143,
+        "y": 2736
+      },
+      "intersection": {
+        "paths": [
+          {
+            "id": "some",
+            "name": "User guide",
+            "condition": "only user guide change"
+          },
+          {
+            "id": "lots",
+            "name": "API reference",
+            "condition": "api reference must be redone"
+          },
+          {
+            "id": "none",
+            "name": "Nothing",
+            "condition": "this area is not concerned"
+          }
+        ],
+        "doubt": "DOUBT_CLOSEST"
+      }
+    },
+    {
+      "id": "some12",
+      "name": "User guide",
+      "position": {
+        "x": -164,
+        "y": 2966
+      },
+      "claude": {
+        "instructions": "Prepare: user guide.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "lots12",
+      "name": "API reference",
+      "position": {
+        "x": 164,
+        "y": 2966
+      },
+      "claude": {
+        "instructions": "Prepare: api reference.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "extra12",
+      "name": "Changelog",
+      "position": {
+        "x": 0,
+        "y": 3186
+      },
+      "claude": {
+        "instructions": "Complete with: changelog.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "check12",
+      "name": "Documentation: checks",
+      "position": {
+        "x": 0,
+        "y": 3406
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "5a20bddd",
+            "name": "Lint",
+            "run": "npm run lint"
+          },
+          {
+            "id": "8309de16",
+            "name": "Tests",
+            "run": "npm test -- documentation"
+          }
+        ]
+      }
+    },
+    {
+      "id": "review12",
+      "name": "Review: documentation",
+      "position": {
+        "x": -164,
+        "y": 3664
+      },
+      "claude": {
+        "instructions": "Review the change against the request.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "plan13",
+      "name": "Plan: monitoring",
+      "position": {
+        "x": -136,
+        "y": 2708
+      },
+      "claude": {
+        "instructions": "List what the request changes in: monitoring.",
+        "document": "plans/monitoring.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "size13",
+      "name": "Monitoring: how much?",
+      "position": {
+        "x": -192,
+        "y": 2928
+      },
+      "intersection": {
+        "paths": [
+          {
+            "id": "some",
+            "name": "Alerts",
+            "condition": "only alerts change"
+          },
+          {
+            "id": "lots",
+            "name": "Dashboards",
+            "condition": "dashboards must be redone"
+          },
+          {
+            "id": "none",
+            "name": "Nothing",
+            "condition": "this area is not concerned"
+          }
+        ],
+        "doubt": "DOUBT_CLOSEST"
+      }
+    },
+    {
+      "id": "some13",
+      "name": "Alerts",
+      "position": {
+        "x": -136,
+        "y": 3158
+      },
+      "claude": {
+        "instructions": "Prepare: alerts.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "lots13",
+      "name": "Dashboards",
+      "position": {
+        "x": 192,
+        "y": 3158
+      },
+      "claude": {
+        "instructions": "Prepare: dashboards.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "extra13",
+      "name": "Runbook",
+      "position": {
+        "x": 28,
+        "y": 3378
+      },
+      "claude": {
+        "instructions": "Complete with: runbook.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "check13",
+      "name": "Monitoring: checks",
+      "position": {
+        "x": 28,
+        "y": 3598
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "04cd04cc",
+            "name": "Lint",
+            "run": "npm run lint"
+          },
+          {
+            "id": "203d9987",
+            "name": "Tests",
+            "run": "npm test -- monitoring"
+          }
+        ]
+      }
+    },
+    {
+      "id": "review13",
+      "name": "Review: monitoring",
+      "position": {
+        "x": -59,
+        "y": 3856
+      },
+      "claude": {
+        "instructions": "Review the change against the request.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "bugs",
+      "name": "Fix what is left",
+      "position": {
+        "x": 0,
+        "y": 2832
+      },
+      "runWorkflow": {
+        "workflowId": "bug"
+      }
+    },
+    {
+      "id": "ship",
+      "name": "Ship it",
+      "position": {
+        "x": 0,
+        "y": 3078
+      },
+      "runWorkflow": {
+        "workflowId": "release"
+      }
+    },
+    {
+      "id": "done",
+      "name": "Live",
+      "position": {
+        "x": 52,
+        "y": 3324
+      },
+      "end": {}
+    }
+  ],
+  "links": [
+    {
+      "from": "idea",
+      "output": "out",
+      "to": "plan0"
+    },
+    {
+      "from": "plan0",
+      "output": "out",
+      "to": "size0"
+    },
+    {
+      "from": "size0",
+      "output": "some",
+      "to": "some0"
+    },
+    {
+      "from": "size0",
+      "output": "lots",
+      "to": "lots0"
+    },
+    {
+      "from": "size0",
+      "output": "none",
+      "to": "review0"
+    },
+    {
+      "from": "some0",
+      "output": "out",
+      "to": "extra0"
+    },
+    {
+      "from": "lots0",
+      "output": "out",
+      "to": "extra0"
+    },
+    {
+      "from": "extra0",
+      "output": "out",
+      "to": "check0"
+    },
+    {
+      "from": "check0",
+      "output": "pass",
+      "to": "review0"
+    },
+    {
+      "from": "check0",
+      "output": "fail",
+      "to": "extra0"
+    },
+    {
+      "from": "review0",
+      "output": "out",
+      "to": "plan1"
+    },
+    {
+      "from": "plan1",
+      "output": "out",
+      "to": "size1"
+    },
+    {
+      "from": "size1",
+      "output": "some",
+      "to": "some1"
+    },
+    {
+      "from": "size1",
+      "output": "lots",
+      "to": "lots1"
+    },
+    {
+      "from": "size1",
+      "output": "none",
+      "to": "review1"
+    },
+    {
+      "from": "some1",
+      "output": "out",
+      "to": "extra1"
+    },
+    {
+      "from": "lots1",
+      "output": "out",
+      "to": "extra1"
+    },
+    {
+      "from": "extra1",
+      "output": "out",
+      "to": "check1"
+    },
+    {
+      "from": "check1",
+      "output": "pass",
+      "to": "review1"
+    },
+    {
+      "from": "check1",
+      "output": "fail",
+      "to": "extra1"
+    },
+    {
+      "from": "review1",
+      "output": "out",
+      "to": "plan2"
+    },
+    {
+      "from": "plan2",
+      "output": "out",
+      "to": "size2"
+    },
+    {
+      "from": "size2",
+      "output": "some",
+      "to": "some2"
+    },
+    {
+      "from": "size2",
+      "output": "lots",
+      "to": "lots2"
+    },
+    {
+      "from": "size2",
+      "output": "none",
+      "to": "review2"
+    },
+    {
+      "from": "some2",
+      "output": "out",
+      "to": "extra2"
+    },
+    {
+      "from": "lots2",
+      "output": "out",
+      "to": "extra2"
+    },
+    {
+      "from": "extra2",
+      "output": "out",
+      "to": "check2"
+    },
+    {
+      "from": "check2",
+      "output": "pass",
+      "to": "review2"
+    },
+    {
+      "from": "check2",
+      "output": "fail",
+      "to": "extra2"
+    },
+    {
+      "from": "review2",
+      "output": "out",
+      "to": "plan3"
+    },
+    {
+      "from": "plan3",
+      "output": "out",
+      "to": "size3"
+    },
+    {
+      "from": "size3",
+      "output": "some",
+      "to": "some3"
+    },
+    {
+      "from": "size3",
+      "output": "lots",
+      "to": "lots3"
+    },
+    {
+      "from": "size3",
+      "output": "none",
+      "to": "review3"
+    },
+    {
+      "from": "some3",
+      "output": "out",
+      "to": "extra3"
+    },
+    {
+      "from": "lots3",
+      "output": "out",
+      "to": "extra3"
+    },
+    {
+      "from": "extra3",
+      "output": "out",
+      "to": "check3"
+    },
+    {
+      "from": "check3",
+      "output": "pass",
+      "to": "review3"
+    },
+    {
+      "from": "check3",
+      "output": "fail",
+      "to": "extra3"
+    },
+    {
+      "from": "review3",
+      "output": "out",
+      "to": "ok3"
+    },
+    {
+      "from": "ok3",
+      "output": "changes",
+      "to": "plan3"
+    },
+    {
+      "from": "ok3",
+      "output": "approved",
+      "to": "plan4"
+    },
+    {
+      "from": "plan4",
+      "output": "out",
+      "to": "size4"
+    },
+    {
+      "from": "size4",
+      "output": "some",
+      "to": "some4"
+    },
+    {
+      "from": "size4",
+      "output": "lots",
+      "to": "lots4"
+    },
+    {
+      "from": "size4",
+      "output": "none",
+      "to": "review4"
+    },
+    {
+      "from": "some4",
+      "output": "out",
+      "to": "extra4"
+    },
+    {
+      "from": "lots4",
+      "output": "out",
+      "to": "extra4"
+    },
+    {
+      "from": "extra4",
+      "output": "out",
+      "to": "check4"
+    },
+    {
+      "from": "check4",
+      "output": "pass",
+      "to": "review4"
+    },
+    {
+      "from": "check4",
+      "output": "fail",
+      "to": "extra4"
+    },
+    {
+      "from": "review4",
+      "output": "out",
+      "to": "plan5"
+    },
+    {
+      "from": "plan5",
+      "output": "out",
+      "to": "size5"
+    },
+    {
+      "from": "size5",
+      "output": "some",
+      "to": "some5"
+    },
+    {
+      "from": "size5",
+      "output": "lots",
+      "to": "lots5"
+    },
+    {
+      "from": "size5",
+      "output": "none",
+      "to": "review5"
+    },
+    {
+      "from": "some5",
+      "output": "out",
+      "to": "extra5"
+    },
+    {
+      "from": "lots5",
+      "output": "out",
+      "to": "extra5"
+    },
+    {
+      "from": "extra5",
+      "output": "out",
+      "to": "check5"
+    },
+    {
+      "from": "check5",
+      "output": "pass",
+      "to": "review5"
+    },
+    {
+      "from": "check5",
+      "output": "fail",
+      "to": "extra5"
+    },
+    {
+      "from": "review5",
+      "output": "out",
+      "to": "plan6"
+    },
+    {
+      "from": "plan6",
+      "output": "out",
+      "to": "size6"
+    },
+    {
+      "from": "size6",
+      "output": "some",
+      "to": "some6"
+    },
+    {
+      "from": "size6",
+      "output": "lots",
+      "to": "lots6"
+    },
+    {
+      "from": "size6",
+      "output": "none",
+      "to": "review6"
+    },
+    {
+      "from": "some6",
+      "output": "out",
+      "to": "extra6"
+    },
+    {
+      "from": "lots6",
+      "output": "out",
+      "to": "extra6"
+    },
+    {
+      "from": "extra6",
+      "output": "out",
+      "to": "check6"
+    },
+    {
+      "from": "check6",
+      "output": "pass",
+      "to": "review6"
+    },
+    {
+      "from": "check6",
+      "output": "fail",
+      "to": "extra6"
+    },
+    {
+      "from": "review6",
+      "output": "out",
+      "to": "plan7"
+    },
+    {
+      "from": "plan7",
+      "output": "out",
+      "to": "size7"
+    },
+    {
+      "from": "size7",
+      "output": "some",
+      "to": "some7"
+    },
+    {
+      "from": "size7",
+      "output": "lots",
+      "to": "lots7"
+    },
+    {
+      "from": "size7",
+      "output": "none",
+      "to": "review7"
+    },
+    {
+      "from": "some7",
+      "output": "out",
+      "to": "extra7"
+    },
+    {
+      "from": "lots7",
+      "output": "out",
+      "to": "extra7"
+    },
+    {
+      "from": "extra7",
+      "output": "out",
+      "to": "check7"
+    },
+    {
+      "from": "check7",
+      "output": "pass",
+      "to": "review7"
+    },
+    {
+      "from": "check7",
+      "output": "fail",
+      "to": "extra7"
+    },
+    {
+      "from": "review7",
+      "output": "out",
+      "to": "ok7"
+    },
+    {
+      "from": "ok7",
+      "output": "changes",
+      "to": "plan7"
+    },
+    {
+      "from": "ok7",
+      "output": "approved",
+      "to": "plan8"
+    },
+    {
+      "from": "plan8",
+      "output": "out",
+      "to": "size8"
+    },
+    {
+      "from": "size8",
+      "output": "some",
+      "to": "some8"
+    },
+    {
+      "from": "size8",
+      "output": "lots",
+      "to": "lots8"
+    },
+    {
+      "from": "size8",
+      "output": "none",
+      "to": "review8"
+    },
+    {
+      "from": "some8",
+      "output": "out",
+      "to": "extra8"
+    },
+    {
+      "from": "lots8",
+      "output": "out",
+      "to": "extra8"
+    },
+    {
+      "from": "extra8",
+      "output": "out",
+      "to": "check8"
+    },
+    {
+      "from": "check8",
+      "output": "pass",
+      "to": "review8"
+    },
+    {
+      "from": "check8",
+      "output": "fail",
+      "to": "extra8"
+    },
+    {
+      "from": "review8",
+      "output": "out",
+      "to": "plan9"
+    },
+    {
+      "from": "plan9",
+      "output": "out",
+      "to": "size9"
+    },
+    {
+      "from": "size9",
+      "output": "some",
+      "to": "some9"
+    },
+    {
+      "from": "size9",
+      "output": "lots",
+      "to": "lots9"
+    },
+    {
+      "from": "size9",
+      "output": "none",
+      "to": "review9"
+    },
+    {
+      "from": "some9",
+      "output": "out",
+      "to": "extra9"
+    },
+    {
+      "from": "lots9",
+      "output": "out",
+      "to": "extra9"
+    },
+    {
+      "from": "extra9",
+      "output": "out",
+      "to": "check9"
+    },
+    {
+      "from": "check9",
+      "output": "pass",
+      "to": "review9"
+    },
+    {
+      "from": "check9",
+      "output": "fail",
+      "to": "extra9"
+    },
+    {
+      "from": "review9",
+      "output": "out",
+      "to": "plan10"
+    },
+    {
+      "from": "plan10",
+      "output": "out",
+      "to": "size10"
+    },
+    {
+      "from": "size10",
+      "output": "some",
+      "to": "some10"
+    },
+    {
+      "from": "size10",
+      "output": "lots",
+      "to": "lots10"
+    },
+    {
+      "from": "size10",
+      "output": "none",
+      "to": "review10"
+    },
+    {
+      "from": "some10",
+      "output": "out",
+      "to": "extra10"
+    },
+    {
+      "from": "lots10",
+      "output": "out",
+      "to": "extra10"
+    },
+    {
+      "from": "extra10",
+      "output": "out",
+      "to": "check10"
+    },
+    {
+      "from": "check10",
+      "output": "pass",
+      "to": "review10"
+    },
+    {
+      "from": "check10",
+      "output": "fail",
+      "to": "extra10"
+    },
+    {
+      "from": "review10",
+      "output": "out",
+      "to": "plan11"
+    },
+    {
+      "from": "plan11",
+      "output": "out",
+      "to": "size11"
+    },
+    {
+      "from": "size11",
+      "output": "some",
+      "to": "some11"
+    },
+    {
+      "from": "size11",
+      "output": "lots",
+      "to": "lots11"
+    },
+    {
+      "from": "size11",
+      "output": "none",
+      "to": "review11"
+    },
+    {
+      "from": "some11",
+      "output": "out",
+      "to": "extra11"
+    },
+    {
+      "from": "lots11",
+      "output": "out",
+      "to": "extra11"
+    },
+    {
+      "from": "extra11",
+      "output": "out",
+      "to": "check11"
+    },
+    {
+      "from": "check11",
+      "output": "pass",
+      "to": "review11"
+    },
+    {
+      "from": "check11",
+      "output": "fail",
+      "to": "extra11"
+    },
+    {
+      "from": "review11",
+      "output": "out",
+      "to": "ok11"
+    },
+    {
+      "from": "ok11",
+      "output": "changes",
+      "to": "plan11"
+    },
+    {
+      "from": "ok11",
+      "output": "approved",
+      "to": "plan12"
+    },
+    {
+      "from": "plan12",
+      "output": "out",
+      "to": "size12"
+    },
+    {
+      "from": "size12",
+      "output": "some",
+      "to": "some12"
+    },
+    {
+      "from": "size12",
+      "output": "lots",
+      "to": "lots12"
+    },
+    {
+      "from": "size12",
+      "output": "none",
+      "to": "review12"
+    },
+    {
+      "from": "some12",
+      "output": "out",
+      "to": "extra12"
+    },
+    {
+      "from": "lots12",
+      "output": "out",
+      "to": "extra12"
+    },
+    {
+      "from": "extra12",
+      "output": "out",
+      "to": "check12"
+    },
+    {
+      "from": "check12",
+      "output": "pass",
+      "to": "review12"
+    },
+    {
+      "from": "check12",
+      "output": "fail",
+      "to": "extra12"
+    },
+    {
+      "from": "review12",
+      "output": "out",
+      "to": "plan13"
+    },
+    {
+      "from": "plan13",
+      "output": "out",
+      "to": "size13"
+    },
+    {
+      "from": "size13",
+      "output": "some",
+      "to": "some13"
+    },
+    {
+      "from": "size13",
+      "output": "lots",
+      "to": "lots13"
+    },
+    {
+      "from": "size13",
+      "output": "none",
+      "to": "review13"
+    },
+    {
+      "from": "some13",
+      "output": "out",
+      "to": "extra13"
+    },
+    {
+      "from": "lots13",
+      "output": "out",
+      "to": "extra13"
+    },
+    {
+      "from": "extra13",
+      "output": "out",
+      "to": "check13"
+    },
+    {
+      "from": "check13",
+      "output": "pass",
+      "to": "review13"
+    },
+    {
+      "from": "check13",
+      "output": "fail",
+      "to": "extra13"
+    },
+    {
+      "from": "review13",
+      "output": "out",
+      "to": "bugs"
+    },
+    {
+      "from": "bugs",
+      "output": "out",
+      "to": "ship"
+    },
+    {
+      "from": "ship",
+      "output": "out",
+      "to": "done"
+    }
+  ],
+  "groups": [
+    {
+      "id": "area0",
+      "name": "Discovery",
+      "folded": true,
+      "steps": [
+        "plan0",
+        "size0",
+        "some0",
+        "lots0",
+        "extra0",
+        "check0",
+        "review0"
+      ],
+      "box": {
+        "x": -188,
+        "y": 144,
+        "width": 648,
+        "height": 1364
+      },
+      "moved": [
+        "area1",
+        "plan1",
+        "size1",
+        "some1",
+        "lots1",
+        "extra1",
+        "check1",
+        "review1",
+        "area2",
+        "plan2",
+        "size2",
+        "some2",
+        "lots2",
+        "extra2",
+        "check2",
+        "review2",
+        "area3",
+        "plan3",
+        "size3",
+        "some3",
+        "lots3",
+        "extra3",
+        "check3",
+        "review3",
+        "ok3",
+        "area4",
+        "plan4",
+        "size4",
+        "some4",
+        "lots4",
+        "extra4",
+        "check4",
+        "review4",
+        "area5",
+        "plan5",
+        "size5",
+        "some5",
+        "lots5",
+        "extra5",
+        "check5",
+        "review5",
+        "area6",
+        "plan6",
+        "size6",
+        "some6",
+        "lots6",
+        "extra6",
+        "check6",
+        "review6",
+        "area7",
+        "plan7",
+        "size7",
+        "some7",
+        "lots7",
+        "extra7",
+        "check7",
+        "review7",
+        "ok7",
+        "area8",
+        "plan8",
+        "size8",
+        "some8",
+        "lots8",
+        "extra8",
+        "check8",
+        "review8",
+        "area9",
+        "plan9",
+        "size9",
+        "some9",
+        "lots9",
+        "extra9",
+        "check9",
+        "review9",
+        "area10",
+        "plan10",
+        "size10",
+        "some10",
+        "lots10",
+        "extra10",
+        "check10",
+        "review10",
+        "area11",
+        "plan11",
+        "size11",
+        "some11",
+        "lots11",
+        "extra11",
+        "check11",
+        "review11",
+        "ok11",
+        "area12",
+        "plan12",
+        "size12",
+        "some12",
+        "lots12",
+        "extra12",
+        "check12",
+        "review12",
+        "area13",
+        "plan13",
+        "size13",
+        "some13",
+        "lots13",
+        "extra13",
+        "check13",
+        "review13",
+        "bugs",
+        "ship",
+        "done"
+      ]
+    },
+    {
+      "id": "area1",
+      "name": "Scope",
+      "folded": true,
+      "steps": [
+        "plan1",
+        "size1",
+        "some1",
+        "lots1",
+        "extra1",
+        "check1",
+        "review1"
+      ],
+      "box": {
+        "x": -188,
+        "y": 336,
+        "width": 648,
+        "height": 1364
+      },
+      "moved": [
+        "area2",
+        "plan2",
+        "size2",
+        "some2",
+        "lots2",
+        "extra2",
+        "check2",
+        "review2",
+        "area3",
+        "plan3",
+        "size3",
+        "some3",
+        "lots3",
+        "extra3",
+        "check3",
+        "review3",
+        "ok3",
+        "area4",
+        "plan4",
+        "size4",
+        "some4",
+        "lots4",
+        "extra4",
+        "check4",
+        "review4",
+        "area5",
+        "plan5",
+        "size5",
+        "some5",
+        "lots5",
+        "extra5",
+        "check5",
+        "review5",
+        "area6",
+        "plan6",
+        "size6",
+        "some6",
+        "lots6",
+        "extra6",
+        "check6",
+        "review6",
+        "area7",
+        "plan7",
+        "size7",
+        "some7",
+        "lots7",
+        "extra7",
+        "check7",
+        "review7",
+        "ok7",
+        "area8",
+        "plan8",
+        "size8",
+        "some8",
+        "lots8",
+        "extra8",
+        "check8",
+        "review8",
+        "area9",
+        "plan9",
+        "size9",
+        "some9",
+        "lots9",
+        "extra9",
+        "check9",
+        "review9",
+        "area10",
+        "plan10",
+        "size10",
+        "some10",
+        "lots10",
+        "extra10",
+        "check10",
+        "review10",
+        "area11",
+        "plan11",
+        "size11",
+        "some11",
+        "lots11",
+        "extra11",
+        "check11",
+        "review11",
+        "ok11",
+        "area12",
+        "plan12",
+        "size12",
+        "some12",
+        "lots12",
+        "extra12",
+        "check12",
+        "review12",
+        "area13",
+        "plan13",
+        "size13",
+        "some13",
+        "lots13",
+        "extra13",
+        "check13",
+        "review13",
+        "bugs",
+        "ship",
+        "done"
+      ]
+    },
+    {
+      "id": "area2",
+      "name": "Data model",
+      "folded": true,
+      "steps": [
+        "plan2",
+        "size2",
+        "some2",
+        "lots2",
+        "extra2",
+        "check2",
+        "review2"
+      ],
+      "box": {
+        "x": -188,
+        "y": 528,
+        "width": 648,
+        "height": 1364
+      },
+      "moved": [
+        "area3",
+        "plan3",
+        "size3",
+        "some3",
+        "lots3",
+        "extra3",
+        "check3",
+        "review3",
+        "ok3",
+        "area4",
+        "plan4",
+        "size4",
+        "some4",
+        "lots4",
+        "extra4",
+        "check4",
+        "review4",
+        "area5",
+        "plan5",
+        "size5",
+        "some5",
+        "lots5",
+        "extra5",
+        "check5",
+        "review5",
+        "area6",
+        "plan6",
+        "size6",
+        "some6",
+        "lots6",
+        "extra6",
+        "check6",
+        "review6",
+        "area7",
+        "plan7",
+        "size7",
+        "some7",
+        "lots7",
+        "extra7",
+        "check7",
+        "review7",
+        "ok7",
+        "area8",
+        "plan8",
+        "size8",
+        "some8",
+        "lots8",
+        "extra8",
+        "check8",
+        "review8",
+        "area9",
+        "plan9",
+        "size9",
+        "some9",
+        "lots9",
+        "extra9",
+        "check9",
+        "review9",
+        "area10",
+        "plan10",
+        "size10",
+        "some10",
+        "lots10",
+        "extra10",
+        "check10",
+        "review10",
+        "area11",
+        "plan11",
+        "size11",
+        "some11",
+        "lots11",
+        "extra11",
+        "check11",
+        "review11",
+        "ok11",
+        "area12",
+        "plan12",
+        "size12",
+        "some12",
+        "lots12",
+        "extra12",
+        "check12",
+        "review12",
+        "area13",
+        "plan13",
+        "size13",
+        "some13",
+        "lots13",
+        "extra13",
+        "check13",
+        "review13",
+        "bugs",
+        "ship",
+        "done"
+      ]
+    },
+    {
+      "id": "area3",
+      "name": "API",
+      "folded": true,
+      "steps": [
+        "plan3",
+        "size3",
+        "some3",
+        "lots3",
+        "extra3",
+        "check3",
+        "review3",
+        "ok3"
+      ],
+      "box": {
+        "x": -188,
+        "y": 720,
+        "width": 648,
+        "height": 1560
+      },
+      "moved": [
+        "area4",
+        "plan4",
+        "size4",
+        "some4",
+        "lots4",
+        "extra4",
+        "check4",
+        "review4",
+        "area5",
+        "plan5",
+        "size5",
+        "some5",
+        "lots5",
+        "extra5",
+        "check5",
+        "review5",
+        "area6",
+        "plan6",
+        "size6",
+        "some6",
+        "lots6",
+        "extra6",
+        "check6",
+        "review6",
+        "area7",
+        "plan7",
+        "size7",
+        "some7",
+        "lots7",
+        "extra7",
+        "check7",
+        "review7",
+        "ok7",
+        "area8",
+        "plan8",
+        "size8",
+        "some8",
+        "lots8",
+        "extra8",
+        "check8",
+        "review8",
+        "area9",
+        "plan9",
+        "size9",
+        "some9",
+        "lots9",
+        "extra9",
+        "check9",
+        "review9",
+        "area10",
+        "plan10",
+        "size10",
+        "some10",
+        "lots10",
+        "extra10",
+        "check10",
+        "review10",
+        "area11",
+        "plan11",
+        "size11",
+        "some11",
+        "lots11",
+        "extra11",
+        "check11",
+        "review11",
+        "ok11",
+        "area12",
+        "plan12",
+        "size12",
+        "some12",
+        "lots12",
+        "extra12",
+        "check12",
+        "review12",
+        "area13",
+        "plan13",
+        "size13",
+        "some13",
+        "lots13",
+        "extra13",
+        "check13",
+        "review13",
+        "bugs",
+        "ship",
+        "done"
+      ]
+    },
+    {
+      "id": "area4",
+      "name": "Permissions",
+      "folded": true,
+      "steps": [
+        "plan4",
+        "size4",
+        "some4",
+        "lots4",
+        "extra4",
+        "check4",
+        "review4"
+      ],
+      "box": {
+        "x": -188,
+        "y": 912,
+        "width": 648,
+        "height": 1364
+      },
+      "moved": [
+        "area5",
+        "plan5",
+        "size5",
+        "some5",
+        "lots5",
+        "extra5",
+        "check5",
+        "review5",
+        "area6",
+        "plan6",
+        "size6",
+        "some6",
+        "lots6",
+        "extra6",
+        "check6",
+        "review6",
+        "area7",
+        "plan7",
+        "size7",
+        "some7",
+        "lots7",
+        "extra7",
+        "check7",
+        "review7",
+        "ok7",
+        "area8",
+        "plan8",
+        "size8",
+        "some8",
+        "lots8",
+        "extra8",
+        "check8",
+        "review8",
+        "area9",
+        "plan9",
+        "size9",
+        "some9",
+        "lots9",
+        "extra9",
+        "check9",
+        "review9",
+        "area10",
+        "plan10",
+        "size10",
+        "some10",
+        "lots10",
+        "extra10",
+        "check10",
+        "review10",
+        "area11",
+        "plan11",
+        "size11",
+        "some11",
+        "lots11",
+        "extra11",
+        "check11",
+        "review11",
+        "ok11",
+        "area12",
+        "plan12",
+        "size12",
+        "some12",
+        "lots12",
+        "extra12",
+        "check12",
+        "review12",
+        "area13",
+        "plan13",
+        "size13",
+        "some13",
+        "lots13",
+        "extra13",
+        "check13",
+        "review13",
+        "bugs",
+        "ship",
+        "done"
+      ]
+    },
+    {
+      "id": "area5",
+      "name": "Design",
+      "folded": true,
+      "steps": [
+        "plan5",
+        "size5",
+        "some5",
+        "lots5",
+        "extra5",
+        "check5",
+        "review5"
+      ],
+      "box": {
+        "x": -188,
+        "y": 1104,
+        "width": 648,
+        "height": 1364
+      },
+      "moved": [
+        "area6",
+        "plan6",
+        "size6",
+        "some6",
+        "lots6",
+        "extra6",
+        "check6",
+        "review6",
+        "area7",
+        "plan7",
+        "size7",
+        "some7",
+        "lots7",
+        "extra7",
+        "check7",
+        "review7",
+        "ok7",
+        "area8",
+        "plan8",
+        "size8",
+        "some8",
+        "lots8",
+        "extra8",
+        "check8",
+        "review8",
+        "area9",
+        "plan9",
+        "size9",
+        "some9",
+        "lots9",
+        "extra9",
+        "check9",
+        "review9",
+        "area10",
+        "plan10",
+        "size10",
+        "some10",
+        "lots10",
+        "extra10",
+        "check10",
+        "review10",
+        "area11",
+        "plan11",
+        "size11",
+        "some11",
+        "lots11",
+        "extra11",
+        "check11",
+        "review11",
+        "ok11",
+        "area12",
+        "plan12",
+        "size12",
+        "some12",
+        "lots12",
+        "extra12",
+        "check12",
+        "review12",
+        "area13",
+        "plan13",
+        "size13",
+        "some13",
+        "lots13",
+        "extra13",
+        "check13",
+        "review13",
+        "bugs",
+        "ship",
+        "done"
+      ]
+    },
+    {
+      "id": "area6",
+      "name": "Checkout page",
+      "folded": true,
+      "steps": [
+        "plan6",
+        "size6",
+        "some6",
+        "lots6",
+        "extra6",
+        "check6",
+        "review6"
+      ],
+      "box": {
+        "x": -188,
+        "y": 1296,
+        "width": 648,
+        "height": 1364
+      },
+      "moved": [
+        "area7",
+        "plan7",
+        "size7",
+        "some7",
+        "lots7",
+        "extra7",
+        "check7",
+        "review7",
+        "ok7",
+        "area8",
+        "plan8",
+        "size8",
+        "some8",
+        "lots8",
+        "extra8",
+        "check8",
+        "review8",
+        "area9",
+        "plan9",
+        "size9",
+        "some9",
+        "lots9",
+        "extra9",
+        "check9",
+        "review9",
+        "area10",
+        "plan10",
+        "size10",
+        "some10",
+        "lots10",
+        "extra10",
+        "check10",
+        "review10",
+        "area11",
+        "plan11",
+        "size11",
+        "some11",
+        "lots11",
+        "extra11",
+        "check11",
+        "review11",
+        "ok11",
+        "area12",
+        "plan12",
+        "size12",
+        "some12",
+        "lots12",
+        "extra12",
+        "check12",
+        "review12",
+        "area13",
+        "plan13",
+        "size13",
+        "some13",
+        "lots13",
+        "extra13",
+        "check13",
+        "review13",
+        "bugs",
+        "ship",
+        "done"
+      ]
+    },
+    {
+      "id": "area7",
+      "name": "Account page",
+      "folded": true,
+      "steps": [
+        "plan7",
+        "size7",
+        "some7",
+        "lots7",
+        "extra7",
+        "check7",
+        "review7",
+        "ok7"
+      ],
+      "box": {
+        "x": -188,
+        "y": 1488,
+        "width": 648,
+        "height": 1560
+      },
+      "moved": [
+        "area8",
+        "plan8",
+        "size8",
+        "some8",
+        "lots8",
+        "extra8",
+        "check8",
+        "review8",
+        "area9",
+        "plan9",
+        "size9",
+        "some9",
+        "lots9",
+        "extra9",
+        "check9",
+        "review9",
+        "area10",
+        "plan10",
+        "size10",
+        "some10",
+        "lots10",
+        "extra10",
+        "check10",
+        "review10",
+        "area11",
+        "plan11",
+        "size11",
+        "some11",
+        "lots11",
+        "extra11",
+        "check11",
+        "review11",
+        "ok11",
+        "area12",
+        "plan12",
+        "size12",
+        "some12",
+        "lots12",
+        "extra12",
+        "check12",
+        "review12",
+        "area13",
+        "plan13",
+        "size13",
+        "some13",
+        "lots13",
+        "extra13",
+        "check13",
+        "review13",
+        "bugs",
+        "ship",
+        "done"
+      ]
+    },
+    {
+      "id": "area8",
+      "name": "Mobile app",
+      "folded": true,
+      "steps": [
+        "plan8",
+        "size8",
+        "some8",
+        "lots8",
+        "extra8",
+        "check8",
+        "review8"
+      ],
+      "box": {
+        "x": -188,
+        "y": 1680,
+        "width": 648,
+        "height": 1364
+      },
+      "moved": [
+        "area9",
+        "plan9",
+        "size9",
+        "some9",
+        "lots9",
+        "extra9",
+        "check9",
+        "review9",
+        "area10",
+        "plan10",
+        "size10",
+        "some10",
+        "lots10",
+        "extra10",
+        "check10",
+        "review10",
+        "area11",
+        "plan11",
+        "size11",
+        "some11",
+        "lots11",
+        "extra11",
+        "check11",
+        "review11",
+        "ok11",
+        "area12",
+        "plan12",
+        "size12",
+        "some12",
+        "lots12",
+        "extra12",
+        "check12",
+        "review12",
+        "area13",
+        "plan13",
+        "size13",
+        "some13",
+        "lots13",
+        "extra13",
+        "check13",
+        "review13",
+        "bugs",
+        "ship",
+        "done"
+      ]
+    },
+    {
+      "id": "area9",
+      "name": "Emails",
+      "folded": true,
+      "steps": [
+        "plan9",
+        "size9",
+        "some9",
+        "lots9",
+        "extra9",
+        "check9",
+        "review9"
+      ],
+      "box": {
+        "x": -188,
+        "y": 1872,
+        "width": 648,
+        "height": 1364
+      },
+      "moved": [
+        "area10",
+        "plan10",
+        "size10",
+        "some10",
+        "lots10",
+        "extra10",
+        "check10",
+        "review10",
+        "area11",
+        "plan11",
+        "size11",
+        "some11",
+        "lots11",
+        "extra11",
+        "check11",
+        "review11",
+        "ok11",
+        "area12",
+        "plan12",
+        "size12",
+        "some12",
+        "lots12",
+        "extra12",
+        "check12",
+        "review12",
+        "area13",
+        "plan13",
+        "size13",
+        "some13",
+        "lots13",
+        "extra13",
+        "check13",
+        "review13",
+        "bugs",
+        "ship",
+        "done"
+      ]
+    },
+    {
+      "id": "area10",
+      "name": "Performance",
+      "folded": true,
+      "steps": [
+        "plan10",
+        "size10",
+        "some10",
+        "lots10",
+        "extra10",
+        "check10",
+        "review10"
+      ],
+      "box": {
+        "x": -188,
+        "y": 2064,
+        "width": 648,
+        "height": 1364
+      },
+      "moved": [
+        "area11",
+        "plan11",
+        "size11",
+        "some11",
+        "lots11",
+        "extra11",
+        "check11",
+        "review11",
+        "ok11",
+        "area12",
+        "plan12",
+        "size12",
+        "some12",
+        "lots12",
+        "extra12",
+        "check12",
+        "review12",
+        "area13",
+        "plan13",
+        "size13",
+        "some13",
+        "lots13",
+        "extra13",
+        "check13",
+        "review13",
+        "bugs",
+        "ship",
+        "done"
+      ]
+    },
+    {
+      "id": "area11",
+      "name": "Accessibility",
+      "folded": true,
+      "steps": [
+        "plan11",
+        "size11",
+        "some11",
+        "lots11",
+        "extra11",
+        "check11",
+        "review11",
+        "ok11"
+      ],
+      "box": {
+        "x": -188,
+        "y": 2256,
+        "width": 648,
+        "height": 1560
+      },
+      "moved": [
+        "area12",
+        "plan12",
+        "size12",
+        "some12",
+        "lots12",
+        "extra12",
+        "check12",
+        "review12",
+        "area13",
+        "plan13",
+        "size13",
+        "some13",
+        "lots13",
+        "extra13",
+        "check13",
+        "review13",
+        "bugs",
+        "ship",
+        "done"
+      ]
+    },
+    {
+      "id": "area12",
+      "name": "Documentation",
+      "folded": true,
+      "steps": [
+        "plan12",
+        "size12",
+        "some12",
+        "lots12",
+        "extra12",
+        "check12",
+        "review12"
+      ],
+      "box": {
+        "x": -188,
+        "y": 2448,
+        "width": 648,
+        "height": 1364
+      },
+      "moved": [
+        "area13",
+        "plan13",
+        "size13",
+        "some13",
+        "lots13",
+        "extra13",
+        "check13",
+        "review13",
+        "bugs",
+        "ship",
+        "done"
+      ]
+    },
+    {
+      "id": "area13",
+      "name": "Monitoring",
+      "folded": true,
+      "steps": [
+        "plan13",
+        "size13",
+        "some13",
+        "lots13",
+        "extra13",
+        "check13",
+        "review13"
+      ],
+      "box": {
+        "x": -216,
+        "y": 2640,
+        "width": 704,
+        "height": 1364
+      },
+      "moved": [
+        "bugs",
+        "ship",
+        "done"
+      ]
+    }
+  ]
+}

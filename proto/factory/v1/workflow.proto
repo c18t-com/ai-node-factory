@@ -55,6 +55,8 @@ message Group {
   Box box = 5;
   // Steps that came up when the group was folded, to put back in place.
   repeated string moved = 6;
+  // By how much they came up.
+  double moved_by = 7;
 }
 
 message Box {

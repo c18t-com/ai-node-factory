@@ -3,7 +3,8 @@
     "tsBuildInfoFile": "./node_modules/.tmp/node.tsbuildinfo",
     "target": "es2024",
     "lib": [
-      "ES2024"
+      "ES2024",
+      "DOM"
     ],
     "types": [
       "node"

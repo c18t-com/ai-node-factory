@@ -2,6 +2,7 @@ package workflow
 
 import (
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -78,6 +79,9 @@ func incomplete(s *factoryv1.Step, find Find) string {
 	case *factoryv1.Step_Claude:
 		if !filled(kind.Claude.GetInstructions()) {
 			return "Claude has no instructions"
+		}
+		if file := kind.Claude.GetDocument(); filled(file) && !filepath.IsLocal(filepath.FromSlash(file)) {
+			return "The file to read is outside the project"
 		}
 	case *factoryv1.Step_Check:
 		commands := kind.Check.GetCommands()

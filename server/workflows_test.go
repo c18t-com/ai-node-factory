@@ -16,6 +16,7 @@ import (
 )
 
 func TestWorkflowCalls(t *testing.T) {
+	t.Parallel()
 	folder := t.TempDir()
 	workflows, err := library.Open(folder)
 	if err != nil {
@@ -23,7 +24,7 @@ func TestWorkflowCalls(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = workflows.Close() })
 	routes := http.NewServeMux()
-	routes.Handle(newWorkflowHandler(workflows))
+	routes.Handle(newWorkflowHandler(&app{library: workflows, ctx: t.Context()}))
 	server := httptest.NewServer(routes)
 	t.Cleanup(server.Close)
 	page := factoryv1connect.NewWorkflowServiceClient(server.Client(), server.URL)

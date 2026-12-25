@@ -5,6 +5,7 @@
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 import type { Workflow } from "./workflow_pb";
+import type { Drawing } from "./drawing_pb";
 
 /**
  * Describes the file factory/v1/workflow_service.proto.
@@ -47,6 +48,11 @@ export declare type WatchWorkflowResponse = Message<"factory.v1.WatchWorkflowRes
    * @generated from field: factory.v1.SaveState save_state = 3;
    */
   saveState: SaveState;
+
+  /**
+   * @generated from field: factory.v1.Drawing drawing = 4;
+   */
+  drawing?: Drawing | undefined;
 };
 
 /**
@@ -201,6 +207,90 @@ export declare type ImportWorkflowResponse = Message<"factory.v1.ImportWorkflowR
 export declare const ImportWorkflowResponseSchema: GenMessage<ImportWorkflowResponse>;
 
 /**
+ * @generated from message factory.v1.CreateWorkflowRequest
+ */
+export declare type CreateWorkflowRequest = Message<"factory.v1.CreateWorkflowRequest"> & {
+};
+
+/**
+ * Describes the message factory.v1.CreateWorkflowRequest.
+ * Use `create(CreateWorkflowRequestSchema)` to create a new message.
+ */
+export declare const CreateWorkflowRequestSchema: GenMessage<CreateWorkflowRequest>;
+
+/**
+ * @generated from message factory.v1.CreateWorkflowResponse
+ */
+export declare type CreateWorkflowResponse = Message<"factory.v1.CreateWorkflowResponse"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message factory.v1.CreateWorkflowResponse.
+ * Use `create(CreateWorkflowResponseSchema)` to create a new message.
+ */
+export declare const CreateWorkflowResponseSchema: GenMessage<CreateWorkflowResponse>;
+
+/**
+ * @generated from message factory.v1.DeleteWorkflowRequest
+ */
+export declare type DeleteWorkflowRequest = Message<"factory.v1.DeleteWorkflowRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message factory.v1.DeleteWorkflowRequest.
+ * Use `create(DeleteWorkflowRequestSchema)` to create a new message.
+ */
+export declare const DeleteWorkflowRequestSchema: GenMessage<DeleteWorkflowRequest>;
+
+/**
+ * @generated from message factory.v1.DeleteWorkflowResponse
+ */
+export declare type DeleteWorkflowResponse = Message<"factory.v1.DeleteWorkflowResponse"> & {
+};
+
+/**
+ * Describes the message factory.v1.DeleteWorkflowResponse.
+ * Use `create(DeleteWorkflowResponseSchema)` to create a new message.
+ */
+export declare const DeleteWorkflowResponseSchema: GenMessage<DeleteWorkflowResponse>;
+
+/**
+ * @generated from message factory.v1.RestoreWorkflowRequest
+ */
+export declare type RestoreWorkflowRequest = Message<"factory.v1.RestoreWorkflowRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message factory.v1.RestoreWorkflowRequest.
+ * Use `create(RestoreWorkflowRequestSchema)` to create a new message.
+ */
+export declare const RestoreWorkflowRequestSchema: GenMessage<RestoreWorkflowRequest>;
+
+/**
+ * @generated from message factory.v1.RestoreWorkflowResponse
+ */
+export declare type RestoreWorkflowResponse = Message<"factory.v1.RestoreWorkflowResponse"> & {
+};
+
+/**
+ * Describes the message factory.v1.RestoreWorkflowResponse.
+ * Use `create(RestoreWorkflowResponseSchema)` to create a new message.
+ */
+export declare const RestoreWorkflowResponseSchema: GenMessage<RestoreWorkflowResponse>;
+
+/**
  * @generated from enum factory.v1.SaveState
  */
 export enum SaveState {
@@ -285,6 +375,34 @@ export declare const WorkflowService: GenService<{
     methodKind: "unary";
     input: typeof ImportWorkflowRequestSchema;
     output: typeof ImportWorkflowResponseSchema;
+  },
+  /**
+   * CreateWorkflow adds a workflow with a start, one step to fill in and an end.
+   *
+   * @generated from rpc factory.v1.WorkflowService.CreateWorkflow
+   */
+  createWorkflow: {
+    methodKind: "unary";
+    input: typeof CreateWorkflowRequestSchema;
+    output: typeof CreateWorkflowResponseSchema;
+  },
+  /**
+   * DeleteWorkflow can be undone by RestoreWorkflow.
+   *
+   * @generated from rpc factory.v1.WorkflowService.DeleteWorkflow
+   */
+  deleteWorkflow: {
+    methodKind: "unary";
+    input: typeof DeleteWorkflowRequestSchema;
+    output: typeof DeleteWorkflowResponseSchema;
+  },
+  /**
+   * @generated from rpc factory.v1.WorkflowService.RestoreWorkflow
+   */
+  restoreWorkflow: {
+    methodKind: "unary";
+    input: typeof RestoreWorkflowRequestSchema;
+    output: typeof RestoreWorkflowResponseSchema;
   },
 }>;
 

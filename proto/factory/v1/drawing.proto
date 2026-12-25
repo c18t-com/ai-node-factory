@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package factory.v1;
+
+import "factory/v1/workflow.proto";
+
+option go_package = "github.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1";
+
+// Drawing is where everything is on the canvas. Steps of a folded group are left out, and their links go to its card.
+message Drawing {
+  // By step, and by group.
+  map<string, Card> cards = 1;
+  repeated DrawnLink links = 2;
+}
+
+message Card {
+  Box box = 1;
+  // Ways out, in the order in which they are drawn. None for the frame of an open group.
+  repeated Output outputs = 2;
+}
+
+message Output {
+  string id = 1;
+  // Empty when there is only one.
+  string name = 2;
+}
+
+message DrawnLink {
+  string id = 1;
+  string from = 2;
+  string output = 3;
+  string to = 4;
+  // It stands for the links of a folded group.
+  bool folded = 5;
+  // The run went through it.
+  bool followed = 6;
+}

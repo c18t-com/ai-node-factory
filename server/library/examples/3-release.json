@@ -1,0 +1,92 @@
+{
+  "name": "Release",
+  "description": "Changelog, version and tag",
+  "steps": [
+    {
+      "id": "idea",
+      "name": "Request",
+      "position": {
+        "x": 52,
+        "y": 0
+      },
+      "start": {}
+    },
+    {
+      "id": "notes",
+      "name": "Release notes",
+      "position": {
+        "x": 0,
+        "y": 144
+      },
+      "claude": {
+        "instructions": "Summarize what was merged since the last tag.",
+        "document": "CHANGELOG.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_RUN"
+      }
+    },
+    {
+      "id": "ok",
+      "name": "Approve the notes",
+      "position": {
+        "x": 0,
+        "y": 364
+      },
+      "approval": {
+        "shows": [
+          "SHOWN_SUMMARY",
+          "SHOWN_FILES"
+        ]
+      }
+    },
+    {
+      "id": "tag",
+      "name": "Tag the version",
+      "position": {
+        "x": 0,
+        "y": 560
+      },
+      "claude": {
+        "instructions": "Create and push the tag.",
+        "noQuestions": true
+      }
+    },
+    {
+      "id": "end",
+      "name": "Released",
+      "position": {
+        "x": 52,
+        "y": 780
+      },
+      "end": {}
+    }
+  ],
+  "links": [
+    {
+      "from": "idea",
+      "output": "out",
+      "to": "notes"
+    },
+    {
+      "from": "notes",
+      "output": "out",
+      "to": "ok"
+    },
+    {
+      "from": "ok",
+      "output": "approved",
+      "to": "tag"
+    },
+    {
+      "from": "ok",
+      "output": "changes",
+      "to": "notes"
+    },
+    {
+      "from": "tag",
+      "output": "out",
+      "to": "end"
+    }
+  ],
+  "groups": []
+}

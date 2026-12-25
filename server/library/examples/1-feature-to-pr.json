@@ -1,0 +1,245 @@
+{
+  "name": "Feature to PR",
+  "description": "From a rough idea to a reviewed pull request",
+  "steps": [
+    {
+      "id": "idea",
+      "name": "Idea",
+      "position": {
+        "x": 380,
+        "y": 0
+      },
+      "start": {
+        "mentions": [
+          "the goal",
+          "who it is for"
+        ]
+      }
+    },
+    {
+      "id": "refine",
+      "name": "Refinement",
+      "position": {
+        "x": 328,
+        "y": 144
+      },
+      "claude": {
+        "instructions": "Clarify the request. Ask when a product rule is missing.",
+        "commands": "COMMAND_RULE_REFUSE",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "kind",
+      "name": "What kind of change?",
+      "position": {
+        "x": 272,
+        "y": 364
+      },
+      "intersection": {
+        "paths": [
+          {
+            "id": "small",
+            "name": "Small change",
+            "condition": "typo, wording, label, color or a one line fix"
+          },
+          {
+            "id": "ui",
+            "name": "Touches the interface",
+            "condition": "adds or changes a screen, page, button or form"
+          },
+          {
+            "id": "rules",
+            "name": "Changes the rules",
+            "condition": "payment, price, discount, permission or stock rules"
+          }
+        ]
+      }
+    },
+    {
+      "id": "design",
+      "name": "Design",
+      "position": {
+        "x": 0,
+        "y": 594
+      },
+      "claude": {
+        "instructions": "Mock the screen before coding it.",
+        "document": "design/checkout.html",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_REFUSE",
+        "files": "FILE_RULE_SOME",
+        "paths": [
+          "design/checkout.html"
+        ]
+      }
+    },
+    {
+      "id": "spec",
+      "name": "Specification",
+      "position": {
+        "x": 328,
+        "y": 594
+      },
+      "claude": {
+        "instructions": "Write the rules and their scenarios.",
+        "document": "specs/checkout.md",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_REFUSE",
+        "files": "FILE_RULE_SOME",
+        "paths": [
+          "specs/checkout.md"
+        ]
+      }
+    },
+    {
+      "id": "ok",
+      "name": "Approve the plan",
+      "position": {
+        "x": 164,
+        "y": 814
+      },
+      "approval": {
+        "checklist": [
+          "The scope is right"
+        ],
+        "shows": [
+          "SHOWN_SUMMARY",
+          "SHOWN_FILES"
+        ]
+      }
+    },
+    {
+      "id": "impl",
+      "name": "Implementation",
+      "position": {
+        "x": 251,
+        "y": 1010
+      },
+      "claude": {
+        "instructions": "Implement test first, smallest change that works.",
+        "noQuestions": true
+      }
+    },
+    {
+      "id": "tests",
+      "name": "Ready to review?",
+      "position": {
+        "x": 251,
+        "y": 1230
+      },
+      "check": {
+        "commands": [
+          {
+            "id": "types",
+            "name": "Types",
+            "run": "npm run typecheck"
+          },
+          {
+            "id": "lint",
+            "name": "Lint",
+            "run": "npm run lint",
+            "mayFail": true
+          },
+          {
+            "id": "tests",
+            "name": "Tests",
+            "run": "npm test"
+          }
+        ],
+        "order": "ORDER_ALL"
+      }
+    },
+    {
+      "id": "review",
+      "name": "Review",
+      "position": {
+        "x": 251,
+        "y": 1516
+      },
+      "claude": {
+        "instructions": "Review the change against the request.",
+        "noQuestions": true,
+        "commands": "COMMAND_RULE_REFUSE",
+        "files": "FILE_RULE_NONE"
+      }
+    },
+    {
+      "id": "pr",
+      "name": "Pull request",
+      "position": {
+        "x": 303,
+        "y": 1736
+      },
+      "end": {}
+    }
+  ],
+  "links": [
+    {
+      "from": "idea",
+      "output": "out",
+      "to": "refine"
+    },
+    {
+      "from": "refine",
+      "output": "out",
+      "to": "kind"
+    },
+    {
+      "from": "kind",
+      "output": "small",
+      "to": "impl"
+    },
+    {
+      "from": "kind",
+      "output": "ui",
+      "to": "design"
+    },
+    {
+      "from": "kind",
+      "output": "rules",
+      "to": "spec"
+    },
+    {
+      "from": "design",
+      "output": "out",
+      "to": "ok"
+    },
+    {
+      "from": "spec",
+      "output": "out",
+      "to": "ok"
+    },
+    {
+      "from": "ok",
+      "output": "approved",
+      "to": "impl"
+    },
+    {
+      "from": "ok",
+      "output": "changes",
+      "to": "refine"
+    },
+    {
+      "from": "impl",
+      "output": "out",
+      "to": "tests"
+    },
+    {
+      "from": "tests",
+      "output": "pass",
+      "to": "review"
+    },
+    {
+      "from": "tests",
+      "output": "fail",
+      "to": "impl"
+    },
+    {
+      "from": "review",
+      "output": "out",
+      "to": "pr"
+    }
+  ],
+  "groups": []
+}

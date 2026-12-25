@@ -836,7 +836,9 @@ type Group struct {
 	Steps  []string               `protobuf:"bytes,4,rep,name=steps,proto3" json:"steps,omitempty"`
 	Box    *Box                   `protobuf:"bytes,5,opt,name=box,proto3" json:"box,omitempty"`
 	// Steps that came up when the group was folded, to put back in place.
-	Moved         []string `protobuf:"bytes,6,rep,name=moved,proto3" json:"moved,omitempty"`
+	Moved []string `protobuf:"bytes,6,rep,name=moved,proto3" json:"moved,omitempty"`
+	// By how much they came up.
+	MovedBy       float64 `protobuf:"fixed64,7,opt,name=moved_by,json=movedBy,proto3" json:"moved_by,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -911,6 +913,13 @@ func (x *Group) GetMoved() []string {
 		return x.Moved
 	}
 	return nil
+}
+
+func (x *Group) GetMovedBy() float64 {
+	if x != nil {
+		return x.MovedBy
+	}
+	return 0
 }
 
 type Box struct {
@@ -1684,14 +1693,15 @@ const file_factory_v1_workflow_proto_rawDesc = "" +
 	"\x04Link\x12\x12\n" +
 	"\x04from\x18\x01 \x01(\tR\x04from\x12\x16\n" +
 	"\x06output\x18\x02 \x01(\tR\x06output\x12\x0e\n" +
-	"\x02to\x18\x03 \x01(\tR\x02to\"\x92\x01\n" +
+	"\x02to\x18\x03 \x01(\tR\x02to\"\xad\x01\n" +
 	"\x05Group\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
 	"\x06folded\x18\x03 \x01(\bR\x06folded\x12\x14\n" +
 	"\x05steps\x18\x04 \x03(\tR\x05steps\x12!\n" +
 	"\x03box\x18\x05 \x01(\v2\x0f.factory.v1.BoxR\x03box\x12\x14\n" +
-	"\x05moved\x18\x06 \x03(\tR\x05moved\"O\n" +
+	"\x05moved\x18\x06 \x03(\tR\x05moved\x12\x19\n" +
+	"\bmoved_by\x18\a \x01(\x01R\amovedBy\"O\n" +
 	"\x03Box\x12\f\n" +
 	"\x01x\x18\x01 \x01(\x01R\x01x\x12\f\n" +
 	"\x01y\x18\x02 \x01(\x01R\x01y\x12\x14\n" +
