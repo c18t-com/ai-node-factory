@@ -17,12 +17,16 @@ updates:
       # Follows the version of Node in mise.toml.
       - dependency-name: "@types/node"
         update-types: [version-update:semver-major]
+      # The React compiler fails with Babel 8. To try again when it has a new version.
+      - dependency-name: "@babel/core"
+        update-types: [version-update:semver-major]
     groups:
       react:
         patterns: [react, react-dom, "@types/react", "@types/react-dom"]
       build:
-        patterns:
-          [vite, vitest, "@vitejs/*", "@rolldown/*", "@babel/*", babel-plugin-*]
+        patterns: [vite, vitest, "@vitejs/*"]
+      compiler:
+        patterns: ["@babel/*", "@rolldown/plugin-babel", babel-plugin-*]
       tailwind:
         patterns: [tailwindcss, "@tailwindcss/*", tw-animate-css]
       components:
