@@ -135,8 +135,7 @@ func (o opened) wants(want *factoryv1.Workflow) {
 
 func TestUndo(t *testing.T) {
 	t.Run("workflow-editor: Each kind of change", func(t *testing.T) {
-		for name, e := range edits {
-			t.Log(name)
+		for _, e := range edits {
 			o := open(t)
 			before := o.now().Workflow
 			o.apply(e, "")
@@ -148,8 +147,7 @@ func TestUndo(t *testing.T) {
 		}
 	})
 	t.Run("workflow-editor: Redone", func(t *testing.T) {
-		for name, e := range edits {
-			t.Log(name)
+		for _, e := range edits {
 			o := open(t)
 			o.apply(e, "")
 			after := o.now().Workflow

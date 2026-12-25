@@ -32,6 +32,9 @@ const (
 
 // Apply makes one change to a workflow, and gives the steps or the group that it added.
 func Apply(w *factoryv1.Workflow, e *factoryv1.Edit) (added []string, err error) {
+	if !workflow.Known(e) {
+		return nil, errNothing
+	}
 	switch change := e.GetChange().(type) {
 	case *factoryv1.Edit_Rename:
 		if change.Rename.Name != nil {

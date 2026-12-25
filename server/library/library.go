@@ -52,7 +52,7 @@ type opened struct {
 	revision int
 	state    factoryv1.SaveState
 	retrying bool
-	// toAccept holds the commands that the developer did not write and has not accepted yet.
+	// toAccept holds the keys of the commands that the developer did not write and has not accepted yet.
 	toAccept []string
 	// past and future are the versions that undo and redo give back, the closest one last.
 	past, future []*factoryv1.Workflow
@@ -301,14 +301,7 @@ func (l *Library) edit(
 	if proto.Equal(next, o.now) {
 		return o.version, nil
 	}
-	if byClaude {
-		before := workflow.FreeCommands(o.now)
-		for _, command := range workflow.FreeCommands(next) {
-			if !slices.Contains(before, command) && !slices.Contains(o.toAccept, command) {
-				o.toAccept = append(o.toAccept, command)
-			}
-		}
-	}
+	o.toAccept = append(o.toAccept, notByDeveloper(o, next, byClaude)...)
 	if gesture == "" || gesture != o.gesture {
 		o.past = append(o.past, o.now)
 	}
@@ -318,6 +311,21 @@ func (l *Library) edit(
 	o.version = l.version
 	l.save(id, o)
 	return o.version, nil
+}
+
+// notByDeveloper gives the commands that a change brings, or lets run, without the developer having written them.
+func notByDeveloper(o *opened, next *factoryv1.Workflow, byClaude bool) (keys []string) {
+	before := workflow.Commands(o.now)
+	for _, c := range workflow.Commands(next) {
+		fresh := !slices.Contains(before, c)
+		// The copy of a step may run what the step may, which the developer has not accepted.
+		copied := workflow.IsAny(c.Key) && slices.ContainsFunc(o.toAccept, workflow.IsAny) &&
+			!slices.ContainsFunc(before, func(old workflow.Command) bool { return old.Key == c.Key })
+		if (byClaude && fresh || copied) && !slices.Contains(o.toAccept, c.Key) && !slices.Contains(keys, c.Key) {
+			keys = append(keys, c.Key)
+		}
+	}
+	return keys
 }
 
 // Undo goes back before the last change, if there is one.
@@ -439,7 +447,14 @@ func (l *Library) Import(content []byte) (string, error) {
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return l.add(w, workflow.FreeCommands(w))
+	var toAccept []string
+	// Even those held back: a change of the settings would let them run.
+	for _, c := range workflow.Commands(w) {
+		if !slices.Contains(toAccept, c.Key) {
+			toAccept = append(toAccept, c.Key)
+		}
+	}
+	return l.add(w, toAccept)
 }
 
 // Export gives a workflow as a file.
@@ -590,9 +605,9 @@ func (l *Library) ToAccept(id string) []string {
 		if o := l.opened[id]; o != nil {
 			waiting = o.toAccept
 		}
-		for _, command := range workflow.FreeCommands(w) {
-			if slices.Contains(waiting, command) && !slices.Contains(all, command) {
-				all = append(all, command)
+		for _, c := range workflow.Commands(w) {
+			if c.Free && slices.Contains(waiting, c.Key) && !slices.Contains(all, c.Text) {
+				all = append(all, c.Text)
 			}
 		}
 	})
@@ -604,13 +619,17 @@ func (l *Library) Accept(id string, commands []string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	var failed error
-	l.eachRun(id, map[string]bool{}, func(id string, _ *factoryv1.Workflow) {
+	l.eachRun(id, map[string]bool{}, func(id string, w *factoryv1.Workflow) {
 		o, err := l.open(id)
 		if err != nil {
 			failed = errors.Join(failed, err)
 			return
 		}
-		left := slices.DeleteFunc(slices.Clone(o.toAccept), func(c string) bool { return slices.Contains(commands, c) })
+		left := slices.DeleteFunc(slices.Clone(o.toAccept), func(key string) bool {
+			return slices.ContainsFunc(workflow.Commands(w), func(c workflow.Command) bool {
+				return c.Free && c.Key == key && slices.Contains(commands, c.Text)
+			})
+		})
 		if len(left) != len(o.toAccept) {
 			o.toAccept = left
 			l.save(id, o)

@@ -3,7 +3,6 @@ package workflow
 import (
 	"fmt"
 	"path"
-	"slices"
 	"strings"
 
 	factoryv1 "github.com/c18t-com/ai-node-factory/server/gen/factory/v1"
@@ -34,34 +33,45 @@ func New() *factoryv1.Workflow {
 	}
 }
 
-// FreeCommands gives what can run without asking: the commands of the checks, those always allowed, and any command at
-// a step that says so.
-func FreeCommands(w *factoryv1.Workflow) []string {
-	var all []string
-	add := func(command string) {
-		if strings.TrimSpace(command) != "" && !slices.Contains(all, command) {
-			all = append(all, command)
+// Command is something that a workflow lets Claude or the checks run.
+type Command struct {
+	// Key stays the same when what surrounds the command changes, such as the name of its step.
+	Key string
+	// Text is what the developer reads before accepting it.
+	Text string
+	// Free is false for a command that the other settings of its step hold back.
+	Free bool
+}
+
+// Commands gives those of the checks, those always allowed, and any command at a step that says so.
+func Commands(w *factoryv1.Workflow) []Command {
+	var all []Command
+	add := func(command, text string, free bool) {
+		if key := strings.TrimSpace(command); key != "" {
+			all = append(all, Command{key, text, free})
 		}
 	}
 	for _, s := range w.GetSteps() {
 		for _, c := range s.GetCheck().GetCommands() {
-			command := c.GetRun()
+			text := c.GetRun()
 			if folder := path.Clean(c.GetFolder()); c.GetFolder() != "" && folder != "." {
-				command = fmt.Sprintf("%s (in %s)", command, folder)
+				text = fmt.Sprintf("%s (in %s)", text, folder)
 			}
-			add(command)
+			add(c.GetRun(), text, true)
 		}
 		c := s.GetClaude()
-		if c.GetCommands() == factoryv1.CommandRule_COMMAND_RULE_REFUSE {
-			continue
-		}
 		for _, command := range c.GetAllowedCommands() {
-			add(command)
+			add(command, command, c.GetCommands() != factoryv1.CommandRule_COMMAND_RULE_REFUSE)
 		}
-		if c.GetCommands() == factoryv1.CommandRule_COMMAND_RULE_RUN &&
-			c.GetFiles() == factoryv1.FileRule_FILE_RULE_UNSPECIFIED {
-			add(fmt.Sprintf("Any command that Claude chooses, at the step %q", s.GetName()))
+		if c.GetCommands() == factoryv1.CommandRule_COMMAND_RULE_RUN {
+			add(anyAt+s.GetId(), fmt.Sprintf("Any command that Claude chooses, at the step %q", s.GetName()),
+				c.GetFiles() == factoryv1.FileRule_FILE_RULE_UNSPECIFIED)
 		}
 	}
 	return all
 }
+
+const anyAt = "any command at "
+
+// IsAny tells whether a key stands for any command at a step.
+func IsAny(key string) bool { return strings.HasPrefix(key, anyAt) }

@@ -398,11 +398,12 @@ func TestSideBySide(t *testing.T) {
 		s.starts(s.imports(other), "Alone first, to accept its commands")
 		s.call("listen", nil, "")
 		s.call("finish_step", finish("x"), "")
-		s.calls("finish_step", finish("y"), "")
+		next := s.calls("finish_step", finish("y"), "")
 		s.becomes(s.run, "finished", func(v *factoryv1.WatchRunResponse) bool { return v.GetRun().GetEndedAt() != nil })
 
-		first := s.follows(flow("start > go, go > a, a > b, b > end", limited("a", "ours/"),
-			another("go", &factoryv1.RunWorkflow{WorkflowId: s.flow, DoNotWait: true})))
+		s.starts(s.imports(flow("start > go, go > a, a > b, b > end", limited("a", "ours/"),
+			another("go", &factoryv1.RunWorkflow{WorkflowId: s.flow, DoNotWait: true}))), request)
+		first := s.answered(next)
 		has(t, first, "separate agent", "Do a.")
 		has(t, s.call("current_step", key(t, first), "agent"), "Do x.")
 		if did := s.write("ours/1", ""); did.Refused != "" {

@@ -95,7 +95,7 @@ func parseAll[M proto.Message](files []json.RawMessage, empty func() M, refusal 
 	var all []M
 	for _, file := range files {
 		message := empty()
-		if protojson.Unmarshal(file, message) != nil || !settingsKnown(message) {
+		if protojson.Unmarshal(file, message) != nil || !Known(message) {
 			return nil, refusal
 		}
 		all = append(all, message)
@@ -103,8 +103,11 @@ func parseAll[M proto.Message](files []json.RawMessage, empty func() M, refusal 
 	return all, nil
 }
 
-// settingsKnown refuses the numbers that stand for no setting, and the positions that are not on the canvas.
-func settingsKnown(m proto.Message) bool {
+// farthest is the end of the canvas.
+const farthest = 1e6
+
+// Known refuses the numbers that stand for no setting, and the positions that are not on the canvas.
+func Known(m proto.Message) bool {
 	return protorange.Range(m.ProtoReflect(), func(at protopath.Values) error {
 		last := at.Index(-1)
 		field := last.Step.FieldDescriptor
@@ -119,7 +122,7 @@ func settingsKnown(m proto.Message) bool {
 				return ErrStep
 			}
 		case float64:
-			if math.IsNaN(value) || math.IsInf(value, 0) {
+			if math.IsNaN(value) || math.Abs(value) > farthest {
 				return ErrStep
 			}
 		}
@@ -129,6 +132,9 @@ func settingsKnown(m proto.Message) bool {
 
 // Validate refuses what no workflow can be, finished or not.
 func Validate(w *factoryv1.Workflow) error {
+	if !Known(w) {
+		return ErrStep
+	}
 	steps := map[string]*factoryv1.Step{}
 	starts := 0
 	for _, s := range w.GetSteps() {
