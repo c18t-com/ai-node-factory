@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 
@@ -50,9 +51,7 @@ func (c *Claude) Close() error { return c.link.Close() }
 // Hook runs the real hook of the plugin.
 func (c *Claude) Hook(event string, more map[string]any) (Said, error) {
 	input := map[string]any{"hook_event_name": event, "session_id": c.Session, "cwd": "/project"}
-	for key, value := range more {
-		input[key] = value
-	}
+	maps.Copy(input, more)
 	var said Said
 	body, err := json.Marshal(input)
 	if err != nil {

@@ -40,7 +40,7 @@ run = "buf lint"
 [tasks."lint:server"]
 depends = ["build:page"]
 dir = "server"
-run = ["golangci-lint fmt --diff", "golangci-lint run"]
+run = ["golangci-lint fmt --diff", "golangci-lint run", "go fix -diff ./..."]
 
 [tasks.lint]
 description = "Lint the code and check its format"
@@ -82,7 +82,7 @@ depends = ["lint", "typecheck", "scenarios", "specs"]
 
 [tasks.format]
 description = "Format the code"
-run = ["npm run format", "cd server && golangci-lint fmt"]
+run = ["npm run format", "cd server && go fix ./... && golangci-lint fmt"]
 
 [tasks.prototype]
 description = "Start the prototype on http://127.0.0.1:5199"
