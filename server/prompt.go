@@ -98,6 +98,7 @@ func (a *app) questionText(q *question) (string, error) {
 		"Rules",
 		`- Change only what the message asks for. Everything that you do not name stays as it is, the developer may have written it.
 - When you are not sure what they want, change nothing: call change_workflow with your question as the answer.
+- Tests, lint and builds are checks: read the project to find their commands. Without any, let a Claude step do it and say so.
 - When you add a step between two others, link both sides. When you remove one, link what is around it.
 - Do not change any file nor run any command: only this workflow may change.
 - Keep the answer to one or two sentences, in the language of the message. The page lists the steps that changed.`,
@@ -113,7 +114,7 @@ func (a *app) others(id string) string {
 	var lines []string
 	for _, v := range all {
 		if v.Workflow.GetId() != id && len(v.Problems) == 0 {
-			lines = append(lines, "- "+v.Workflow.GetId()+": "+v.Workflow.GetName())
+			lines = append(lines, fmt.Sprintf("- %s: %q", v.Workflow.GetId(), v.Workflow.GetName()))
 		}
 	}
 	return strings.Join(lines, "\n")

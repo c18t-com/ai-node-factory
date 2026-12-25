@@ -51,7 +51,7 @@ Claude Code starts one stdio server per session, which gives the session link fo
 
 ### Claude pulls, and a mailbox keeps what it has not received
 
-Claude calls `listen` when idle and `finish_step`, `choose_path`, `ask` during a run. A call that waits sends a progress notification every 20 seconds, so it is never idle. What must reach Claude is written to a mailbox on disk and removed only when a later call proves that it was received: a cut link delivers it again, and an identifier makes a second delivery harmless. Channels would let the page push, but they are a research preview.
+Claude calls `open_page` once, `listen` when idle, and `finish_step`, `choose_path`, `ask`, `ask_to_run`, `say` during a run. A separate agent starts with `current_step` and a key that is good for its step only. A call that waits sends a progress notification every 20 seconds, so it is never idle. What must reach Claude is written to a mailbox on disk and removed only when a later call proves that it was received: a cut link delivers it again, and an identifier makes a second delivery harmless. Channels would let the page push, but they are a research preview.
 
 ### The engine is a pure function
 
@@ -72,15 +72,27 @@ The settings of the session cannot be changed by a plugin during a run. The step
 
 ### Files on disk, with a version number
 
-Under `~/.ai-node-factory/`: `workflows/<id>.json`, `runs/<id>/` (state, copies of the files to read) and `settings.json`. Each write goes to a temporary file, then a rename. A workflow carries a number raised at each save; a save based on an older number is refused, which is how two sessions never overwrite each other. The server watches the folder to tell its page about changes. The plugin data folder was rejected because uninstalling deletes it.
+Under `~/.ai-node-factory/`: `workflows/<id>.json`, `workflows/.conversations/<id>.json`, `runs/<id>/` (state, copies of the files to read) and `settings.json`. Each write goes to a temporary file, then a rename. A workflow carries a number raised at each save; a save based on an older number is refused, which is how two sessions never overwrite each other. A run belongs to the session that holds its lock. The server watches the folder to tell its page about changes. The plugin data folder was rejected because uninstalling deletes it.
 
 ### The page follows streams
 
 The page opens one ConnectRPC stream for each thing it shows. A stream starts with the whole current state, then sends each change; after a cut, the page opens it again and gets the state anew, so nothing can be missed. zustand keeps the last state received and what concerns the drawing.
 
+### Edits are made in the server
+
+The page sends an edit with the name of its gesture, and draws what comes back. The server applies it, saves it, and keeps the undo history: edits of one gesture are undone together. Tidying and the shape of links are computed in Go too, so that the page and the tests see the same drawing.
+
+### Claude changes a workflow through one tool
+
+A message about a workflow reaches Claude through `listen`, or through a separate agent during a run. Claude answers with `change_workflow`, which adds, sets and removes steps and links in one call: all of it applies, or none. What the developer changed since the message was sent stays. While Claude answers, nothing but this tool may act.
+
+### Commands wait to be accepted
+
+A command that comes from an imported file, or from Claude, runs only once the developer has accepted it. What is accepted is the command in its folder, or the freedom of one step to run any: renaming, copying or moving a step accepts nothing by itself.
+
 ### Closed to anything but the page
 
-The server checks the `Host` and `Origin` of each request and a secret given in the address opened by the skill, then kept in a strict same-site cookie. HTML files are shown in a sandboxed frame without scripts access to the app, under a policy that forbids the network.
+The server checks the `Host` and `Origin` of each request. The address opened by the skill holds a ticket that works once, exchanged for a secret kept in a strict same-site cookie. HTML files are shown in a sandboxed frame without scripts access to the app, under a policy that forbids the network.
 
 ### Each scenario is a test
 
@@ -95,10 +107,10 @@ A test is titled `<capability>: <scenario>`; in Go, it is the name of a subtest.
 - [An accepted command can write any file] → Commands of a step with limited files are always put to the developer, except those they listed.
 - [Claude Code changes its hooks or its limits] → The trial with a real Claude runs before each release, and the oldest supported version of Claude Code is stated.
 - [A hook at each tool call slows Claude] → It reads one file when no run is in progress: 16 ms, start included.
-- [Claude Code gives a separate agent back at once, and works on it in the background] → The session may stop while a separate agent works, and `next_step` says that the step is being done instead of giving it again. A separate agent never waits for the developer: it finishes its step, and the session waits.
+- [Claude Code gives a separate agent back at once, and works on it in the background] → The session may stop while a separate agent works, and `listen` says that the step is being done instead of giving it again. A separate agent never waits for the developer: it finishes its step, and the session waits.
 - [A call that was cut still looks open to the server, which then gives the answer to nobody] → An answer counts as received only once a later call proves it.
 - [One run at a time per session, while the prototype shows several] → Another session runs in parallel.
 
 ## Migration Plan
 
-`prototype/` stays in place and usable until every screen is moved, then is deleted by the last task. There is no user data to migrate: the prototype keeps its data in the browser.
+`prototype/` was deleted by the last task, once every screen was moved. There is no user data to migrate: the prototype kept its data in the browser.

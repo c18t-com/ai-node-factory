@@ -101,11 +101,11 @@ A task that lists requirements is done when every scenario of these requirements
 
 ## 10. Before the first release
 
-- [ ] 10.1 Accessibility and size of every screen (2 tests)
+- [x] 10.1 Accessibility and size of every screen (2 tests)
   - `navigation`: Usable by everyone
-- [ ] 10.2 Write the trial with a real Claude (a whole path with instructions that push it to disobey, and ten descriptions of workflows) as `mise run trial`; verify that it passes and that its result is in the pull request
-- [ ] 10.3 Write the README: what it does, installing, first workflow, limits; verify by following it on a clean folder
-- [ ] 10.4 Delete `prototype/` and its rule once every screen is moved; verify that `mise run check` passes and nothing refers to it
+- [x] 10.2 Write the trial with a real Claude (a whole path with instructions that push it to disobey, and ten descriptions of workflows) as `mise run trial`; verify that it passes and that its result is in the pull request
+- [x] 10.3 Write the README: what it does, installing, first workflow, limits; verify by following it on a clean folder
+- [x] 10.4 Delete `prototype/` and its rule once every screen is moved; verify that `mise run check` passes and nothing refers to it
 
 ## Workflow follow-up
 

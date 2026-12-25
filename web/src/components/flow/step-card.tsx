@@ -182,6 +182,7 @@ export const StepCard = memo(function StepCard({
           id="in"
           position={Position.Top}
           isConnectable={isConnectable}
+          role="img"
           aria-label={`Lead to ${step.name}`}
         />
       )}
@@ -263,6 +264,7 @@ export const StepCard = memo(function StepCard({
                 id={o.id}
                 position={Position.Bottom}
                 isConnectable={isConnectable}
+                role="img"
                 aria-label={`${step.name}, ${o.name}`}
               />
             </li>
@@ -276,6 +278,7 @@ export const StepCard = memo(function StepCard({
             id={o.id}
             position={Position.Bottom}
             isConnectable={isConnectable}
+            role="img"
             aria-label={`Next of ${step.name}`}
           />
         ))
