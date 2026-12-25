@@ -28,13 +28,13 @@ To get a new version later: `claude plugin update ai-node-factory@c18t`.
 
 Keep the terminal open: the session works there, and the page stops with it.
 
-| Step         | What it does                                                                           |
-| ------------ | -------------------------------------------------------------------------------------- |
+| Step         | What it does                                                                            |
+| ------------ | --------------------------------------------------------------------------------------- |
 | Claude       | Works from your instructions, with the files, commands, model and memory that you allow |
-| Check        | Runs commands, and goes one way or the other on their result                           |
-| Intersection | Claude chooses a path from your conditions, and asks when in doubt                     |
-| Approval     | Waits for you                                                                          |
-| Run workflow | Runs another workflow                                                                  |
+| Check        | Runs commands, and goes one way or the other on their result                            |
+| Intersection | Claude chooses a path from your conditions, and asks when in doubt                      |
+| Approval     | Waits for you                                                                           |
+| Run workflow | Runs another workflow                                                                   |
 
 Workflows and runs are kept in `~/.ai-node-factory`, on your machine only. Share a workflow by exporting its file. The commands of an imported one wait for you to accept them.
 
@@ -61,6 +61,8 @@ mise run trial     # a real Claude follows a path and draws ten workflows, on yo
 To use the plugin as built from the source, run `mise run build:here`, then start Claude Code in a project with `claude --plugin-dir /path/to/ai-node-factory/plugin`.
 
 Releases are made by [Release Please](https://github.com/googleapis/release-please). It keeps a pull request open with the next version and its changelog, worked out from the titles merged since the last one: `fix:` for a patch, `feat:` for a minor. Merging it publishes the version.
+
+Dependabot updates the packages every week, and its pull requests merge by themselves once the checks pass. The tools in `mise.toml` are updated by hand.
 
 `mise tasks` lists the others. What the product does is written in `openspec/specs`, and every scenario there has its test.
 

@@ -1,0 +1,84 @@
+version: 2
+
+# Packages that only work together share a PR. The others have their own, so that one failure blocks nothing else.
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Leaves time to discover a bad release, since updates merge by themselves.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 15
+    commit-message:
+      prefix: build
+      include: scope
+    ignore:
+      # Follows the version of Node in mise.toml.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+    groups:
+      react:
+        patterns: [react, react-dom, "@types/react", "@types/react-dom"]
+      build:
+        patterns:
+          [vite, vitest, "@vitejs/*", "@rolldown/*", "@babel/*", babel-plugin-*]
+      tailwind:
+        patterns: [tailwindcss, "@tailwindcss/*", tw-animate-css]
+      components:
+        patterns:
+          [
+            shadcn,
+            radix-ui,
+            cmdk,
+            cn,
+            class-variance-authority,
+            lucide-react,
+            sonner,
+          ]
+      markdown:
+        patterns: [react-markdown, remark-*]
+      protobuf:
+        patterns: ["@bufbuild/*", "@connectrpc/*"]
+      browser-tests:
+        patterns: ["@playwright/*", "@axe-core/*"]
+      lint:
+        patterns:
+          [
+            eslint,
+            eslint-*,
+            "@eslint/*",
+            globals,
+            typescript,
+            typescript-eslint,
+          ]
+      format:
+        patterns: [prettier, prettier-*]
+
+  - package-ecosystem: gomod
+    directory: /server
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      protobuf:
+        patterns: [connectrpc.com/*, google.golang.org/protobuf]
+      golang-x:
+        patterns: [golang.org/x/*]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns: ["*"]
