@@ -508,25 +508,13 @@ export const arrived = (page: Page) =>
     .poll(() => page.evaluate(() => document.activeViewTransition === null))
     .toBe(true)
 
-/** Waits until nothing moves on the canvas any more. */
+/** Waits until the canvas is in place, and the page says that nothing is under way any more. */
 export async function still(page: Page) {
-  const places = () =>
-    canvas(page)
-      .locator(".react-flow__viewport, .react-flow__node")
-      .evaluateAll((all) => all.map((n) => n.getAttribute("style")).join())
-  let before = ""
-  await expect
-    .poll(
-      async () => {
-        const now = await places()
-        const isStill = now === before
-        before = now
-        return isStill
-      },
-      // The default waits longer and longer, up to a second for nothing.
-      { intervals: [100] }
-    )
-    .toBe(true)
+  await expect(canvas(page).locator(".react-flow__viewport")).not.toHaveCSS(
+    "transform",
+    "matrix(1, 0, 0, 1, 0, 0)"
+  )
+  await expect(page.locator("html")).not.toHaveAttribute("data-moving")
 }
 
 export const settings = (page: Page) =>

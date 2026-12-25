@@ -6,6 +6,7 @@ import type {
   EditWorkflowResponse,
   WatchWorkflowResponse,
 } from "@/gen/factory/v1/workflow_service_pb"
+import { underWay } from "./under-way"
 import { follow, isGone, send, workflows } from "./server"
 
 type Change = NonNullable<MessageInitShape<typeof EditSchema>["change"]>
@@ -77,10 +78,26 @@ export function openWorkflow(id: string) {
     return done
   }
 
+  /** Waits until the page shows a version. */
+  const shown = (version: number) =>
+    new Promise<void>((done) => {
+      const isShown = (s: State) => s.gone || (s.view?.version ?? 0) >= version
+      if (isShown(store.getState())) return done()
+      const stop = store.subscribe((s) => {
+        if (!isShown(s)) return
+        stop()
+        done()
+      })
+    })
+
   return {
     id,
     store,
-    edit,
+    edit: (...asked: Parameters<typeof edit>) => {
+      const done = edit(...asked)
+      void underWay(done.then((d) => d && shown(d.version)))
+      return done
+    },
     follow: () =>
       follow(
         (options) => workflows.watchWorkflow({ id }, options),
@@ -90,18 +107,7 @@ export function openWorkflow(id: string) {
           return !isGone(why)
         }
       ),
-    /** Waits until the page shows a version. */
-    shown: (version: number) =>
-      new Promise<void>((done) => {
-        const isShown = (s: State) =>
-          s.gone || (s.view?.version ?? 0) >= version
-        if (isShown(store.getState())) return done()
-        const stop = store.subscribe((s) => {
-          if (!isShown(s)) return
-          stop()
-          done()
-        })
-      }),
+    shown,
     rename: (name: string, gesture: string) =>
       edit({ case: "rename", value: { name } }, gesture, {
         field: "name",

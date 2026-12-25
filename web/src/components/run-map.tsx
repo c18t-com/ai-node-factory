@@ -16,6 +16,7 @@ import {
   type WatchRunResponse,
 } from "@/gen/factory/v1/run_service_pb"
 import { go } from "@/lib/address"
+import { underWay } from "@/lib/under-way"
 import { showRequest } from "./ask-card"
 import { StepHistory } from "./flow/activity"
 import { Find, markZoom } from "./flow/find"
@@ -126,12 +127,14 @@ function Map({ view, run, folded, onFold, size }: Props & { size: Size }) {
     if (!follow || !present) return
     // What pops on the right of the step is in view too.
     const x = boxX + (boxWidth + (width > 700 ? LIVE / 2 : 0)) / 2
-    void flow.setCenter(x, boxY + boxHeight / 2, {
-      zoom: CLOSE,
-      duration: matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? 0
-        : 600,
-    })
+    void underWay(
+      flow.setCenter(x, boxY + boxHeight / 2, {
+        zoom: CLOSE,
+        duration: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? 0
+          : 600,
+      })
+    )
   }, [
     follow,
     present,
@@ -159,12 +162,14 @@ function Map({ view, run, folded, onFold, size }: Props & { size: Size }) {
     // Once its group is open.
     setTimeout(
       () =>
-        void flow.fitView({
-          nodes: [{ id }],
-          duration: 500,
-          maxZoom: CLOSE,
-          padding: 0.3,
-        }),
+        void underWay(
+          flow.fitView({
+            nodes: [{ id }],
+            duration: 500,
+            maxZoom: CLOSE,
+            padding: 0.3,
+          })
+        ),
       hidden ? 150 : 0
     )
   }
