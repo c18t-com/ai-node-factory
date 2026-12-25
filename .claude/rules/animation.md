@@ -1,7 +1,6 @@
 ---
 paths:
   - "web/**"
-  - "prototype/**"
 ---
 
 # Animation: nothing appears, moves or disappears at once
