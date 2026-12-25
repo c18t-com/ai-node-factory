@@ -4,7 +4,14 @@ import { defineConfig } from "@playwright/test"
 export default defineConfig({
   testDir: "e2e",
   forbidOnly: true,
+  fullyParallel: true,
   reporter: [["list"], ["json", { outputFile: "reports/playwright.json" }]],
   outputDir: "reports/playwright",
-  use: { trace: "retain-on-failure" },
+  timeout: 20_000,
+  // What measures speed runs alone, once the rest is done.
+  projects: [
+    { name: "pages", testIgnore: "speed.spec.ts" },
+    { name: "speed", testMatch: "speed.spec.ts", dependencies: ["pages"] },
+  ],
+  use: { trace: "retain-on-failure", actionTimeout: 5_000 },
 })
