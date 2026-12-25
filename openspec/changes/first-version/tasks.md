@@ -16,7 +16,7 @@ A task that lists requirements is done when every scenario of these requirements
 
 - [ ] 2.1 Schemas of workflows and steps, and their problems (17 tests)
   - `workflow-steps`: Seven kinds of steps; Links between steps; Report what is incomplete
-- [ ] 2.2 Storage, automatic save and conflicts between sessions (6 tests)
+- [x] 2.2 Storage, automatic save and conflicts between sessions (6 tests)
   - `workflow-library`: Save automatically; Report a failed save; Never overwrite the work of another session
 - [ ] 2.3 Export and import (10 tests)
   - `workflow-library`: Export a workflow; Import a workflow; Refuse an unreadable file
