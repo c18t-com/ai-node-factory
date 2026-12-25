@@ -88,7 +88,7 @@ A test is titled `<capability>: <scenario>`; in Go, it is the name of a subtest.
 
 ### New development dependencies
 
-`buf`, `golangci-lint`, and `@axe-core/playwright` for accessibility, besides `@playwright/test`. In the server: `connectrpc.com/connect` and the official MCP SDK for Go.
+`buf`, `golangci-lint`, and `@axe-core/playwright` for accessibility, besides `@playwright/test`. In the server: `connectrpc.com/connect`, the official MCP SDK for Go, and `gofrs/flock`, which keeps two sessions from replacing the same file at once.
 
 ## Risks / Trade-offs
 

@@ -1,0 +1,99 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"net/http"
+
+	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
+
+	factoryv1 "github.com/c18t-com/ai-node-factory/server/gen/factory/v1"
+	"github.com/c18t-com/ai-node-factory/server/gen/factory/v1/factoryv1connect"
+	"github.com/c18t-com/ai-node-factory/server/library"
+	"github.com/c18t-com/ai-node-factory/server/workflow"
+)
+
+const largestImport = 10 << 20
+
+type workflowHandler struct{ library *library.Library }
+
+func newWorkflowHandler(l *library.Library) (string, http.Handler) {
+	return factoryv1connect.NewWorkflowServiceHandler(workflowHandler{l}, connect.WithReadMaxBytes(largestImport))
+}
+
+func workflowError(err error) error {
+	if refusal, ok := errors.AsType[workflow.Refusal](err); ok {
+		return connect.NewError(connect.CodeInvalidArgument, refusal)
+	}
+	if errors.Is(err, library.ErrNotFound) {
+		return connect.NewError(connect.CodeNotFound, err)
+	}
+	return connect.NewError(connect.CodeInternal, err)
+}
+
+func (h workflowHandler) WatchWorkflow(
+	ctx context.Context,
+	req *connect.Request[factoryv1.WatchWorkflowRequest],
+	out *connect.ServerStream[factoryv1.WatchWorkflowResponse],
+) error {
+	var sent *factoryv1.WatchWorkflowResponse
+	for {
+		view, changed, err := h.library.Get(req.Msg.GetId())
+		if err != nil {
+			return workflowError(err)
+		}
+		now := &factoryv1.WatchWorkflowResponse{Workflow: view.Workflow, Problems: view.Problems, SaveState: view.State}
+		// Another workflow changed, which may only concern this one through its problems.
+		if !proto.Equal(now, sent) {
+			if err := out.Send(now); err != nil {
+				return err
+			}
+			sent = now
+		}
+		select {
+		case <-changed:
+		case <-ctx.Done():
+			return nil
+		}
+	}
+}
+
+func (h workflowHandler) LoadOtherVersion(
+	_ context.Context, req *connect.Request[factoryv1.LoadOtherVersionRequest],
+) (*connect.Response[factoryv1.LoadOtherVersionResponse], error) {
+	if err := h.library.LoadOther(req.Msg.GetId()); err != nil {
+		return nil, workflowError(err)
+	}
+	return connect.NewResponse(&factoryv1.LoadOtherVersionResponse{}), nil
+}
+
+func (h workflowHandler) KeepAsCopy(
+	_ context.Context, req *connect.Request[factoryv1.KeepAsCopyRequest],
+) (*connect.Response[factoryv1.KeepAsCopyResponse], error) {
+	id, err := h.library.KeepAsCopy(req.Msg.GetId())
+	if err != nil {
+		return nil, workflowError(err)
+	}
+	return connect.NewResponse(&factoryv1.KeepAsCopyResponse{Id: id}), nil
+}
+
+func (h workflowHandler) ExportWorkflow(
+	_ context.Context, req *connect.Request[factoryv1.ExportWorkflowRequest],
+) (*connect.Response[factoryv1.ExportWorkflowResponse], error) {
+	file, err := h.library.Export(req.Msg.GetId())
+	if err != nil {
+		return nil, workflowError(err)
+	}
+	return connect.NewResponse(&factoryv1.ExportWorkflowResponse{File: file}), nil
+}
+
+func (h workflowHandler) ImportWorkflow(
+	_ context.Context, req *connect.Request[factoryv1.ImportWorkflowRequest],
+) (*connect.Response[factoryv1.ImportWorkflowResponse], error) {
+	id, err := h.library.Import(req.Msg.GetFile())
+	if err != nil {
+		return nil, workflowError(err)
+	}
+	return connect.NewResponse(&factoryv1.ImportWorkflowResponse{Id: id}), nil
+}

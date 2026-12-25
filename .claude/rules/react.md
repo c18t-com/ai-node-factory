@@ -31,7 +31,8 @@ Sources: [Rules of React](https://react.dev/reference/rules), [You Might Not Nee
 
 ## Speed
 
-- First put state lower and split components. Add `useMemo`, `useCallback` or `memo` only after measuring, or when React Flow needs a stable reference (`nodeTypes`, handlers of the canvas).
+- React Compiler keeps what has not changed: no `useMemo`, `useCallback` or `memo` by hand, except when a measure shows the need or an effect depends on the value. The build fails on a component it cannot read: move the cause out of the component, such as a `for await` loop on a stream.
+- When a screen is slow, first put state lower, split components and read less from the store.
 - `useDeferredValue` or `startTransition` for a heavy display, so that typing stays smooth.
 
 ## TypeScript

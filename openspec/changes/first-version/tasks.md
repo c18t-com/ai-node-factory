@@ -14,12 +14,9 @@ A task that lists requirements is done when every scenario of these requirements
 
 ## 2. Workflows on disk
 
-- [ ] 2.1 Schemas of workflows and steps, and their problems (17 tests)
-  - `workflow-steps`: Seven kinds of steps; Links between steps; Report what is incomplete
-- [ ] 2.2 Storage, automatic save and conflicts between sessions (6 tests)
-  - `workflow-library`: Save automatically; Report a failed save; Never overwrite the work of another session
-- [ ] 2.3 Export and import (10 tests)
-  - `workflow-library`: Export a workflow; Import a workflow; Refuse an unreadable file
+- [x] 2.1 Format of workflows and steps, defined once in `proto/`, their problems, and the reasons to refuse one; verify with Go tests of each problem and each refusal
+- [x] 2.2 Storage, automatic save with retries, and conflicts between sessions; verify with Go tests on real files: two servers on the same folder, a disk that refuses, a server killed after a save
+- [x] 2.3 Calls to follow a workflow, load the other version, keep a copy, export and import; verify with Go tests through ConnectRPC
 
 ## 3. The session and its page
 
@@ -27,8 +24,8 @@ A task that lists requirements is done when every scenario of these requirements
   - `session`: Open the page from the session; Wait for work from the page; One page per session; Closing the page loses nothing; Say when Claude no longer listens; Say when the session has ended; Reachable only by the developer
 - [ ] 3.2 Frame of the app: addresses, sidebar, theme and layout (9 tests)
   - `navigation`: An address for each screen; Fold and resize the sidebar; Light and dark; Keep how the page is arranged; Clicks answer at once
-- [ ] 3.3 Page of all workflows (10 tests)
-  - `workflow-library`: List every workflow; Open or run from the list; Examples on the first start; Create a workflow; Delete a workflow
+- [ ] 3.3 Page of all workflows (16 tests)
+  - `workflow-library`: List every workflow; Open or run from the list; Examples on the first start; Create a workflow; Delete a workflow; Refuse an unreadable file
 
 ## 4. Follow a path
 
@@ -80,13 +77,17 @@ A task that lists requirements is done when every scenario of these requirements
 
 - [ ] 8.1 Add, link, set and delete steps (20 tests)
   - `workflow-editor`: Add a step; Insert a step on a link; Create a step from a link in the void; Link two steps; Change or remove a link; Link without a mouse; Settings of a step; Act on several steps; Delete a step
-- [ ] 8.2 Undo, tidy and move around (17 tests)
+- [ ] 8.2 Kinds of steps, their links and what is left to fix (17 tests)
+  - `workflow-steps`: Seven kinds of steps; Links between steps; Report what is incomplete
+- [ ] 8.3 Automatic save, conflicts between sessions, export and import (10 tests)
+  - `workflow-library`: Save automatically; Report a failed save; Never overwrite the work of another session; Export a workflow; Import a workflow
+- [ ] 8.4 Undo, tidy and move around (17 tests)
   - `workflow-editor`: Tidy the canvas; Undo and redo; Move around the canvas; Find a step; Go to a problem; Small screens; Everything with the keyboard
-- [ ] 8.3 Groups in the editor (19 tests)
+- [ ] 8.5 Groups in the editor (19 tests)
   - `step-groups`: Create a group; One group per step; Put a step in a group or take it out; The frame fits its steps; Fold a group; Unfold a group; Keep the state of a group; Move a group; Ungroup
-- [ ] 8.4 Groups during a run (5 tests)
+- [ ] 8.6 Groups during a run (5 tests)
   - `step-groups`: Groups only change the drawing; Frames never cover what is below; Groups during a run
-- [ ] 8.5 Speed on the workflow of 105 steps (3 tests)
+- [ ] 8.7 Speed on the workflow of 105 steps (3 tests)
   - `workflow-editor`: Stay smooth on large workflows
 
 ## 9. Build with Claude

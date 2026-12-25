@@ -10,4 +10,4 @@ plugins:
     opt: paths=source_relative
   - local: ["npx", "protoc-gen-es"]
     out: web/src/gen
-    opt: target=ts
+    opt: target=js+dts
