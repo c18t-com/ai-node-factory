@@ -3,6 +3,7 @@ syntax = "proto3";
 package factory.v1;
 
 import "factory/v1/drawing.proto";
+import "factory/v1/edit.proto";
 import "factory/v1/workflow.proto";
 
 option go_package = "github.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1";
@@ -22,6 +23,11 @@ service WorkflowService {
   // DeleteWorkflow can be undone by RestoreWorkflow.
   rpc DeleteWorkflow(DeleteWorkflowRequest) returns (DeleteWorkflowResponse) {}
   rpc RestoreWorkflow(RestoreWorkflowRequest) returns (RestoreWorkflowResponse) {}
+  // EditWorkflow makes one change and saves it.
+  rpc EditWorkflow(EditWorkflowRequest) returns (EditWorkflowResponse) {}
+  // UndoEdit goes back before the last change, whoever made it.
+  rpc UndoEdit(UndoEditRequest) returns (UndoEditResponse) {}
+  rpc RedoEdit(RedoEditRequest) returns (RedoEditResponse) {}
 }
 
 message WatchWorkflowRequest {
@@ -34,6 +40,10 @@ message WatchWorkflowResponse {
   repeated Problem problems = 2;
   SaveState save_state = 3;
   Drawing drawing = 4;
+  // Goes up at each change, so that the page knows which of its changes are in.
+  uint32 version = 5;
+  bool can_undo = 6;
+  bool can_redo = 7;
 }
 
 message Problem {
@@ -97,3 +107,29 @@ message RestoreWorkflowRequest {
 }
 
 message RestoreWorkflowResponse {}
+
+message EditWorkflowRequest {
+  string id = 1;
+  Edit edit = 2;
+  // Changes that follow each other in the same gesture, such as typing in a field, are undone together.
+  string gesture = 3;
+}
+
+message EditWorkflowResponse {
+  // The first version that has the change.
+  uint32 version = 1;
+  // Steps and groups added by the change.
+  repeated string added = 2;
+}
+
+message UndoEditRequest {
+  string id = 1;
+}
+
+message UndoEditResponse {}
+
+message RedoEditRequest {
+  string id = 1;
+}
+
+message RedoEditResponse {}

@@ -1,5 +1,14 @@
 import type { Page } from "@playwright/test"
-import { expect, large, sidebar, test, type Claude } from "./claude.ts"
+import {
+  canvas,
+  edit,
+  expect,
+  large,
+  sidebar,
+  still,
+  test,
+  type Claude,
+} from "./claude.ts"
 
 test.describe.configure({ mode: "serial" })
 
@@ -106,4 +115,95 @@ test("run-view: Map moved on a long run", async ({ page, claude, run }) => {
   await expect(
     page.getByRole("button", { name: "Follow Claude" })
   ).toBeVisible()
+})
+
+/** Every group is open, so that the 105 steps are drawn. */
+const editable = {
+  ...large,
+  groups: (large.groups as object[]).map((g) => ({ ...g, folded: false })),
+  steps: (large.steps as { start?: object }[]).map((s) =>
+    s.start ? { ...s, name: "Start" } : s
+  ),
+}
+const drawnSteps = (page: Page) =>
+  canvas(page).locator(".react-flow__node-step")
+
+test("workflow-editor: Step moved", async ({ page, claude, add, api }) => {
+  expect(claude).toBeDefined()
+  const { now } = await edit(page, { add, api }, editable)
+  const before = (await now()).steps
+  await page.getByRole("button", { name: "See everything" }).click()
+  await still(page)
+  await expect(drawnSteps(page)).toHaveCount(105)
+  const step = drawnSteps(page).nth(50)
+  const frames = await step.evaluate(
+    (node) =>
+      new Promise<number[]>((done) => {
+        const box = node.getBoundingClientRect()
+        const at = (type: string, by: number) =>
+          node.dispatchEvent(
+            new MouseEvent(type, {
+              clientX: box.x + box.width / 2 + by,
+              clientY: box.y + box.height / 2 + by,
+              bubbles: true,
+              cancelable: true,
+              view: window,
+            })
+          )
+        const { port1, port2 } = new MessageChannel()
+        const frames: number[] = []
+        let began = 0
+        const frame = () => {
+          began = performance.now()
+          at("mousemove", frames.length * 2 + 4)
+          // Comes once the frame is drawn.
+          port2.postMessage(0)
+        }
+        port1.onmessage = () => {
+          frames.push(performance.now() - began)
+          if (frames.length < 60) return requestAnimationFrame(frame)
+          at("mouseup", 124)
+          done(frames)
+        }
+        at("mousedown", 0)
+        requestAnimationFrame(frame)
+      })
+  )
+  const sorted = frames.toSorted((a, b) => a - b)
+  console.log(
+    `Step moved: ${sorted[30].toFixed(1)} ms per frame, ${sorted[59].toFixed(1)} at most`
+  )
+  expect(sorted[30]).toBeLessThan(FRAME)
+  await expect.poll(async () => (await now()).steps).not.toEqual(before)
+})
+
+test("workflow-editor: Group folded", async ({ page, claude, add, api }) => {
+  expect(claude).toBeDefined()
+  const { now } = await edit(page, { add, api }, editable)
+  expect((await now()).groups.length).toBeGreaterThan(0)
+  await page.getByRole("button", { name: "See everything" }).click()
+  await still(page)
+  const button = page.getByRole("button", { name: /^Fold / }).first()
+  const took = await button.evaluate(
+    (fold: HTMLElement) =>
+      new Promise<number>((done) => {
+        const began = performance.now()
+        const viewport = document.querySelector(".react-flow__viewport")!
+        const watch = new MutationObserver(() => {
+          watch.disconnect()
+          requestAnimationFrame(() =>
+            setTimeout(() => done(performance.now() - began))
+          )
+        })
+        watch.observe(viewport, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+        })
+        fold.click()
+      })
+  )
+  console.log(`Group folded: ${took.toFixed(1)} ms`)
+  expect(took).toBeLessThan(CLICK)
+  await expect.poll(async () => (await now()).groups[0].folded).toBe(true)
 })

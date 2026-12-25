@@ -1,0 +1,761 @@
+import type { Locator, Page } from "@playwright/test"
+import {
+  canvas,
+  card,
+  check,
+  drag,
+  dragCard,
+  edit,
+  expect,
+  flow,
+  grip,
+  hold,
+  inView,
+  large,
+  middle,
+  place,
+  select,
+  settings,
+  still,
+  test,
+  tile,
+} from "./claude.ts"
+
+test.use({ viewport: { width: 1440, height: 900 } })
+// Every test needs a session.
+test.beforeEach(({ claude }) => expect(claude).toBeDefined())
+
+const abc = flow("Shop", "start > a, a > b, b > c, c > end", {})
+const fork = flow("Shop", "start > a, a > tests, tests.pass > b, b > end", {
+  tests: check("npm test"),
+})
+
+/** An empty place of the canvas. */
+const away = async (page: Page) => {
+  const box = (await canvas(page).boundingBox())!
+  return { x: box.x + 330, y: box.y + 500 }
+}
+const output = (page: Page, name: string) =>
+  middle(page.getByLabel(name, { exact: true }))
+const between = async (page: Page, from: string, to: string) => {
+  const [a, b] = [
+    await output(page, `Next of ${from}`),
+    await output(page, `Lead to ${to}`),
+  ]
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+}
+const picker = (page: Page) => page.getByRole("dialog", { name: "Step to add" })
+const undo = (page: Page) =>
+  page.getByRole("button", { name: "Undo", exact: true })
+const redo = (page: Page) =>
+  page.getByRole("button", { name: "Redo", exact: true })
+
+async function choose(page: Page, of: Locator, option: string) {
+  await of.click()
+  await page.getByRole("option", { name: option, exact: true }).click()
+}
+
+test("workflow-editor: Dragged", async ({ page, add, api }) => {
+  const { now } = await edit(page, { add, api }, abc)
+  const at = await away(page)
+  const from = await middle(tile(page, "Check"))
+  await drag(page, from, at)
+  const box = (await card(page, "Check").boundingBox())!
+  expect(Math.abs(box.x - at.x)).toBeLessThan(120)
+  expect(Math.abs(box.y - at.y)).toBeLessThan(40)
+  expect((await now()).steps.at(-1)).toMatchObject({
+    name: "Check",
+    check: { commands: [{ run: "npm test" }] },
+  })
+})
+
+test("workflow-editor: Clicked", async ({ page, add, api }) => {
+  await edit(page, { add, api }, abc)
+  const view = await middle(canvas(page))
+  await tile(page, "Check").click()
+  const box = (await card(page, "Check").boundingBox())!
+  expect(view.x).toBeGreaterThan(box.x)
+  expect(view.x).toBeLessThan(box.x + box.width)
+  expect(view.y).toBeGreaterThan(box.y)
+  expect(view.y).toBeLessThan(box.y + box.height)
+})
+
+test("workflow-editor: Two clicks", async ({ page, add, api }) => {
+  await edit(page, { add, api }, abc)
+  for (const count of [1, 2, 3]) {
+    await tile(page, "Check").click()
+    await expect(card(page, "Check")).toHaveCount(count)
+  }
+  const boxes = await Promise.all(
+    (await card(page, "Check").all()).map((c) => c.boundingBox())
+  )
+  const places = new Set(
+    boxes.map((b) => `${Math.round(b!.x)} ${Math.round(b!.y)}`)
+  )
+  expect(places.size).toBe(3)
+})
+
+test("workflow-editor: Dropped on a link", async ({ page, add, api }) => {
+  const { links, now } = await edit(page, { add, api }, abc)
+  await drag(
+    page,
+    await middle(tile(page, "Check")),
+    await between(page, "A", "B")
+  )
+  await expect(card(page, "Check")).toBeVisible()
+  expect(await links()).toEqual([
+    "A > Check",
+    "B > C",
+    "C > End",
+    "Check.pass > B",
+    "Start > A",
+  ])
+  const y = Object.fromEntries(
+    (await now()).steps.map((s) => [s.name, s.position.y])
+  )
+  expect(y.Check).toBeGreaterThan(y.A)
+  expect(y.B).toBeGreaterThan(y.Check + 130)
+})
+
+test("workflow-editor: Added from a link", async ({ page, add, api }) => {
+  const { links } = await edit(page, { add, api }, abc)
+  const at = await between(page, "A", "B")
+  await page.mouse.move(at.x, at.y)
+  await page.getByRole("button", { name: "Insert a step here" }).click()
+  await picker(page).getByRole("option", { name: "Your approval" }).click()
+  await expect(card(page, "Your approval")).toBeVisible()
+  await expect(picker(page)).toBeHidden()
+  expect(await links()).toEqual([
+    "A > Your approval",
+    "B > C",
+    "C > End",
+    "Start > A",
+    "Your approval.approved > B",
+  ])
+})
+
+test("workflow-editor: Kind chosen", async ({ page, add, api }) => {
+  const { links } = await edit(page, { add, api }, abc)
+  const at = await away(page)
+  await drag(page, await output(page, "Next of A"), at)
+  await picker(page).getByRole("option", { name: "Claude step" }).click()
+  await expect(card(page, "New step")).toBeVisible()
+  const box = (await card(page, "New step").boundingBox())!
+  expect(Math.abs(box.y - at.y)).toBeLessThan(20)
+  expect(await links()).toEqual([
+    "A > New step",
+    "B > C",
+    "C > End",
+    "Start > A",
+  ])
+})
+
+test("workflow-editor: Given up", async ({ page, add, api }) => {
+  const { now } = await edit(page, { add, api }, abc)
+  const before = await now()
+  await drag(page, await output(page, "Next of A"), await away(page))
+  await expect(picker(page)).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(picker(page)).toBeHidden()
+  expect(await now()).toEqual(before)
+  await expect(undo(page)).toBeDisabled()
+})
+
+test("workflow-editor: Dropped on the card", async ({ page, add, api }) => {
+  const { links } = await edit(page, { add, api }, fork)
+  await drag(
+    page,
+    await output(page, "Tests, Fails"),
+    await middle(card(page, "B"))
+  )
+  await expect.poll(links).toContain("Tests.fail > B")
+  await expect(picker(page)).toBeHidden()
+})
+
+test("workflow-editor: Dropped on itself", async ({ page, add, api }) => {
+  const { now } = await edit(page, { add, api }, abc)
+  const before = await now()
+  await drag(page, await output(page, "Next of A"), await grip(page, "A"))
+  await expect(picker(page)).toBeHidden()
+  expect(await now()).toEqual(before)
+})
+
+test("workflow-editor: End moved", async ({ page, add, api }) => {
+  const { links } = await edit(page, { add, api }, abc)
+  const from = await output(page, "Lead to B")
+  await drag(
+    page,
+    { x: from.x, y: from.y - 24 },
+    await output(page, "Lead to C")
+  )
+  await expect.poll(links).toEqual(["A > C", "B > C", "C > End", "Start > A"])
+  await undo(page).click()
+  await expect.poll(links).toContain("A > B")
+})
+
+test("workflow-editor: Link removed", async ({ page, add, api }) => {
+  const { links, now } = await edit(page, { add, api }, abc)
+  const at = await between(page, "A", "B")
+  await page.mouse.click(at.x + 1, at.y - 20)
+  await page.getByRole("button", { name: "Remove this link" }).click()
+  await expect.poll(links).toEqual(["B > C", "C > End", "Start > A"])
+  expect((await now()).steps).toHaveLength(5)
+  // The keyboard does it too.
+  const next = await between(page, "B", "C")
+  await page.mouse.click(next.x + 1, next.y - 20)
+  await page.keyboard.press("Delete")
+  await expect.poll(links).toEqual(["C > End", "Start > A"])
+  expect((await now()).steps).toHaveLength(5)
+})
+
+test("workflow-editor: Chosen in the settings", async ({ page, add, api }) => {
+  const { links } = await edit(page, { add, api }, fork)
+  await tabTo(page, card(page, "Tests"))
+  await page.keyboard.press("Enter")
+  await tabTo(page, settings(page).getByRole("combobox", { name: "Passes" }))
+  await page.keyboard.press("Enter")
+  await pick(page, "End")
+  await expect.poll(links).toContain("Tests.pass > End")
+})
+
+test("workflow-editor: Emptied in the settings", async ({ page, add, api }) => {
+  const { links } = await edit(page, { add, api }, fork)
+  await card(page, "Tests").click()
+  const passes = settings(page).getByRole("combobox", { name: "Passes" })
+  await choose(page, passes, "Nowhere")
+  await expect.poll(links).toEqual(["A > Tests", "B > End", "Start > A"])
+  await expect(passes).toHaveText("Nowhere")
+})
+
+test("workflow-editor: One step selected", async ({ page, add, api }) => {
+  await edit(page, { add, api }, fork)
+  await card(page, "Tests").click()
+  await expect(settings(page)).toBeVisible()
+  await expect(
+    settings(page).getByRole("textbox", { name: "Command 1" })
+  ).toHaveValue("npm test")
+  await page.getByRole("button", { name: "Close settings" }).click()
+  await expect(settings(page)).toBeHidden()
+})
+
+test("workflow-editor: Renamed", async ({ page, add, api }) => {
+  const { now } = await edit(page, { add, api }, abc)
+  await card(page, "A").click()
+  const name = settings(page).getByRole("textbox", { name: "Name" })
+  await name.press("End")
+  for (const typed of ["Ab", "Abc"]) {
+    await name.press(typed.at(-1)!)
+    await expect(card(page, typed)).toBeVisible()
+  }
+  // Typed in the middle, the cursor stays there.
+  await name.press("Home")
+  await name.pressSequentially("The ")
+  await expect(card(page, "The Abc")).toBeVisible()
+  await expect.poll(async () => (await now()).steps[1].name).toBe("The Abc")
+})
+
+test("workflow-editor: Several steps selected", async ({ page, add, api }) => {
+  await edit(page, { add, api }, abc)
+  await select(page, "A")
+  await expect(settings(page)).toBeVisible()
+  await select(page, "A", "B")
+  await expect(settings(page)).toBeHidden()
+  await expect(
+    page.getByRole("button", { name: "Group 2 steps" })
+  ).toBeVisible()
+})
+
+test("workflow-editor: Moved together", async ({ page, add, api }) => {
+  const { now } = await edit(page, { add, api }, abc)
+  const before = await now()
+  await select(page, "A", "B")
+  await dragCard(page, "A", -120, 40)
+  await expect.poll(async () => (await now()).steps).not.toEqual(before.steps)
+  const after = await now()
+  const moved = after.steps.map((s, i) => ({
+    x: s.position.x - before.steps[i].position.x,
+    y: s.position.y - before.steps[i].position.y,
+  }))
+  expect(moved[1].x).toBeLessThan(-100)
+  expect(moved[2]).toEqual(moved[1])
+  expect(moved[3]).toEqual({ x: 0, y: 0 })
+  // One gesture, one change.
+  await undo(page).click()
+  await expect.poll(now).toEqual(before)
+})
+
+test("workflow-editor: Duplicated", async ({ page, add, api }) => {
+  const { now, links } = await edit(page, { add, api }, fork)
+  const before = await links()
+  await select(page, "Tests")
+  await page.keyboard.press("ControlOrMeta+d")
+  await expect(card(page, "Tests")).toHaveCount(2)
+  const { steps } = await now()
+  const [first, copy] = steps.filter((s) => s.name === "Tests")
+  expect(copy.check).toEqual(first.check)
+  expect(copy.position.y).toBe(first.position.y)
+  expect(copy.position.x).toBeGreaterThan(first.position.x)
+  expect(await links()).toEqual(before)
+})
+
+test("workflow-editor: Start selected with others", async ({
+  page,
+  add,
+  api,
+}) => {
+  const { now } = await edit(page, { add, api }, abc)
+  await select(page, "Start", "A")
+  await page.keyboard.press("Delete")
+  await expect(card(page, "A")).toBeHidden()
+  await expect(card(page, "Start")).toBeVisible()
+  expect((await now()).steps.map((s) => s.name)).toEqual([
+    "Start",
+    "B",
+    "C",
+    "End",
+  ])
+})
+
+test("workflow-steps: Start cannot be deleted", async ({ page, add, api }) => {
+  const { now } = await edit(page, { add, api }, abc)
+  await select(page, "Start")
+  await expect(
+    settings(page).getByRole("button", { name: "Step actions" })
+  ).toBeHidden()
+  await page.keyboard.press("Delete")
+  await page.keyboard.press("ControlOrMeta+d")
+  await expect(card(page, "Start")).toHaveCount(1)
+  expect((await now()).steps).toHaveLength(5)
+})
+
+test("workflow-editor: In the middle", async ({ page, add, api }) => {
+  const { links } = await edit(page, { add, api }, abc)
+  await select(page, "B")
+  await settings(page).getByRole("button", { name: "Step actions" }).click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
+  await expect(card(page, "B")).toBeHidden()
+  await expect(settings(page)).toBeHidden()
+  expect(await links()).toEqual(["C > End", "Start > A"])
+  await expect(card(page, "A").getByLabel(/Leads nowhere/)).toBeVisible()
+})
+
+test("workflow-steps: Output linked again", async ({ page, add, api }) => {
+  const { links } = await edit(page, { add, api }, abc)
+  await drag(
+    page,
+    await output(page, "Next of A"),
+    await middle(card(page, "C"))
+  )
+  await expect.poll(links).toEqual(["A > C", "B > C", "C > End", "Start > A"])
+})
+
+test("workflow-steps: Link to an earlier step", async ({
+  page,
+  claude,
+  add,
+  api,
+}) => {
+  const { links, id } = await edit(
+    page,
+    { add, api },
+    {
+      ...fork,
+      steps: fork.steps.map((s) =>
+        s.id === "tests" ? { ...s, ...check("exit 1") } : s
+      ),
+    }
+  )
+  await drag(
+    page,
+    await output(page, "Tests, Fails"),
+    await middle(card(page, "A"))
+  )
+  await expect.poll(links).toContain("Tests.fail > A")
+  await page.getByRole("button", { name: "Run it" }).click()
+  await expect(page.getByRole("combobox", { name: "Workflow" })).toHaveText(
+    "Shop"
+  )
+  const { toAccept } = await api("RunService/StartRun", {
+    workflow: id,
+    request: "Go",
+  })
+  await api("RunService/StartRun", {
+    workflow: id,
+    request: "Go",
+    accepted: toAccept,
+  })
+  expect(await claude.call("listen")).toContain("Current step: A")
+  expect(await claude.finish("A")).toContain("Current step: A")
+})
+
+test("workflow-steps: Link to the start", async ({ page, add, api }) => {
+  const { now, links } = await edit(page, { add, api }, fork)
+  const before = await links()
+  await drag(
+    page,
+    await output(page, "Tests, Fails"),
+    await middle(card(page, "Start"))
+  )
+  await expect(picker(page)).toBeHidden()
+  await select(page, "Tests")
+  await settings(page).getByRole("combobox", { name: "Fails" }).click()
+  await expect(page.getByRole("option", { name: "Start" })).toBeHidden()
+  expect(await links()).toEqual(before)
+  expect((await now()).links).toHaveLength(4)
+})
+
+test("workflow-editor: Tidied", async ({ page, add, api }) => {
+  const { now, links } = await edit(
+    page,
+    { add, api },
+    {
+      ...fork,
+      steps: fork.steps.map((s) => ({ ...s, position: { x: 0, y: 0 } })),
+    }
+  )
+  const before = { ...(await now()), links: await links() }
+  await page.getByRole("button", { name: "Tidy up" }).click()
+  await still(page)
+  const boxes = await Promise.all(
+    ["Start", "A", "Tests", "B", "End"].map((name) =>
+      card(page, name).boundingBox()
+    )
+  )
+  for (const [i, a] of boxes.entries())
+    for (const b of boxes.slice(i + 1))
+      expect(
+        a!.x + a!.width <= b!.x ||
+          b!.x + b!.width <= a!.x ||
+          a!.y + a!.height <= b!.y ||
+          b!.y + b!.height <= a!.y
+      ).toBe(true)
+  const bare = (s: object) => ({ ...s, position: undefined })
+  const after = { ...(await now()), links: await links() }
+  expect(after.steps.map(bare)).toEqual(before.steps.map(bare))
+  expect(after.links).toEqual(before.links)
+})
+
+test("workflow-editor: Typing", async ({ page, add, api }) => {
+  const { now } = await edit(page, { add, api }, abc)
+  await card(page, "A").click()
+  const text = settings(page).getByRole("textbox", { name: "Instructions" })
+  await text.press("End")
+  await text.pressSequentially("0123456789")
+  await expect
+    .poll(async () => (await now()).steps[1].claude)
+    .toEqual({ instructions: "Do a.0123456789" })
+  await undo(page).click()
+  await expect(text).toHaveValue("Do a.")
+  await expect(undo(page)).toBeDisabled()
+  await redo(page).click()
+  await expect(text).toHaveValue("Do a.0123456789")
+  // Another field is another change, and the shortcuts do the same.
+  await settings(page).getByRole("textbox", { name: "Name" }).fill("Plan")
+  await canvas(page).click({ position: { x: 300, y: 600 } })
+  await page.keyboard.press("ControlOrMeta+z")
+  await expect(card(page, "A")).toContainText("0123456789")
+  await page.keyboard.press("ControlOrMeta+Shift+z")
+  await expect(card(page, "Plan")).toBeVisible()
+})
+
+test("workflow-editor: Editor left", async ({ page, add, api }) => {
+  const { id } = await edit(page, { add, api }, abc)
+  await page.getByLabel("Workflow name").fill("Renamed")
+  await expect(undo(page)).toBeEnabled()
+  await edit(page, { add, api }, fork)
+  await expect(undo(page)).toBeDisabled()
+  await page.goto(new URL(`/workflows/${id}`, page.url()).href)
+  await expect(page.getByLabel("Workflow name")).toHaveValue("Renamed")
+  await expect(undo(page)).toBeDisabled()
+})
+
+test("workflow-editor: See everything", async ({ page, add, api }) => {
+  await edit(
+    page,
+    { add, api },
+    {
+      ...abc,
+      steps: abc.steps.map((s) =>
+        s.id === "end" ? { ...s, position: { x: 900, y: 2000 } } : s
+      ),
+    }
+  )
+  await still(page)
+  expect(await inView(page, "End")).toBe(false)
+  await page.getByRole("button", { name: "See everything" }).click()
+  await still(page)
+  for (const name of ["Start", "A", "B", "C", "End"])
+    expect(await inView(page, name), name).toBe(true)
+})
+
+test("workflow-editor: Small map", async ({ page, add, api }) => {
+  await edit(page, { add, api }, abc)
+  const before = await place(page)
+  const { x, y } = await middle(page.locator(".react-flow__minimap"))
+  await drag(page, { x, y }, { x, y: y + 40 })
+  await expect.poll(() => place(page)).not.toBe(before)
+})
+
+test("workflow-editor: Seen from far", async ({ page, add, api }) => {
+  await edit(page, { add, api }, abc)
+  const a = card(page, "A")
+  await expect(a.getByText("Do a.")).toBeVisible()
+  for (let i = 0; i < 6; i++)
+    await page.getByRole("button", { name: "Zoom out" }).click()
+  await expect(a.getByText("Do a.")).toBeHidden()
+  const name = a.locator(".far-name")
+  await expect(name).toBeVisible()
+  const size = await name.evaluate((n) =>
+    parseFloat(getComputedStyle(n).fontSize)
+  )
+  expect(size).toBeGreaterThan(20)
+})
+
+test("workflow-editor: Found", async ({ page, add, api }) => {
+  await edit(
+    page,
+    { add, api },
+    {
+      ...abc,
+      steps: abc.steps.map((s) =>
+        s.id === "c"
+          ? { ...s, name: "Review", position: { x: 4000, y: 3000 } }
+          : s
+      ),
+    }
+  )
+  await page.keyboard.press("ControlOrMeta+k")
+  await page.keyboard.type("review")
+  await page.keyboard.press("Enter")
+  await expect(
+    page.getByRole("complementary", { name: "Settings of Review" })
+  ).toBeVisible()
+  await expect.poll(() => inView(page, "Review")).toBe(true)
+})
+
+test("workflow-editor: Not found", async ({ page, add, api }) => {
+  await edit(page, { add, api }, abc)
+  await page.getByRole("button", { name: "Find a step" }).click()
+  await page.keyboard.type("zzz")
+  await expect(page.getByText("No step with that name")).toBeVisible()
+})
+
+const broken = {
+  ...abc,
+  steps: abc.steps.map((s) =>
+    s.id === "c"
+      ? { ...s, claude: { instructions: "" }, position: { x: -3000, y: 2500 } }
+      : s
+  ),
+  links: abc.links.filter((l) => l.from !== "c"),
+}
+
+test("workflow-editor: Two problems", async ({ page, add, api }) => {
+  await edit(page, { add, api }, broken)
+  // C, whose way out is not linked and that has nothing to do, and the end that nothing leads to.
+  await expect(page.getByRole("button", { name: "3 to fix" })).toBeVisible()
+  await edit(page, { add, api }, { ...abc, links: broken.links })
+  await expect(page.getByRole("button", { name: "2 to fix" })).toBeVisible()
+})
+
+test("workflow-editor: Problem chosen", async ({ page, add, api }) => {
+  await edit(page, { add, api }, broken)
+  await page.getByRole("button", { name: "3 to fix" }).click()
+  await page
+    .getByRole("menuitem", { name: "Claude has no instructions" })
+    .click()
+  await expect(settings(page)).toHaveAccessibleName("Settings of C")
+  await expect(settings(page)).toContainText("Claude has no instructions")
+  await expect.poll(() => inView(page, "C")).toBe(true)
+})
+
+test("workflow-editor: Problem solved", async ({ page, add, api }) => {
+  await edit(
+    page,
+    { add, api },
+    {
+      ...abc,
+      steps: broken.steps,
+    }
+  )
+  await expect(page.getByRole("button", { name: "Run it" })).toBeDisabled()
+  await page.getByRole("button", { name: "1 to fix" }).click()
+  await page.getByRole("menuitem").click()
+  await settings(page)
+    .getByRole("textbox", { name: "Instructions" })
+    .fill("Do it.")
+  await expect(page.getByRole("button", { name: /to fix/ })).toBeHidden()
+  await expect(page.getByRole("button", { name: "Run it" })).toBeEnabled()
+})
+
+/** Chooses in an open list with the keyboard. */
+async function pick(page: Page, name: string) {
+  const option = page.getByRole("option", { name, exact: true })
+  await expect(option).toBeVisible()
+  await page.keyboard.type(name)
+  await expect(option).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(option).toBeHidden()
+}
+
+/** Goes through the page with Tab until something has the focus. */
+async function tabTo(page: Page, to: Locator) {
+  await expect(to).toBeVisible()
+  for (let i = 0; i < 80; i++) {
+    const isThere = await to.evaluate(
+      // The card is inside what takes the focus.
+      (el) =>
+        el === document.activeElement ||
+        el.closest(".react-flow__node") === document.activeElement
+    )
+    if (isThere) return
+    await page.keyboard.press("Tab")
+  }
+  throw new Error("Tab does not lead there.")
+}
+
+test("workflow-editor: Workflow built with the keyboard", async ({
+  page,
+  add,
+  api,
+}) => {
+  const { links } = await edit(
+    page,
+    { add, api },
+    {
+      name: "Empty",
+      steps: [
+        { id: "start", name: "Start", start: {}, position: { x: 0, y: 0 } },
+      ],
+      links: [],
+    }
+  )
+  const press = async (to: Locator) => {
+    await tabTo(page, to)
+    await page.keyboard.press("Enter")
+  }
+  const leadTo = async (step: string) => {
+    await press(settings(page).getByRole("combobox", { name: "Next step" }))
+    await pick(page, step)
+  }
+  await press(tile(page, "End"))
+  await expect(card(page, "Done")).toBeVisible()
+  await press(tile(page, "Claude step"))
+  await expect(card(page, "New step")).toBeVisible()
+  await tabTo(
+    page,
+    settings(page).getByRole("textbox", { name: "Instructions" })
+  )
+  await page.keyboard.type("Build it.")
+  await leadTo("Done")
+  await press(card(page, "Start"))
+  await expect(settings(page)).toHaveAccessibleName("Settings of Start")
+  await leadTo("New step")
+  expect(await links()).toEqual(["New step > Done", "Start > New step"])
+  await expect(page.getByRole("button", { name: /to fix/ })).toBeHidden()
+  await press(page.getByRole("button", { name: "Run it" }))
+  await expect(page.getByRole("combobox", { name: "Workflow" })).toHaveText(
+    "Empty"
+  )
+})
+
+test("workflow-editor: Typing is not a shortcut", async ({
+  page,
+  add,
+  api,
+}) => {
+  const { now } = await edit(page, { add, api }, abc)
+  await card(page, "A").click()
+  const text = settings(page).getByRole("textbox", { name: "Instructions" })
+  await text.press("End")
+  await text.press("Backspace")
+  await expect(text).toHaveValue("Do a")
+  await text.press("Home")
+  await text.press("Delete")
+  await expect(text).toHaveValue("o a")
+  await expect(card(page, "A")).toBeVisible()
+  expect((await now()).steps).toHaveLength(5)
+})
+
+test("arrows move a step, and are undone together", async ({
+  page,
+  add,
+  api,
+}) => {
+  const { now } = await edit(page, { add, api }, abc)
+  const before = await now()
+  await select(page, "A")
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight")
+  await expect
+    .poll(async () => (await now()).steps[1].position.x)
+    .toBeGreaterThan(before.steps[1].position.x + 20)
+  await undo(page).click()
+  await expect.poll(now).toEqual(before)
+})
+
+test("a step follows the hand and is saved once dropped", async ({
+  page,
+  add,
+  api,
+}) => {
+  const { now } = await edit(page, { add, api }, abc)
+  const before = (await card(page, "A").boundingBox())!
+  const from = await grip(page, "A")
+  await hold(page, from, { x: from.x - 160, y: from.y + 80 })
+  const held = (await card(page, "A").boundingBox())!
+  expect(Math.abs(held.x - before.x + 160)).toBeLessThan(10)
+  expect((await now()).steps[1].position).toEqual({ x: 0, y: 220 })
+  await page.mouse.up()
+  await still(page)
+  const after = (await card(page, "A").boundingBox())!
+  expect(Math.abs(after.x - held.x)).toBeLessThan(10)
+})
+
+test("workflow-editor: Settings on a small screen", async ({
+  page,
+  add,
+  api,
+}) => {
+  await page.setViewportSize({ width: 720, height: 900 })
+  await edit(page, { add, api }, abc)
+  const canvasBefore = (await canvas(page).boundingBox())!
+  await page.getByRole("button", { name: "Find a step" }).click()
+  await page.keyboard.type("B")
+  await page.keyboard.press("Enter")
+  await expect(settings(page)).toBeVisible()
+  expect(await canvas(page).boundingBox()).toEqual(canvasBefore)
+  await still(page)
+  const [panel, step] = [
+    (await settings(page).boundingBox())!,
+    (await card(page, "B").boundingBox())!,
+  ]
+  expect(step.x + step.width).toBeLessThanOrEqual(panel.x)
+  const past = await page.evaluate(
+    () =>
+      [...document.querySelectorAll("button, input, aside, header")]
+        .filter((el) => !el.closest(".react-flow__viewport, nav, .sr-only"))
+        .map((el) => el.getBoundingClientRect())
+        .filter((box) => box.width > 0 && box.right > innerWidth + 1).length
+  )
+  expect(past).toBe(0)
+  await page.getByRole("button", { name: "Close settings" }).click()
+  await expect(settings(page)).toBeHidden()
+})
+
+test("workflow-editor: Only what is visible", async ({ page, add, api }) => {
+  const { now } = await edit(
+    page,
+    { add, api },
+    {
+      ...large,
+      steps: (large.steps as { start?: object }[]).map((s) =>
+        s.start ? { ...s, name: "Start" } : s
+      ),
+    }
+  )
+  expect((await now()).steps).toHaveLength(105)
+  await still(page)
+  const drawn = await canvas(page).locator(".react-flow__node").count()
+  expect(drawn).toBeGreaterThan(1)
+  expect(drawn).toBeLessThan(30)
+})

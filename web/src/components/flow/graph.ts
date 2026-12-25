@@ -2,7 +2,7 @@ import { Position, type Edge, type Node } from "@xyflow/react"
 import type { Card, Drawing } from "@/gen/factory/v1/drawing_pb"
 import type { Action, Document } from "@/gen/factory/v1/run_pb"
 import { StepState } from "@/gen/factory/v1/run_service_pb"
-import type { Group, Step, Workflow } from "@/gen/factory/v1/workflow_pb"
+import type { Box, Group, Step, Workflow } from "@/gen/factory/v1/workflow_pb"
 
 /** What a run shows on a step or on a folded group. */
 export type Shown = {
@@ -20,8 +20,6 @@ export type StepNode = Node<
     document?: Document
     run?: string
     problems?: string[]
-    /** Claude has just added it: its turn to appear. */
-    fresh?: number
   },
   "step"
 >
@@ -35,9 +33,8 @@ export type GroupNode = Node<
     at?: string
     /** A step is about to be dropped here. */
     over?: boolean
-    editable?: boolean
   },
-  "group"
+  "folder"
 >
 export type FlowNode = StepNode | GroupNode
 export type FlowLink = Edge<
@@ -45,11 +42,18 @@ export type FlowLink = Edge<
   "link"
 >
 
+/** Cards that are not at their place: being dragged, or on their way. */
+export type Boxes = Record<string, Pick<Box, "x" | "y" | "width" | "height">>
+
 const DOT = 12
 
 /** Size and handles of a card, so that the canvas can skip drawing those that are off screen. */
-function placed(card: Card, takesLinks: boolean) {
-  const { x = 0, y = 0, width = 0, height = 0 } = card.box ?? {}
+function placed(
+  card: Card,
+  takesLinks: boolean,
+  box: Boxes[string] | undefined
+) {
+  const { x = 0, y = 0, width = 0, height = 0 } = box ?? card.box ?? {}
   const dot = { width: DOT, height: DOT }
   return {
     position: { x, y },
@@ -84,6 +88,7 @@ function placed(card: Card, takesLinks: boolean) {
 export function stepNodes(
   workflow: Workflow,
   drawing: Drawing,
+  boxes: Boxes,
   show: (step: Step) => Partial<StepNode["data"]>
 ) {
   return workflow.steps.flatMap((step): StepNode[] => {
@@ -94,8 +99,9 @@ export function stepNodes(
       {
         id: step.id,
         type: "step",
-        ...placed(card, step.kind.case !== "start"),
+        ...placed(card, step.kind.case !== "start", boxes[step.id]),
         ariaLabel: step.name,
+        deletable: step.kind.case !== "start",
         // What pops beside a step covers its neighbours.
         zIndex: data.live ? 2 : data.document ? 1 : 0,
         data,
@@ -107,6 +113,7 @@ export function stepNodes(
 export function groupNodes(
   workflow: Workflow,
   drawing: Drawing,
+  boxes: Boxes,
   show: (group: Group, steps: Step[]) => Partial<GroupNode["data"]>
 ) {
   return workflow.groups.flatMap((group): GroupNode[] => {
@@ -117,8 +124,8 @@ export function groupNodes(
     return [
       {
         id: group.id,
-        type: "group",
-        ...placed(card, group.folded),
+        type: "folder",
+        ...placed(card, group.folded, boxes[group.id]),
         ariaLabel: group.name || "Group",
         dragHandle: ".group-head",
         selectable: false,

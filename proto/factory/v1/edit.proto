@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+package factory.v1;
+
+import "factory/v1/workflow.proto";
+
+option go_package = "github.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1";
+
+// Edit is one change to a workflow.
+message Edit {
+  oneof change {
+    Rename rename = 1;
+    AddStep add_step = 2;
+    // Replaces the name, the note and the settings of a step.
+    Step set_step = 3;
+    // Makes an output lead to a step, or nowhere when `to` is empty.
+    Link link = 4;
+    Steps remove = 5;
+    Steps duplicate = 6;
+    Move move = 7;
+    Tidy tidy = 8;
+    AddGroup add_group = 9;
+    SetGroup set_group = 10;
+    // Removes the frame, and keeps its steps.
+    string ungroup = 11;
+  }
+}
+
+message Rename {
+  optional string name = 1;
+  optional string description = 2;
+}
+
+message AddStep {
+  // Its settings are the usual ones when it has only a kind.
+  Step step = 1;
+  oneof link {
+    // Goes on this link, between its two steps.
+    Output on = 2;
+    // Follows this output.
+    Output after = 3;
+  }
+
+  message Output {
+    string step = 1;
+    string output = 2;
+  }
+}
+
+message Steps {
+  repeated string ids = 1;
+}
+
+message Move {
+  // Places of steps and groups, by identifier.
+  map<string, Point> places = 1;
+}
+
+message Tidy {}
+
+message AddGroup {
+  repeated string steps = 1;
+  // Where the group is, when it has no step.
+  Point at = 2;
+}
+
+message SetGroup {
+  string id = 1;
+  optional string name = 2;
+  optional bool folded = 3;
+}

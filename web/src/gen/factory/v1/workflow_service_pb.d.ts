@@ -6,6 +6,7 @@ import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobu
 import type { Message } from "@bufbuild/protobuf";
 import type { Workflow } from "./workflow_pb";
 import type { Drawing } from "./drawing_pb";
+import type { Edit } from "./edit_pb";
 
 /**
  * Describes the file factory/v1/workflow_service.proto.
@@ -53,6 +54,23 @@ export declare type WatchWorkflowResponse = Message<"factory.v1.WatchWorkflowRes
    * @generated from field: factory.v1.Drawing drawing = 4;
    */
   drawing?: Drawing | undefined;
+
+  /**
+   * Goes up at each change, so that the page knows which of its changes are in.
+   *
+   * @generated from field: uint32 version = 5;
+   */
+  version: number;
+
+  /**
+   * @generated from field: bool can_undo = 6;
+   */
+  canUndo: boolean;
+
+  /**
+   * @generated from field: bool can_redo = 7;
+   */
+  canRedo: boolean;
 };
 
 /**
@@ -291,6 +309,115 @@ export declare type RestoreWorkflowResponse = Message<"factory.v1.RestoreWorkflo
 export declare const RestoreWorkflowResponseSchema: GenMessage<RestoreWorkflowResponse>;
 
 /**
+ * @generated from message factory.v1.EditWorkflowRequest
+ */
+export declare type EditWorkflowRequest = Message<"factory.v1.EditWorkflowRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: factory.v1.Edit edit = 2;
+   */
+  edit?: Edit | undefined;
+
+  /**
+   * Changes that follow each other in the same gesture, such as typing in a field, are undone together.
+   *
+   * @generated from field: string gesture = 3;
+   */
+  gesture: string;
+};
+
+/**
+ * Describes the message factory.v1.EditWorkflowRequest.
+ * Use `create(EditWorkflowRequestSchema)` to create a new message.
+ */
+export declare const EditWorkflowRequestSchema: GenMessage<EditWorkflowRequest>;
+
+/**
+ * @generated from message factory.v1.EditWorkflowResponse
+ */
+export declare type EditWorkflowResponse = Message<"factory.v1.EditWorkflowResponse"> & {
+  /**
+   * The first version that has the change.
+   *
+   * @generated from field: uint32 version = 1;
+   */
+  version: number;
+
+  /**
+   * Steps and groups added by the change.
+   *
+   * @generated from field: repeated string added = 2;
+   */
+  added: string[];
+};
+
+/**
+ * Describes the message factory.v1.EditWorkflowResponse.
+ * Use `create(EditWorkflowResponseSchema)` to create a new message.
+ */
+export declare const EditWorkflowResponseSchema: GenMessage<EditWorkflowResponse>;
+
+/**
+ * @generated from message factory.v1.UndoEditRequest
+ */
+export declare type UndoEditRequest = Message<"factory.v1.UndoEditRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message factory.v1.UndoEditRequest.
+ * Use `create(UndoEditRequestSchema)` to create a new message.
+ */
+export declare const UndoEditRequestSchema: GenMessage<UndoEditRequest>;
+
+/**
+ * @generated from message factory.v1.UndoEditResponse
+ */
+export declare type UndoEditResponse = Message<"factory.v1.UndoEditResponse"> & {
+};
+
+/**
+ * Describes the message factory.v1.UndoEditResponse.
+ * Use `create(UndoEditResponseSchema)` to create a new message.
+ */
+export declare const UndoEditResponseSchema: GenMessage<UndoEditResponse>;
+
+/**
+ * @generated from message factory.v1.RedoEditRequest
+ */
+export declare type RedoEditRequest = Message<"factory.v1.RedoEditRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message factory.v1.RedoEditRequest.
+ * Use `create(RedoEditRequestSchema)` to create a new message.
+ */
+export declare const RedoEditRequestSchema: GenMessage<RedoEditRequest>;
+
+/**
+ * @generated from message factory.v1.RedoEditResponse
+ */
+export declare type RedoEditResponse = Message<"factory.v1.RedoEditResponse"> & {
+};
+
+/**
+ * Describes the message factory.v1.RedoEditResponse.
+ * Use `create(RedoEditResponseSchema)` to create a new message.
+ */
+export declare const RedoEditResponseSchema: GenMessage<RedoEditResponse>;
+
+/**
  * @generated from enum factory.v1.SaveState
  */
 export enum SaveState {
@@ -403,6 +530,34 @@ export declare const WorkflowService: GenService<{
     methodKind: "unary";
     input: typeof RestoreWorkflowRequestSchema;
     output: typeof RestoreWorkflowResponseSchema;
+  },
+  /**
+   * EditWorkflow makes one change and saves it.
+   *
+   * @generated from rpc factory.v1.WorkflowService.EditWorkflow
+   */
+  editWorkflow: {
+    methodKind: "unary";
+    input: typeof EditWorkflowRequestSchema;
+    output: typeof EditWorkflowResponseSchema;
+  },
+  /**
+   * UndoEdit goes back before the last change, whoever made it.
+   *
+   * @generated from rpc factory.v1.WorkflowService.UndoEdit
+   */
+  undoEdit: {
+    methodKind: "unary";
+    input: typeof UndoEditRequestSchema;
+    output: typeof UndoEditResponseSchema;
+  },
+  /**
+   * @generated from rpc factory.v1.WorkflowService.RedoEdit
+   */
+  redoEdit: {
+    methodKind: "unary";
+    input: typeof RedoEditRequestSchema;
+    output: typeof RedoEditResponseSchema;
   },
 }>;
 

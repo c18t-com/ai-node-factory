@@ -41,6 +41,8 @@ type Library struct {
 	onDisk  map[string]onDisk
 	changed chan struct{}
 	closed  bool
+	// version is the last one given to a workflow.
+	version uint32
 }
 
 // opened is a workflow as this session sees it.
@@ -52,6 +54,12 @@ type opened struct {
 	retrying bool
 	// toAccept holds the commands that the developer did not write and has not accepted yet.
 	toAccept []string
+	// past and future are the versions that undo and redo give back, the closest one last.
+	past, future []*factoryv1.Workflow
+	// gesture is the one that the last change is part of.
+	gesture string
+	// version goes up at each change, and is never given twice.
+	version uint32
 	// watched counts the pages that show it: its content only changes under their eyes when they ask for it.
 	watched int
 }
@@ -136,6 +144,9 @@ type View struct {
 	Workflow *factoryv1.Workflow
 	Problems []*factoryv1.Problem
 	State    factoryv1.SaveState
+	// Version goes up at each change.
+	Version          uint32
+	CanUndo, CanRedo bool
 }
 
 // Get gives a workflow, and a channel closed at the next change of any workflow in this session.
@@ -146,7 +157,10 @@ func (l *Library) Get(id string) (View, <-chan struct{}, error) {
 	if err != nil {
 		return View{}, nil, err
 	}
-	return View{Workflow: o.now, Problems: workflow.Problems(o.now, l.find), State: o.state}, l.changed, nil
+	return View{
+		Workflow: o.now, Problems: workflow.Problems(o.now, l.find), State: o.state,
+		Version: o.version, CanUndo: len(o.past) > 0, CanRedo: len(o.future) > 0,
+	}, l.changed, nil
 }
 
 // Watch keeps the version of this session while a page shows it, until stop is called.
@@ -164,6 +178,10 @@ func (l *Library) Watch(id string) (stop func(), err error) {
 		defer l.mu.Unlock()
 		if o := l.opened[id]; o != nil {
 			o.watched--
+			if o.watched == 0 {
+				// The editor was left.
+				o.past, o.future = nil, nil
+			}
 			l.forget(id)
 		}
 	}, nil
@@ -239,6 +257,7 @@ func (l *Library) open(id string) (*opened, error) {
 	}
 	o := &opened{
 		now: w, revision: revision, state: factoryv1.SaveState_SAVE_STATE_SAVED, toAccept: l.onDisk[id].file.ToAccept,
+		version: l.version,
 	}
 	l.opened[id] = o
 	return o, nil
@@ -247,30 +266,40 @@ func (l *Library) open(id string) (*opened, error) {
 // Edit changes a workflow and saves it. A change that is refused leaves the workflow as it was; one that cannot be
 // saved is kept, and State says so.
 func (l *Library) Edit(id string, change func(*factoryv1.Workflow) error) error {
-	return l.edit(id, change, false)
+	_, err := l.EditInGesture(id, "", change)
+	return err
+}
+
+// EditInGesture is Edit for a change that is undone with the others of the same gesture. It gives the version that has
+// the change.
+func (l *Library) EditInGesture(id, gesture string, change func(*factoryv1.Workflow) error) (uint32, error) {
+	return l.edit(id, gesture, change, false)
 }
 
 // EditForClaude is Edit for a change that Claude makes: its new commands are to be accepted before they run.
 func (l *Library) EditForClaude(id string, change func(*factoryv1.Workflow) error) error {
-	return l.edit(id, change, true)
+	_, err := l.edit(id, "", change, true)
+	return err
 }
 
-func (l *Library) edit(id string, change func(*factoryv1.Workflow) error, byClaude bool) error {
+func (l *Library) edit(
+	id, gesture string, change func(*factoryv1.Workflow) error, byClaude bool,
+) (version uint32, err error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	o, err := l.open(id)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	next := proto.CloneOf(o.now)
 	if err := change(next); err != nil {
-		return err
+		return 0, err
 	}
 	if err := workflow.Validate(next); err != nil {
-		return err
+		return 0, err
 	}
 	if proto.Equal(next, o.now) {
-		return nil
+		return o.version, nil
 	}
 	if byClaude {
 		before := workflow.FreeCommands(o.now)
@@ -280,7 +309,44 @@ func (l *Library) edit(id string, change func(*factoryv1.Workflow) error, byClau
 			}
 		}
 	}
+	if gesture == "" || gesture != o.gesture {
+		o.past = append(o.past, o.now)
+	}
+	o.gesture, o.future = gesture, nil
 	o.now = next
+	l.version++
+	o.version = l.version
+	l.save(id, o)
+	return o.version, nil
+}
+
+// Undo goes back before the last change, if there is one.
+func (l *Library) Undo(id string) error {
+	return l.travel(id, func(o *opened) (from, to *[]*factoryv1.Workflow) { return &o.past, &o.future })
+}
+
+// Redo makes again the last change that was undone, if there is one.
+func (l *Library) Redo(id string) error {
+	return l.travel(id, func(o *opened) (from, to *[]*factoryv1.Workflow) { return &o.future, &o.past })
+}
+
+func (l *Library) travel(id string, way func(*opened) (from, to *[]*factoryv1.Workflow)) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	o, err := l.open(id)
+	if err != nil {
+		return err
+	}
+	from, to := way(o)
+	last := len(*from) - 1
+	if last < 0 {
+		return nil
+	}
+	*to = append(*to, o.now)
+	o.now, *from = (*from)[last], (*from)[:last]
+	o.gesture = ""
+	l.version++
+	o.version = l.version
 	l.save(id, o)
 	return nil
 }
@@ -335,9 +401,10 @@ func (l *Library) reload(id string) error {
 	if o := l.opened[id]; o != nil {
 		watched = o.watched
 	}
+	l.version++
 	l.opened[id] = &opened{
 		now: w, revision: revision, state: factoryv1.SaveState_SAVE_STATE_SAVED, toAccept: l.onDisk[id].file.ToAccept,
-		watched: watched,
+		watched: watched, version: l.version,
 	}
 	l.tell()
 	return nil

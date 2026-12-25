@@ -1,36 +1,774 @@
-import { ReactFlow, ReactFlowProvider } from "@xyflow/react"
-import { useEffect, useState } from "react"
+import {
+  MiniMap,
+  Panel,
+  ReactFlow,
+  ReactFlowProvider,
+  useReactFlow,
+  type NodeChangeset,
+} from "@xyflow/react"
+import {
+  Copy,
+  Download,
+  Folder,
+  LayoutGrid,
+  MoreHorizontal,
+  Play,
+  Redo2,
+  Trash2,
+  TriangleAlert,
+  Undo2,
+} from "lucide-react"
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ComponentProps,
+  type DragEvent,
+} from "react"
+import { toast } from "sonner"
+import { useStore } from "zustand"
 import { Button } from "@/components/ui/button"
-import type { WatchWorkflowResponse } from "@/gen/factory/v1/workflow_service_pb"
-import { to } from "@/lib/address"
-import { follow, isGone, workflows } from "@/lib/server"
-import { groupNodes, links, stepNodes } from "./flow/graph"
-import { Obstacles } from "./flow/link"
-import { markZoom } from "./flow/find"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import type { Step, Workflow } from "@/gen/factory/v1/workflow_pb"
+import {
+  SaveState,
+  type WatchWorkflowResponse,
+} from "@/gen/factory/v1/workflow_service_pb"
+import { go, to } from "@/lib/address"
+import { newGesture, openWorkflow, type Editor } from "@/lib/editor"
+import { send, workflows } from "@/lib/server"
+import { useFrozen } from "@/lib/session"
+import type { Tile } from "@/lib/steps"
+import { Find, markZoom } from "./flow/find"
+import { useComings, useGlide } from "./flow/glide"
+import {
+  groupNodes,
+  links,
+  stepNodes,
+  type Boxes,
+  type FlowLink,
+  type FlowNode,
+} from "./flow/graph"
+import { GroupTools } from "./flow/group-card"
+import { LinkTools, Obstacles } from "./flow/link"
+import { DRAG, Palette } from "./flow/palette"
+import { Picker, type StepTile } from "./flow/picker"
 import { MIN_ZOOM, Zoom } from "./flow/zoom"
-import { Notice, TopBar } from "./frame"
+import { Actions, Banner, Notice, TopBar } from "./frame"
 import { Dots, edgeTypes, nodeTypes } from "./run-map"
+import { Settings, useSettingsWidth } from "./settings"
+import { chooseWorkflow, deleteWorkflow } from "./workflows"
 
-function useWorkflow(id: string) {
-  const [view, setView] = useState<WatchWorkflowResponse>()
-  const [gone, setGone] = useState(false)
-  useEffect(
-    () =>
-      follow(
-        (options) => workflows.watchWorkflow({ id }, options),
-        setView,
-        (why) => {
-          setGone(isGone(why))
-          return !isGone(why)
-        }
-      ),
-    [id]
+const MAX_ZOOM = 1.6
+const GRID = 8
+/** From the pointer to the corner of the step that it holds. */
+const HELD = { x: 100, y: 24 }
+const LEAVING = 200
+
+type Place = { x: number; y: number }
+type Output = { step: string; output: string }
+type From = { case: "on" | "after"; value: Output }
+type Picking = Place & { at: Place; from: From }
+
+const onGrid = ({ x, y }: Place) => ({
+  x: Math.round(x / GRID) * GRID,
+  y: Math.round(y / GRID) * GRID,
+})
+
+const under = (x: number, y: number, selector: string) =>
+  document
+    .elementsFromPoint(x, y)
+    .map((el) => el.closest<HTMLElement>(selector))
+    .find(Boolean)?.dataset.id
+
+function IconAction({
+  label,
+  keys,
+  ...props
+}: { label: string; keys?: string } & ComponentProps<typeof Button>) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={label} {...props} />
+      </TooltipTrigger>
+      <TooltipContent>
+        {label}
+        {keys && <span className="ml-2 opacity-60">{keys}</span>}
+      </TooltipContent>
+    </Tooltip>
   )
-  return { view, gone }
+}
+
+/** Says that the work is not on the disk, and what the developer can do about it. */
+function SaveBanner({ id, state }: { id: string; state: SaveState }) {
+  return (
+    <Banner>
+      {state === SaveState.CHANGED_ELSEWHERE && (
+        <>
+          <TriangleAlert className="size-4 shrink-0 text-you" />
+          <span className="flex-1">
+            This workflow was changed in another session. Your changes are not
+            saved.
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void send(workflows.loadOtherVersion({ id }))}
+          >
+            Load the other version
+          </Button>
+          <Button
+            size="sm"
+            onClick={async () => {
+              const copy = await send(workflows.keepAsCopy({ id }))
+              if (copy) go({ name: "workflow", id: copy.id })
+            }}
+          >
+            <Copy />
+            Keep mine as a copy
+          </Button>
+        </>
+      )}
+    </Banner>
+  )
+}
+
+async function download({ id, name }: Workflow) {
+  const exported = await send(workflows.exportWorkflow({ id }))
+  if (!exported) return
+  const a = document.createElement("a")
+  a.href = URL.createObjectURL(
+    new Blob([new Uint8Array(exported.file)], { type: "application/json" })
+  )
+  a.download = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "workflow"}.json`
+  a.click()
+  URL.revokeObjectURL(a.href)
+  toast.success("Workflow exported")
+}
+
+function Bar({
+  editor,
+  workflow,
+  view,
+  onShow,
+}: {
+  editor: Editor
+  workflow: Workflow
+  view: WatchWorkflowResponse
+  onShow: (step: string) => void
+}) {
+  const [gesture, setGesture] = useState("")
+  const { id, name, steps } = workflow
+  const { problems } = view
+  return (
+    <TopBar>
+      <h1 className="sr-only">{name || "Untitled"}</h1>
+      <Actions>
+        <input
+          aria-label="Workflow name"
+          value={name}
+          placeholder="Untitled"
+          onFocus={() => setGesture(newGesture())}
+          onChange={(e) => void editor.rename(e.target.value, gesture)}
+          className="field-sizing-content max-w-80 min-w-24 shrink rounded-md px-2 py-1 text-sm font-medium outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      </Actions>
+      <span role="status" className="text-sm whitespace-nowrap text-you">
+        {view.saveState === SaveState.NOT_SAVED && (
+          <span className="animate-in duration-200 fade-in">Not saved</span>
+        )}
+      </span>
+      <div className="ml-auto flex items-center gap-1">
+        {problems.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                className="animate-in text-you duration-200 fade-in"
+              >
+                <TriangleAlert />
+                {problems.length} to fix
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-80">
+              {problems.map((p) => (
+                <DropdownMenuItem
+                  key={p.stepId + p.text}
+                  onSelect={() => onShow(p.stepId)}
+                  className="block"
+                >
+                  <span className="block font-medium">
+                    {steps.find((s) => s.id === p.stepId)?.name || "Untitled"}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {p.text}
+                  </span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        <Find steps={steps} onPick={onShow} />
+        <Actions>
+          <IconAction
+            label="Undo"
+            keys="⌘Z"
+            disabled={!view.canUndo}
+            onClick={editor.undo}
+          >
+            <Undo2 />
+          </IconAction>
+          <IconAction
+            label="Redo"
+            keys="⇧⌘Z"
+            disabled={!view.canRedo}
+            onClick={editor.redo}
+          >
+            <Redo2 />
+          </IconAction>
+          <IconAction
+            label="Tidy up"
+            onClick={() => void editor.edit({ case: "tidy", value: {} })}
+          >
+            <LayoutGrid />
+          </IconAction>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="More actions">
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => void download(workflow)}>
+                <Download />
+                Export as JSON
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => {
+                  go({ name: "workflows" })
+                  void deleteWorkflow(id, name)
+                }}
+              >
+                <Trash2 />
+                Delete workflow
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button
+            className="ml-2"
+            disabled={problems.length > 0}
+            onClick={() => chooseWorkflow(id)}
+          >
+            <Play />
+            Run it
+          </Button>
+        </Actions>
+      </div>
+    </TopBar>
+  )
+}
+
+/** Keeps the settings on screen while they go away. */
+function SettingsPanel({
+  step,
+  ...props
+}: Omit<ComponentProps<typeof Settings>, "step" | "isLeaving"> & {
+  step: Step | undefined
+}) {
+  const [last, setLast] = useState(step)
+  if (step && step !== last) setLast(step)
+  useEffect(() => {
+    if (step) return
+    const timer = setTimeout(() => setLast(undefined), LEAVING)
+    return () => clearTimeout(timer)
+  }, [step])
+  const shown = step ?? last
+  if (!shown) return null
+  return <Settings key={shown.id} step={shown} isLeaving={!step} {...props} />
+}
+
+function Canvas({
+  editor,
+  workflow,
+  view,
+}: {
+  editor: Editor
+  workflow: Workflow
+  view: WatchWorkflowResponse
+}) {
+  const { drawing, problems } = view
+  const flow = useReactFlow<FlowNode, FlowLink>()
+  const frozen = useFrozen()
+  const area = useRef<HTMLDivElement>(null)
+  const settings = useSettingsWidth()
+  const { boxes, glide } = useGlide(drawing)
+  const [selected, setSelected] = useState<string[]>([])
+  const [selectedLinks, setSelectedLinks] = useState<string[]>([])
+  const [hovered, setHovered] = useState<string>()
+  const [over, setOver] = useState<string>()
+  const [picking, setPicking] = useState<Picking>()
+  const [going, setGoing] = useState<string>()
+  const [naming, setNaming] = useState("")
+
+  const chosen = workflow.steps.filter((s) => selected.includes(s.id))
+  const only = chosen.length === 1 ? chosen[0] : undefined
+  const problemsOf = (id: string) =>
+    problems.filter((p) => p.stepId === id).map((p) => p.text)
+  const now = {
+    nodes: drawing
+      ? [
+          ...groupNodes(workflow, drawing, boxes, (g) => ({
+            over: g.id === over,
+          })),
+          ...stepNodes(workflow, drawing, boxes, (s) => ({
+            problems: problemsOf(s.id),
+          })).map((n) => ({ ...n, selected: selected.includes(n.id) })),
+        ]
+      : [],
+    edges: drawing
+      ? links(drawing).map((l) => ({
+          ...l,
+          selected: selectedLinks.includes(l.id),
+        }))
+      : [],
+  }
+  const { nodes, edges } = useComings<FlowNode, FlowLink>(now, drawing)
+
+  const add = async (tile: Tile, at: Place | undefined, from?: From) => {
+    const position = at && onGrid(at)
+    const done = await editor.edit(
+      tile === "group"
+        ? { case: "addGroup", value: { at: position } }
+        : {
+            case: "addStep",
+            value: {
+              step: {
+                kind: { case: tile, value: {} } as Step["kind"],
+                position,
+              },
+              link: from,
+            },
+          }
+    )
+    if (done && tile !== "group") setSelected(done.added)
+  }
+  const group = () => {
+    if (chosen.length === 0) return
+    setSelected([])
+    void editor.edit({
+      case: "addGroup",
+      value: { steps: chosen.map((s) => s.id) },
+    })
+  }
+  const duplicate = async () => {
+    const done = await editor.edit({
+      case: "duplicate",
+      value: { ids: chosen.map((s) => s.id) },
+    })
+    if (done?.added.length) setSelected(done.added)
+  }
+  const remove = (steps: string[], removed: string[] = []) => {
+    const gesture = newGesture()
+    for (const id of removed) {
+      const link = workflow.links.find((l) => `${l.from}.${l.output}` === id)
+      if (link) void editor.link(link.from, link.output, "", gesture)
+    }
+    if (steps.length > 0)
+      void editor.edit({ case: "remove", value: { ids: steps } }, gesture)
+  }
+  const outputOf = (link: string): Output | undefined => {
+    const found = edges.find((e) => e.id === link)
+    return found && { step: found.source, output: found.sourceHandle ?? "" }
+  }
+
+  /** Brings a step into the part of the canvas that no panel covers. */
+  const show = (id: string) => {
+    const folded = workflow.groups.find((g) => g.folded && g.steps.includes(id))
+    if (folded)
+      void editor.edit({
+        case: "setGroup",
+        value: { id: folded.id, folded: false },
+      })
+    setSelected([id])
+    setGoing(id)
+  }
+  const target = going ? drawing?.cards[going]?.box : undefined
+  const goTo = useEffectEvent(({ x, y, width, height }: Boxes[string]) => {
+    if (!area.current) return
+    const covered = matchMedia("(width < 64rem)").matches ? settings.width : 0
+    const free = area.current.clientWidth - covered
+    const zoom = Math.min(1, (free - 48) / width)
+    void flow.setViewport(
+      {
+        x: free / 2 - (x + width / 2) * zoom,
+        y: area.current.clientHeight / 2 - (y + height / 2) * zoom,
+        zoom,
+      },
+      {
+        duration: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? 0
+          : 400,
+      }
+    )
+    setGoing(undefined)
+  })
+  useEffect(() => {
+    if (target) goTo(target)
+  }, [target])
+
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    const isElsewhere =
+      e.target instanceof Element &&
+      e.target.closest("input,textarea,[role=dialog]")
+    if (frozen || isElsewhere || !(e.metaKey || e.ctrlKey)) return
+    const act = {
+      z: () => (e.shiftKey ? editor.redo() : editor.undo()),
+      d: duplicate,
+      g: group,
+    }[e.key.toLowerCase()]
+    if (!act) return
+    e.preventDefault()
+    void act()
+  })
+  useEffect(() => {
+    const listen = (e: KeyboardEvent) => onKey(e)
+    window.addEventListener("keydown", listen)
+    return () => window.removeEventListener("keydown", listen)
+  }, [])
+
+  const drop = async (places: Record<string, Place>, gesture: string) => {
+    setOver(undefined)
+    const done = await editor.edit({ case: "move", value: { places } }, gesture)
+    if (done) await editor.shown(done.version)
+    glide.release()
+  }
+  const onNodesChange = (changes: NodeChangeset<FlowNode>) => {
+    const next = new Set(selected)
+    const moved: Record<string, Place> = {}
+    let isOver = false
+    for (const { id } of nodes)
+      for (const c of changes.getForNode(id)) {
+        if (c.type === "select") next[c.selected ? "add" : "delete"](id)
+        if (c.type !== "position" || !c.position) continue
+        moved[id] = c.position
+        if (!c.dragging) isOver = true
+      }
+    if (next.size !== selected.length || selected.some((id) => !next.has(id)))
+      setSelected([...next])
+    const ids = Object.keys(moved)
+    if (ids.length === 0) return
+    const held: Boxes = {}
+    const hold = (id: string, x: number, y: number) => {
+      const box = glide.boxOf(id)
+      if (box) held[id] = { ...box, x, y }
+    }
+    for (const id of ids) {
+      const { x, y } = moved[id]
+      // The steps of a group go with it.
+      const from = glide.boxOf(id)
+      for (const inside of workflow.groups.find((g) => g.id === id)?.steps ??
+        []) {
+        const box = glide.boxOf(inside)
+        if (from && box) hold(inside, box.x + x - from.x, box.y + y - from.y)
+      }
+      hold(id, x, y)
+    }
+    glide.hold(held)
+    // Moves made with the arrows are undone together.
+    if (isOver) void drop(moved, `move ${ids.join(" ")}`)
+  }
+  /** The group that a step would join, or stay in. */
+  const groupUnder = (id: string) => {
+    const box = glide.boxOf(id)
+    if (!box) return
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+    return workflow.groups.findLast((g) => {
+      const frame = glide.boxOf(g.id)
+      return (
+        frame &&
+        x > frame.x &&
+        x < frame.x + frame.width &&
+        y > frame.y &&
+        y < frame.y + frame.height
+      )
+    })?.id
+  }
+
+  const addInView = (tile: Tile) => {
+    const box = area.current?.getBoundingClientRect()
+    if (!box) return
+    void add(
+      tile,
+      flow.screenToFlowPosition({
+        x: box.x + box.width / 2 - HELD.x,
+        y: box.y + box.height / 2 - HELD.y,
+      })
+    )
+  }
+  const dropTile = (e: DragEvent) => {
+    const tile = e.dataTransfer.getData(DRAG) as Tile | ""
+    if (!tile) return
+    e.preventDefault()
+    setHovered(undefined)
+    const link = under(e.clientX, e.clientY, ".react-flow__edge")
+    const on = link && tile !== "group" ? outputOf(link) : undefined
+    void add(
+      tile,
+      flow.screenToFlowPosition({
+        x: e.clientX - HELD.x,
+        y: e.clientY - HELD.y,
+      }),
+      on && { case: "on", value: on }
+    )
+  }
+  const openOnStart = () => {
+    const start = workflow.steps.find((s) => s.kind.case === "start")
+    const box = start && drawing?.cards[start.id]?.box
+    if (!box || !area.current) return
+    const { clientWidth, clientHeight } = area.current
+    const zoom = 0.8
+    void flow.setViewport({
+      x: clientWidth / 2 - (box.x + box.width / 2) * zoom,
+      y: Math.min(48, clientHeight / 4) - box.y * zoom,
+      zoom,
+    })
+  }
+  const close = () => {
+    setSelected([])
+    if (only)
+      area.current
+        ?.querySelector<HTMLElement>(`[data-id="${CSS.escape(only.id)}"]`)
+        ?.focus()
+  }
+
+  return (
+    <>
+      <Bar editor={editor} workflow={workflow} view={view} onShow={show} />
+      <SaveBanner id={workflow.id} state={view.saveState} />
+      <main className="relative flex min-h-0 flex-1">
+        <div ref={area} className="relative min-w-0 flex-1">
+          <LinkTools
+            value={
+              frozen
+                ? null
+                : {
+                    hovered,
+                    hover: setHovered,
+                    insert: (link, x, y) => {
+                      const on = outputOf(link)
+                      if (!on) return
+                      setPicking({
+                        x,
+                        y,
+                        at: flow.screenToFlowPosition({ x, y }),
+                        from: { case: "on", value: on },
+                      })
+                    },
+                    remove: (link) => remove([], [link]),
+                  }
+            }
+          >
+            <GroupTools
+              value={{
+                fold: (id, folded) =>
+                  void editor.edit({ case: "setGroup", value: { id, folded } }),
+                startNaming: () => setNaming(newGesture()),
+                rename: (id, name) => void editor.renameGroup(id, name, naming),
+                ungroup: (id) =>
+                  void editor.edit({ case: "ungroup", value: id }),
+              }}
+            >
+              <ReactFlow
+                aria-label="Steps of the workflow"
+                nodes={nodes}
+                edges={edges}
+                onlyRenderVisibleElements
+                nodeTypes={nodeTypes}
+                edgeTypes={edgeTypes}
+                nodesDraggable={!frozen}
+                nodesConnectable={!frozen}
+                onNodesChange={onNodesChange}
+                onNodeDrag={(_, node) =>
+                  setOver(
+                    node.type === "step" ? groupUnder(node.id) : undefined
+                  )
+                }
+                onEdgesChange={(changes) =>
+                  setSelectedLinks((before) => {
+                    const next = new Set(before)
+                    for (const { id } of edges)
+                      for (const c of changes.getForEdge(id))
+                        if (c.type === "select")
+                          next[c.selected ? "add" : "delete"](id)
+                    return [...next]
+                  })
+                }
+                // The server removes them.
+                onBeforeDelete={async (gone) => {
+                  remove(
+                    gone.nodes.map((n) => n.id),
+                    gone.edges.filter((e) => e.selected).map((e) => e.id)
+                  )
+                  return false
+                }}
+                onConnect={(c) =>
+                  void editor.link(c.source, c.sourceHandle ?? "", c.target)
+                }
+                onReconnect={(old, c) => {
+                  const gesture = newGesture()
+                  if (
+                    old.source !== c.source ||
+                    old.sourceHandle !== c.sourceHandle
+                  )
+                    void editor.link(
+                      old.source,
+                      old.sourceHandle ?? "",
+                      "",
+                      gesture
+                    )
+                  void editor.link(
+                    c.source,
+                    c.sourceHandle ?? "",
+                    c.target,
+                    gesture
+                  )
+                }}
+                isValidConnection={(c) => c.source !== c.target}
+                onConnectEnd={(event, c) => {
+                  const { fromNode, fromHandle } = c
+                  if (c.isValid || fromHandle?.type !== "source" || !fromNode)
+                    return
+                  const { clientX: x, clientY: y } =
+                    "changedTouches" in event ? event.changedTouches[0] : event
+                  const from = {
+                    step: fromNode.id,
+                    output: fromHandle.id ?? "",
+                  }
+                  const card = under(x, y, ".react-flow__node")
+                  const step = workflow.steps.find((s) => s.id === card)
+                  // Dropping anywhere on a step is enough, no need to aim at its dot.
+                  if (step) {
+                    if (step.id !== from.step && step.kind.case !== "start")
+                      void editor.link(from.step, from.output, step.id)
+                    return
+                  }
+                  setPicking({
+                    x,
+                    y,
+                    at: flow.screenToFlowPosition({ x: x - 109, y }),
+                    from: { case: "after", value: from },
+                  })
+                }}
+                onEdgeMouseEnter={(_, e) => setHovered(e.id)}
+                onEdgeMouseLeave={() => setHovered(undefined)}
+                onDragOver={(e) => {
+                  if (!e.dataTransfer.types.includes(DRAG)) return
+                  e.preventDefault()
+                  e.dataTransfer.dropEffect = "copy"
+                  setHovered(under(e.clientX, e.clientY, ".react-flow__edge"))
+                }}
+                onDrop={dropTile}
+                connectionRadius={36}
+                // Beyond the dot of the step, which is above it.
+                reconnectRadius={20}
+                connectionLineStyle={{
+                  stroke: "var(--work)",
+                  strokeWidth: 2.5,
+                }}
+                deleteKeyCode={frozen ? null : ["Backspace", "Delete"]}
+                zoomOnDoubleClick={false}
+                panOnScroll
+                snapToGrid
+                snapGrid={[GRID, GRID]}
+                minZoom={MIN_ZOOM}
+                maxZoom={MAX_ZOOM}
+                onInit={openOnStart}
+                onMove={markZoom}
+              >
+                <Dots />
+                <Zoom maxZoom={MAX_ZOOM} />
+                <MiniMap
+                  pannable
+                  zoomable
+                  position="bottom-right"
+                  className="max-md:hidden"
+                  nodeBorderRadius={24}
+                  nodeColor={(n) =>
+                    n.zIndex === -1
+                      ? "color-mix(in oklch, var(--muted-foreground) 15%, transparent)"
+                      : "var(--muted-foreground)"
+                  }
+                  bgColor="var(--card)"
+                  maskColor="color-mix(in oklch, var(--canvas) 70%, transparent)"
+                />
+                <Panel position="top-left">
+                  <Actions>
+                    <Palette onAdd={addInView} />
+                  </Actions>
+                </Panel>
+                {chosen.length > 1 && (
+                  <Panel position="bottom-center">
+                    <Button
+                      variant="outline"
+                      className="animate-in bg-popover shadow-lg duration-200 fade-in slide-in-from-bottom-2"
+                      disabled={frozen}
+                      onClick={group}
+                    >
+                      <Folder />
+                      Group {chosen.length} steps
+                      <kbd className="ml-1 font-sans text-xs opacity-60">
+                        ⌘G
+                      </kbd>
+                    </Button>
+                  </Panel>
+                )}
+              </ReactFlow>
+            </GroupTools>
+          </LinkTools>
+        </div>
+        <Actions>
+          <SettingsPanel
+            editor={editor}
+            workflow={workflow}
+            step={only}
+            problems={only ? problemsOf(only.id) : []}
+            onDuplicate={() => void duplicate()}
+            onDelete={() => only && remove([only.id])}
+            onClose={close}
+          />
+        </Actions>
+      </main>
+      {picking && (
+        <Picker
+          x={picking.x}
+          y={picking.y}
+          onClose={() => setPicking(undefined)}
+          onPick={(kind: StepTile) => {
+            void add(kind, picking.at, picking.from)
+            setPicking(undefined)
+          }}
+        />
+      )}
+    </>
+  )
 }
 
 export function WorkflowScreen({ id }: { id: string }) {
-  const { view, gone } = useWorkflow(id)
+  const [editor] = useState(() => openWorkflow(id))
+  useEffect(() => editor.follow(), [editor])
+  const { view, workflow, gone } = useStore(editor.store)
   if (gone)
     return (
       <>
@@ -45,44 +783,17 @@ export function WorkflowScreen({ id }: { id: string }) {
         </Notice>
       </>
     )
-  const { workflow, drawing, problems = [] } = view ?? {}
-  return (
-    <>
+  if (!view || !workflow)
+    return (
       <TopBar>
-        <h1 className="truncate text-sm font-medium">{workflow?.name}</h1>
+        <h1 className="sr-only">Workflow</h1>
       </TopBar>
-      <main className="relative min-h-0 flex-1">
-        {workflow && drawing && (
-          <ReactFlowProvider>
-            <Obstacles>
-              <ReactFlow
-                aria-label="Steps of the workflow"
-                nodes={[
-                  ...groupNodes(workflow, drawing, () => ({})),
-                  ...stepNodes(workflow, drawing, (s) => ({
-                    problems: problems
-                      .filter((p) => p.stepId === s.id)
-                      .map((p) => p.text),
-                  })),
-                ]}
-                edges={links(drawing)}
-                onlyRenderVisibleElements
-                fitView
-                fitViewOptions={{ maxZoom: 0.9 }}
-                nodeTypes={nodeTypes}
-                edgeTypes={edgeTypes}
-                minZoom={MIN_ZOOM}
-                maxZoom={1.4}
-                onMove={markZoom}
-                panOnScroll
-              >
-                <Dots />
-                <Zoom maxZoom={1.4} />
-              </ReactFlow>
-            </Obstacles>
-          </ReactFlowProvider>
-        )}
-      </main>
-    </>
+    )
+  return (
+    <ReactFlowProvider>
+      <Obstacles>
+        <Canvas editor={editor} workflow={workflow} view={view} />
+      </Obstacles>
+    </ReactFlowProvider>
   )
 }

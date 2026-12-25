@@ -11,13 +11,14 @@ import { stateStyle, stateText } from "./step-card"
 
 export const GroupTools = createContext<{
   fold: (id: string, folded: boolean) => void
-  /** Only while editing. */
+  /** The next three are only there while editing. */
+  startNaming?: () => void
   rename?: (id: string, name: string) => void
   ungroup?: (id: string) => void
 }>({ fold: () => {} })
 
 function Name({ id, name }: { id: string; name: string }) {
-  const { rename } = useContext(GroupTools)
+  const { rename, startNaming } = useContext(GroupTools)
   if (!rename)
     return (
       <span className="block truncate text-sm leading-5 font-medium">
@@ -30,6 +31,7 @@ function Name({ id, name }: { id: string; name: string }) {
       autoFocus={!name}
       value={name}
       placeholder="Name this group"
+      onFocus={startNaming}
       onChange={(e) => rename(id, e.target.value)}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       className="nodrag field-sizing-content h-6 max-w-full min-w-16 rounded bg-transparent px-1 text-sm font-medium outline-none placeholder:text-muted-foreground hover:bg-accent focus-visible:bg-accent"
@@ -91,6 +93,18 @@ export const GroupCard = memo(function GroupCard({
       {folded ? <ChevronRight /> : <ChevronDown />}
     </Button>
   )
+  const remove = ungroup && (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      className="nodrag ml-auto text-muted-foreground"
+      aria-label={`Ungroup ${name || "group"}`}
+      title="Ungroup, the steps stay"
+      onClick={() => ungroup(id)}
+    >
+      <X />
+    </Button>
+  )
   if (!folded)
     return (
       <div
@@ -109,18 +123,7 @@ export const GroupCard = memo(function GroupCard({
           <span className="shrink-0 px-1 text-xs text-muted-foreground">
             {count}
           </span>
-          {ungroup && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="nodrag ml-auto text-muted-foreground"
-              aria-label={`Ungroup ${name || "group"}`}
-              title="Ungroup, the steps stay"
-              onClick={() => ungroup(id)}
-            >
-              <X />
-            </Button>
-          )}
+          {remove}
         </div>
         {steps.length === 0 && (
           <p className="px-4 pt-10 text-center text-sm text-muted-foreground">
@@ -177,7 +180,10 @@ export const GroupCard = memo(function GroupCard({
           </span>
           {toggle}
         </div>
-        <Kinds steps={steps} states={data.states} />
+        <div className="flex items-center">
+          <Kinds steps={steps} states={data.states} />
+          {remove}
+        </div>
         <span className="far-name" aria-hidden>
           {name || "Group"}
         </span>

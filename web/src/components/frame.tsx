@@ -37,6 +37,25 @@ export function TopBar({ children }: { children: ReactNode }) {
   )
 }
 
+/** Something to know about the whole screen, under its top bar. Without anything to say, it takes no room. */
+export const Banner = ({ children }: { children: ReactNode }) => (
+  <div
+    role="status"
+    className={cn(
+      "grid shrink-0 grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-out",
+      children && "grid-rows-[1fr]"
+    )}
+  >
+    <div className="overflow-hidden">
+      {children && (
+        <div className="flex items-center gap-2.5 border-b border-you/40 bg-you/10 px-4 py-2.5 text-sm text-foreground">
+          {children}
+        </div>
+      )}
+    </div>
+  </div>
+)
+
 const START = "/ai-node-factory:start"
 
 /** Says what keeps the page from working, and what to do about it. */
@@ -56,22 +75,14 @@ export function LinkState() {
       <>Claude is not listening. Type {start} in its session to resume.</>
     ) : undefined
   return (
-    <div
-      role="status"
-      className={cn(
-        "grid shrink-0 grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-out",
-        text && "grid-rows-[1fr]"
+    <Banner>
+      {text && (
+        <>
+          <Unplug className="size-4 shrink-0 text-you" />
+          <span>{text}</span>
+        </>
       )}
-    >
-      <div className="overflow-hidden">
-        {text && (
-          <p className="flex items-center gap-2.5 border-b border-you/40 bg-you/10 px-4 py-2.5 text-sm text-foreground">
-            <Unplug className="size-4 shrink-0 text-you" />
-            <span>{text}</span>
-          </p>
-        )}
-      </div>
-    </div>
+    </Banner>
   )
 }
 
