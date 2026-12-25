@@ -60,7 +60,7 @@ mise run trial     # a real Claude follows a path and draws ten workflows, on yo
 
 To use the plugin as built from the source, run `mise run build:here`, then start Claude Code in a project with `claude --plugin-dir /path/to/ai-node-factory/plugin`.
 
-To publish a version, start the `release` workflow on GitHub with its number, or run `gh workflow run release -f version=0.1.0`.
+Releases are made by [Release Please](https://github.com/googleapis/release-please). It keeps a pull request open with the next version and its changelog, worked out from the titles merged since the last one: `fix:` for a patch, `feat:` for a minor. Merging it publishes the version.
 
 `mise tasks` lists the others. What the product does is written in `openspec/specs`, and every scenario there has its test.
 
