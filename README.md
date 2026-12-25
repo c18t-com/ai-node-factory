@@ -63,3 +63,7 @@ mise run trial     # a real Claude follows a path and draws ten workflows, on yo
 ```
 
 `mise tasks` lists the others. What the product does is written in `openspec/specs`, and every scenario there has its test.
+
+## License
+
+[MIT](LICENSE)
