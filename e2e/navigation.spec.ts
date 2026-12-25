@@ -343,7 +343,10 @@ test("navigation: Theme of the system", async ({ page, claude }) => {
 
 test("navigation: Theme chosen", async ({ page, claude, open }) => {
   await page.emulateMedia({ colorScheme: "dark" })
+  // Nobody reloads the page before the choice has left it.
+  const kept = page.waitForResponse(/SetArrangement/)
   await page.getByRole("button", { name: "Light theme" }).click()
+  await kept
   await expect(page.locator("html")).not.toHaveClass(/dark/)
   await page.reload()
   await claude.close()
