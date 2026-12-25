@@ -136,28 +136,26 @@ func (o opened) wants(want *factoryv1.Workflow) {
 func TestUndo(t *testing.T) {
 	t.Run("workflow-editor: Each kind of change", func(t *testing.T) {
 		for name, e := range edits {
-			t.Run(name, func(t *testing.T) {
-				o := open(t)
-				before := o.now().Workflow
-				o.apply(e, "")
-				if proto.Equal(before, o.now().Workflow) {
-					t.Fatal("nothing changed")
-				}
-				o.do(o.Undo(o.id))
-				o.wants(before)
-			})
+			t.Log(name)
+			o := open(t)
+			before := o.now().Workflow
+			o.apply(e, "")
+			if proto.Equal(before, o.now().Workflow) {
+				t.Error("nothing changed")
+			}
+			o.do(o.Undo(o.id))
+			o.wants(before)
 		}
 	})
 	t.Run("workflow-editor: Redone", func(t *testing.T) {
 		for name, e := range edits {
-			t.Run(name, func(t *testing.T) {
-				o := open(t)
-				o.apply(e, "")
-				after := o.now().Workflow
-				o.do(o.Undo(o.id))
-				o.do(o.Redo(o.id))
-				o.wants(after)
-			})
+			t.Log(name)
+			o := open(t)
+			o.apply(e, "")
+			after := o.now().Workflow
+			o.do(o.Undo(o.id))
+			o.do(o.Redo(o.id))
+			o.wants(after)
 		}
 	})
 	t.Run("workflow-editor: New change after an undo", func(t *testing.T) {
