@@ -2,7 +2,7 @@ name: ci
 
 on:
   pull_request:
-  # For the release PR, started by release.yml.
+  # For the PRs of the robots, started by release.yml and dependabot.yml.
   workflow_dispatch:
 
 permissions:

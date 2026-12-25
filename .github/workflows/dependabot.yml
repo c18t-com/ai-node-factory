@@ -1,0 +1,45 @@
+name: dependabot
+
+on:
+  pull_request:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  # GitHub merges the PR once ci passes.
+  merge:
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - run: gh pr merge "$PR" --auto --squash
+        env:
+          PR: ${{ github.event.pull_request.number }}
+
+  # main only takes a PR that is up to date with it, so each merge leaves the others behind.
+  # One at a time: updating them all would run ci again for each one after every merge.
+  update:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: read
+    steps:
+      - run: |
+          branch=$(gh pr list --app dependabot --json headRefName,mergeStateStatus,autoMergeRequest \
+            --jq '[.[] | select(.mergeStateStatus == "BEHIND" and .autoMergeRequest)] | last | .headRefName // empty')
+          [ -n "$branch" ] || exit 0
+          # With these words, Dependabot can still rebase its branch.
+          gh api "repos/$GH_REPO/merges" -f base="$branch" -f head=main -f commit_message="Merge main [dependabot skip]" --silent
+          # GitHub does not start ci by itself on what a workflow pushes.
+          gh workflow run ci --ref "$branch"
