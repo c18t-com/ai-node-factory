@@ -10,6 +10,13 @@ See `proposal.md` for the motivation and `PRODUCT.md` for the stack. `prototype/
 - a call without any sign of life is cut (30 minutes by default) and its answer is lost;
 - a `Stop` hook is overridden after 8 blocks in a row.
 
+A second trial, on the Go program with Claude Code 2.1.358 and Sonnet, established that:
+
+- a run goes on in a new session after the first one was killed while it waited for the developer;
+- when a call is cut, Claude calls again by itself and gets the answer;
+- a separate agent asked to write a second file is held to the file of its step;
+- a file that the step does not allow is not created by a shell command or a Python one-liner either: both are refused, and Claude goes back to the step.
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -87,8 +94,9 @@ A test is titled `<capability>: <scenario>`; in Go, it is the name of a subtest.
 
 - [An accepted command can write any file] → Commands of a step with limited files are always put to the developer, except those they listed.
 - [Claude Code changes its hooks or its limits] → The trial with a real Claude runs before each release, and the oldest supported version of Claude Code is stated.
-- [A hook at each tool call slows Claude] → It reads one file when no run is in progress. Its time is measured in task 1.6.
-- [Points not proven yet: resuming a run in a new session, a cut link, a separate agent held to its step, a command that tries to go around the step] → Tried with a real Claude in task 1.6, before the rest is built. A failure there sends the spec back to the developer.
+- [A hook at each tool call slows Claude] → It reads one file when no run is in progress: 16 ms, start included.
+- [Claude Code gives a separate agent back at once, and works on it in the background] → The session may stop while a separate agent works, and `next_step` says that the step is being done instead of giving it again. A separate agent never waits for the developer: it finishes its step, and the session waits.
+- [A call that was cut still looks open to the server, which then gives the answer to nobody] → An answer counts as received only once a later call proves it.
 - [One run at a time per session, while the prototype shows several] → Another session runs in parallel.
 
 ## Migration Plan

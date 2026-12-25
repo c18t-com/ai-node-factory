@@ -10,7 +10,7 @@ A task that lists requirements is done when every scenario of these requirements
 - [ ] 1.3 Run `check`, `scenarios`, `build` and the browser tests in CI; verify that a pull request with a removed test is refused
 - [x] 1.4 Write the fake Claude: an MCP client that calls the tools and runs the hook; verify that it replays the path of the first trial
 - [x] 1.5 Install the plugin from a zip published online on macOS, Linux and Windows, without Node in reach of the plugin; verify that Claude Code starts the server and the hook on each
-- [ ] 1.6 Try with a real Claude the points the design lists as not proven, and measure the hook; verify that each result is written in `design.md`, and stop to ask the developer if one fails
+- [x] 1.6 Try with a real Claude the points the design lists as not proven, and measure the hook; verify that each result is written in `design.md`, and stop to ask the developer if one fails
 
 ## 2. Workflows on disk
 
