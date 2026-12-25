@@ -2,15 +2,13 @@ name: ci
 
 on:
   pull_request:
-  # For the PRs of the robots, started by release.yml, dependabot.yml and tools.yml.
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 # A new push makes the previous one useless.
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

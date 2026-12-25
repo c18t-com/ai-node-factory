@@ -9,7 +9,6 @@ on:
 permissions: {}
 
 env:
-  GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
 
 jobs:
@@ -27,6 +26,7 @@ jobs:
     steps:
       - run: gh pr merge "$PR" --auto --squash
         env:
+          GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
 
   # main only takes a PR that is up to date with it, so each merge leaves the others behind.
@@ -35,15 +35,20 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
-      actions: write
-      contents: write
-      pull-requests: read
+      id-token: write
     steps:
-      - run: |
+      # GitHub waits for an approval before it runs ci on what GITHUB_TOKEN pushes, not on what this App pushes.
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: robot
+        with:
+          client-id: ${{ vars.ROBOT_CLIENT_ID }}
+          permission-contents: write
+          permission-pull-requests: write
+      - env:
+          GH_TOKEN: ${{ steps.robot.outputs.token }}
+        run: |
           branch=$(gh pr list --json headRefName,mergeStateStatus,autoMergeRequest \
             --jq '[.[] | select((.headRefName | test("^(dependabot|tools)/")) and .mergeStateStatus == "BEHIND" and .autoMergeRequest)] | last | .headRefName // empty')
           [ -n "$branch" ] || exit 0
           # With these words, Dependabot can still rebase its branch.
           gh api "repos/$GH_REPO/merges" -f base="$branch" -f head=main -f commit_message="Merge main [dependabot skip]" --silent
-          # GitHub does not start ci by itself on what a workflow pushes.
-          gh workflow run ci --ref "$branch"
