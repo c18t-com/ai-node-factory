@@ -72,15 +72,19 @@ export function LinkLine({
         className={data?.moving ? "edge-moving" : undefined}
         style={{
           ...style,
-          stroke:
-            data?.moving || active
-              ? "var(--work)"
-              : data?.followed
-                ? "var(--done)"
-                : idle,
+          stroke: data?.moving
+            ? "var(--work)"
+            : data?.followed
+              ? "var(--done)"
+              : idle,
           strokeWidth: data?.followed ? 2.5 : 2,
           transition: "stroke 200ms",
         }}
+      />
+      <path
+        d={path}
+        className="edge-highlight"
+        data-on={data?.highlighted || active || undefined}
       />
       {tools && active && (
         <EdgeLabelRenderer>
