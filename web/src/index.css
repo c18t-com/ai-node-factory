@@ -172,6 +172,10 @@
     );
     --xy-selection-border: 1px solid var(--work);
   }
+  /* A link in front of the others stays behind the cards. */
+  .react-flow__edges {
+    isolation: isolate;
+  }
   .react-flow__handle {
     width: 12px;
     height: 12px;
@@ -205,6 +209,21 @@
   .react-flow__edge.leaving {
     animation: fresh-step 200ms ease-in reverse both;
     pointer-events: none !important;
+  }
+  /* Flows toward the next step for as long as the link is highlighted. */
+  .edge-highlight {
+    fill: none;
+    stroke: var(--work);
+    stroke-width: 2.5;
+    stroke-dasharray: 6 8;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms;
+    animation: edge-run 800ms linear infinite paused;
+  }
+  .edge-highlight[data-on] {
+    opacity: 1;
+    animation-play-state: running;
   }
   .edge-moving {
     stroke-dasharray: 6 8;
@@ -561,6 +580,9 @@
   ::view-transition-new(*) {
     animation: none !important;
     transition: none !important;
+  }
+  .edge-highlight {
+    stroke-dasharray: none;
   }
 }
 

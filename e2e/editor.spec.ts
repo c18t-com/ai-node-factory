@@ -235,6 +235,230 @@ test("workflow-editor: Link removed", async ({ page, add, api }) => {
   expect((await now()).steps).toHaveLength(5)
 })
 
+const long = flow("Shop", "start > a, a > b, b > c, c > d, d > e, e > end", {})
+/** The links from A to D and from B to C cross, and the one of B is above. */
+const cross = flow("Shop", "start > a, a > d, b > c", {})
+const places: Record<string, { x: number; y: number }> = {
+  start: { x: 140, y: 0 },
+  a: { x: 0, y: 220 },
+  b: { x: 280, y: 220 },
+  c: { x: 0, y: 620 },
+  d: { x: 280, y: 620 },
+}
+const crossed = {
+  ...cross,
+  steps: cross.steps.map((s) => ({ ...s, position: places[s.id] })),
+}
+
+/** The links whose highlight is visible and flows. */
+const highlighted = (page: Page) =>
+  canvas(page)
+    .locator(".react-flow__edge")
+    .evaluateAll((links) =>
+      links
+        .filter((l) => {
+          const line = l.querySelector(".edge-highlight")!
+          return (
+            getComputedStyle(line).opacity === "1" &&
+            line
+              .getAnimations()
+              .some(
+                (a) => a instanceof CSSAnimation && a.playState === "running"
+              )
+          )
+        })
+        .map((l) => l.getAttribute("data-id"))
+        .toSorted()
+    )
+
+/** The places of the screen that a link goes through. */
+const along = (page: Page, link: string) =>
+  page
+    .locator(`.react-flow__edge[data-id="${link}"] .react-flow__edge-path`)
+    .evaluate((el) => {
+      const path = el as SVGPathElement
+      return Array.from({ length: 101 }, (_, i) => {
+        const { x, y } = path
+          .getPointAtLength((path.getTotalLength() * i) / 100)
+          .matrixTransform(path.getScreenCTM()!)
+        return { x, y }
+      })
+    })
+
+/** Where a link crosses another one, and where it is the furthest from it. */
+async function crossing(page: Page, link: string, other: string) {
+  const theirs = await along(page, other)
+  const gap = (p: { x: number; y: number }) =>
+    Math.min(...theirs.map((q) => Math.hypot(p.x - q.x, p.y - q.y)))
+  // Away from the cards.
+  const places = (await along(page, link))
+    .slice(15, 86)
+    .toSorted((p, q) => gap(p) - gap(q))
+  return { at: places[0], away: places.at(-1)! }
+}
+
+/** The link or the step that is above everything else at a place. */
+const above = (page: Page, at: { x: number; y: number }) =>
+  page.evaluate(
+    ({ x, y }) =>
+      document
+        .elementsFromPoint(x, y)
+        .map((el) => el.closest(".react-flow__edge, .react-flow__node"))
+        .find(Boolean)
+        ?.getAttribute("data-id"),
+    at
+  )
+const aboveCrossing = async (page: Page) =>
+  above(page, (await crossing(page, "a.out", "b.out")).at)
+
+async function pointAt(page: Page, link: string, other: string) {
+  const { away } = await crossing(page, link, other)
+  await page.mouse.move(away.x, away.y)
+}
+
+test("workflow-editor: Links of the selected step", async ({
+  page,
+  add,
+  api,
+}) => {
+  await edit(page, { add, api }, long)
+  await expect(
+    page.locator(`.react-flow__edge[data-id="c.out"]`)
+  ).toBeAttached()
+  expect(await highlighted(page)).toEqual([])
+  await card(page, "B").click()
+  await expect.poll(() => highlighted(page)).toEqual(["a.out", "b.out"])
+  await expect(
+    page.getByRole("button", { name: "Insert a step here" })
+  ).toBeHidden()
+})
+
+test("workflow-editor: Links of several steps", async ({ page, add, api }) => {
+  await page.setViewportSize({ width: 1440, height: 1300 })
+  await edit(page, { add, api }, long)
+  await expect(
+    page.locator(`.react-flow__edge[data-id="d.out"]`)
+  ).toBeAttached()
+  await select(page, "A", "B")
+  await expect
+    .poll(() => highlighted(page))
+    .toEqual(["a.out", "b.out", "start.out"])
+})
+
+test("workflow-editor: Selection left", async ({ page, add, api }) => {
+  await edit(page, { add, api }, long)
+  await card(page, "B").click()
+  await expect.poll(() => highlighted(page)).toEqual(["a.out", "b.out"])
+  await canvas(page).click({ position: { x: 150, y: 600 } })
+  await expect(settings(page)).toBeHidden()
+  await expect.poll(() => highlighted(page)).toEqual([])
+})
+
+test("workflow-editor: Step inside a folded group", async ({
+  page,
+  add,
+  api,
+}) => {
+  await edit(
+    page,
+    { add, api },
+    {
+      ...long,
+      groups: [
+        {
+          id: "g",
+          name: "Inside",
+          steps: ["b"],
+          box: { x: -40, y: 380, width: 300, height: 200 },
+        },
+      ],
+    }
+  )
+  await select(page, "B")
+  await expect.poll(() => highlighted(page)).toEqual(["a.out", "b.out"])
+  await page.getByRole("button", { name: /^Fold / }).click()
+  await expect(card(page, "B")).toBeHidden()
+  await still(page)
+  expect(await highlighted(page)).toEqual(["a.out", "b.out"])
+})
+
+test("a link that was clicked stays in front", async ({ page, add, api }) => {
+  await edit(page, { add, api }, crossed)
+  const { away } = await crossing(page, "a.out", "b.out")
+  await page.mouse.click(away.x, away.y)
+  await page.mouse.move(0, 0)
+  await expect(
+    page.getByRole("button", { name: "Remove this link" })
+  ).toBeVisible()
+  expect(await aboveCrossing(page)).toBe("a.out")
+})
+
+test("workflow-editor: Pointed at under another link", async ({
+  page,
+  add,
+  api,
+}) => {
+  await edit(page, { add, api }, crossed)
+  expect(await aboveCrossing(page)).toBe("b.out")
+  await pointAt(page, "a.out", "b.out")
+  await expect.poll(() => highlighted(page)).toEqual(["a.out"])
+  expect(await aboveCrossing(page)).toBe("a.out")
+})
+
+test("workflow-editor: Step selected under another link", async ({
+  page,
+  add,
+  api,
+}) => {
+  // The settings would cover the crossing.
+  await page.setViewportSize({ width: 1800, height: 900 })
+  await edit(page, { add, api }, crossed)
+  expect(await aboveCrossing(page)).toBe("b.out")
+  await select(page, "A")
+  await expect.poll(() => aboveCrossing(page)).toBe("a.out")
+})
+
+test("workflow-editor: Pointed at over the links of the selected step", async ({
+  page,
+  add,
+  api,
+}) => {
+  await page.setViewportSize({ width: 1800, height: 900 })
+  await edit(page, { add, api }, crossed)
+  await select(page, "A")
+  await expect(settings(page)).toBeVisible()
+  await expect.poll(() => aboveCrossing(page)).toBe("a.out")
+  await pointAt(page, "b.out", "a.out")
+  await expect.poll(() => aboveCrossing(page)).toBe("b.out")
+})
+
+test("workflow-editor: Card kept in front", async ({ page, add, api }) => {
+  await page.setViewportSize({ width: 1800, height: 900 })
+  // C covers the top of B, where the link from A arrives.
+  await edit(
+    page,
+    { add, api },
+    {
+      ...abc,
+      steps: abc.steps.map((s) =>
+        s.id === "c" ? { ...s, position: { x: 0, y: 400 } } : s
+      ),
+    }
+  )
+  await select(page, "A")
+  await expect.poll(() => highlighted(page)).toContain("a.out")
+  const box = (await card(page, "C").boundingBox())!
+  const covered = (await along(page, "a.out")).filter(
+    ({ x, y }) =>
+      x > box.x + 4 &&
+      x < box.x + box.width - 4 &&
+      y > box.y + 4 &&
+      y < box.y + box.height - 4
+  )
+  expect(covered.length).toBeGreaterThan(0)
+  for (const at of covered) expect(await above(page, at)).toBe("c")
+})
+
 test("workflow-editor: Chosen in the settings", async ({ page, add, api }) => {
   const { links } = await edit(page, { add, api }, fork)
   await tabTo(page, card(page, "Tests"))

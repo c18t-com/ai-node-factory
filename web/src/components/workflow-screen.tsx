@@ -350,6 +350,13 @@ function Canvas({
   const only = chosen.length === 1 ? chosen[0] : undefined
   const problemsOf = (id: string) =>
     problems.filter((p) => p.stepId === id).map((p) => p.text)
+  // A folded group stands for the steps inside.
+  const withLinks = [
+    ...selected,
+    ...workflow.groups
+      .filter((g) => g.folded && g.steps.some((id) => selected.includes(id)))
+      .map((g) => g.id),
+  ]
   const now = {
     nodes: drawing
       ? [
@@ -362,10 +369,17 @@ function Canvas({
         ]
       : [],
     edges: drawing
-      ? links(drawing).map((l) => ({
-          ...l,
-          selected: selectedLinks.includes(l.id),
-        }))
+      ? links(drawing).map((l) => {
+          const isSelected = selectedLinks.includes(l.id)
+          const highlighted =
+            withLinks.includes(l.source) || withLinks.includes(l.target)
+          return {
+            ...l,
+            selected: isSelected,
+            zIndex: l.id === hovered ? 2 : isSelected || highlighted ? 1 : 0,
+            data: { ...l.data, highlighted },
+          }
+        })
       : [],
   }
   const { nodes, edges } = useComings<FlowNode, FlowLink>(now, drawing, brought)
@@ -663,6 +677,8 @@ function Canvas({
                 nodes={nodes}
                 edges={edges}
                 onlyRenderVisibleElements
+                // The links say themselves which one is in front.
+                elevateEdgesOnSelect={false}
                 nodeTypes={nodeTypes}
                 edgeTypes={edgeTypes}
                 nodesDraggable={!frozen}

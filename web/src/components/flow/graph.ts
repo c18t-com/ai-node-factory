@@ -38,7 +38,13 @@ export type GroupNode = Node<
 >
 export type FlowNode = StepNode | GroupNode
 export type FlowLink = Edge<
-  { followed: boolean; folded: boolean; moving?: boolean },
+  {
+    followed: boolean
+    folded: boolean
+    moving?: boolean
+    /** One of its steps is selected. */
+    highlighted?: boolean
+  },
   "link"
 >
 
@@ -142,7 +148,7 @@ export function groupNodes(
 }
 
 export const links = (drawing: Drawing, moving?: string) =>
-  drawing.links.map((l): FlowLink => ({
+  drawing.links.map((l): FlowLink & { data: object } => ({
     id: l.id,
     type: "link",
     source: l.from,
