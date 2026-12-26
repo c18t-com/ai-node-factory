@@ -46,7 +46,7 @@ jobs:
           install_args: go node
       - run: mise exec -- npm ci
       - run: mise exec -- npm run build
-      - run: mise exec -- go -C server test ./...
+      - run: mise exec -- go -C server test -v ./...
 
   e2e:
     runs-on: ubuntu-latest
