@@ -25,6 +25,7 @@ import { Composer } from "./composer"
 import { Mine } from "./conversation"
 import { Actions } from "./frame"
 import { Resizer } from "./resizer"
+import { Words } from "./prose"
 
 type Props = {
   editor: Editor
@@ -132,9 +133,7 @@ function Said({
     )
   return (
     <div className="animate-in duration-300 fade-in slide-in-from-bottom-1">
-      <p className="text-[13px] leading-5 wrap-anywhere whitespace-pre-wrap">
-        {message.text}
-      </p>
+      <Words text={message.text} className="text-[13px] leading-5" />
       <Changes message={message} {...props} />
       {onUndo && (
         <Actions>

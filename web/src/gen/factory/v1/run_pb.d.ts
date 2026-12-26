@@ -286,6 +286,13 @@ export declare type Entry = Message<"factory.v1.Entry"> & {
    * @generated from field: bool choice = 6;
    */
   choice: boolean;
+
+  /**
+   * For a request that was answered: the text says why Claude needed the command.
+   *
+   * @generated from field: factory.v1.AnsweredCommand command = 7;
+   */
+  command?: AnsweredCommand | undefined;
 };
 
 /**
@@ -293,6 +300,29 @@ export declare type Entry = Message<"factory.v1.Entry"> & {
  * Use `create(EntrySchema)` to create a new message.
  */
 export declare const EntrySchema: GenMessage<Entry>;
+
+/**
+ * @generated from message factory.v1.AnsweredCommand
+ */
+export declare type AnsweredCommand = Message<"factory.v1.AnsweredCommand"> & {
+  /**
+   * @generated from field: string command = 1;
+   */
+  command: string;
+
+  /**
+   * Unspecified when the developer said what to do instead.
+   *
+   * @generated from field: factory.v1.Choice choice = 2;
+   */
+  choice: Choice;
+};
+
+/**
+ * Describes the message factory.v1.AnsweredCommand.
+ * Use `create(AnsweredCommandSchema)` to create a new message.
+ */
+export declare const AnsweredCommandSchema: GenMessage<AnsweredCommand>;
 
 /**
  * @generated from message factory.v1.Action

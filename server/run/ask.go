@@ -109,10 +109,16 @@ func Answer(r *factoryv1.Run, a *factoryv1.Answer, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	if q := title(request); q != "" {
+	if c := request.GetCommand(); c != nil {
+		say(r, factoryv1.From_FROM_CLAUDE, c.GetWhy(), now).Command = &factoryv1.AnsweredCommand{
+			Command: c.GetCommand(), Choice: a.GetChoice(),
+		}
+	} else if q := title(request); q != "" {
 		say(r, factoryv1.From_FROM_CLAUDE, q, now)
 	}
-	say(r, factoryv1.From_FROM_DEVELOPER, said, now)
+	if said != "" {
+		say(r, factoryv1.From_FROM_DEVELOPER, said, now)
+	}
 	r.Asks, r.Stops = r.GetAsks()[1:], 0
 	then()
 	return nil
@@ -123,8 +129,6 @@ func title(a *factoryv1.Ask) string {
 	switch kind := a.GetKind().(type) {
 	case *factoryv1.Ask_Question:
 		return kind.Question.GetText()
-	case *factoryv1.Ask_Command:
-		return fmt.Sprintf("May I run `%s`? %s", kind.Command.GetCommand(), kind.Command.GetWhy())
 	case *factoryv1.Ask_Hesitation:
 		return kind.Hesitation.GetWhy()
 	case *factoryv1.Ask_Approval:
@@ -134,7 +138,7 @@ func title(a *factoryv1.Ask) string {
 	}
 }
 
-// settle checks an answer, then gives what the developer said and what it changes.
+// settle checks an answer, then gives what the developer said, if anything, and what it changes.
 func settle(
 	r *factoryv1.Run, request *factoryv1.Ask, a *factoryv1.Answer, text string, now time.Time,
 ) (said string, then func(), err error) {
@@ -156,16 +160,12 @@ func settle(
 		switch a.GetChoice() {
 		case factoryv1.Choice_CHOICE_ALLOW, factoryv1.Choice_CHOICE_ALWAYS_ALLOW:
 			once := a.GetChoice() == factoryv1.Choice_CHOICE_ALLOW
-			said = "Yes, always at this step"
-			if once {
-				said = "Yes, once"
-			}
-			return said, func() {
+			return "", func() {
 				r.Grants = append(r.GetGrants(), &factoryv1.Grant{Step: step, Command: command, Once: once})
 				reply("The developer accepts. Run exactly this command now: " + command)()
 			}, nil
 		case factoryv1.Choice_CHOICE_REFUSE:
-			return "No", reply("The developer refuses this command. Do not run it, and go on without it."), nil
+			return "", reply("The developer refuses this command. Do not run it, and go on without it."), nil
 		default:
 			if text == "" {
 				return empty()

@@ -251,7 +251,7 @@ func (x Action_Kind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Action_Kind.Descriptor instead.
 func (Action_Kind) EnumDescriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{3, 0}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{4, 0}
 }
 
 type Action_Outcome int32
@@ -301,7 +301,7 @@ func (x Action_Outcome) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Action_Outcome.Descriptor instead.
 func (Action_Outcome) EnumDescriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{3, 1}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{4, 1}
 }
 
 // Run is one request going through a workflow. It is also the format of the files on the disk.
@@ -685,7 +685,9 @@ type Entry struct {
 	// For a message sent without being asked: Claude has it.
 	Received bool `protobuf:"varint,5,opt,name=received,proto3" json:"received,omitempty"`
 	// Shown apart: a choice of path, that the developer can change.
-	Choice        bool `protobuf:"varint,6,opt,name=choice,proto3" json:"choice,omitempty"`
+	Choice bool `protobuf:"varint,6,opt,name=choice,proto3" json:"choice,omitempty"`
+	// For a request that was answered: the text says why Claude needed the command.
+	Command       *AnsweredCommand `protobuf:"bytes,7,opt,name=command,proto3" json:"command,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -762,6 +764,66 @@ func (x *Entry) GetChoice() bool {
 	return false
 }
 
+func (x *Entry) GetCommand() *AnsweredCommand {
+	if x != nil {
+		return x.Command
+	}
+	return nil
+}
+
+type AnsweredCommand struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Command string                 `protobuf:"bytes,1,opt,name=command,proto3" json:"command,omitempty"`
+	// Unspecified when the developer said what to do instead.
+	Choice        Choice `protobuf:"varint,2,opt,name=choice,proto3,enum=factory.v1.Choice" json:"choice,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnsweredCommand) Reset() {
+	*x = AnsweredCommand{}
+	mi := &file_factory_v1_run_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnsweredCommand) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnsweredCommand) ProtoMessage() {}
+
+func (x *AnsweredCommand) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_run_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnsweredCommand.ProtoReflect.Descriptor instead.
+func (*AnsweredCommand) Descriptor() ([]byte, []int) {
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *AnsweredCommand) GetCommand() string {
+	if x != nil {
+		return x.Command
+	}
+	return ""
+}
+
+func (x *AnsweredCommand) GetChoice() Choice {
+	if x != nil {
+		return x.Choice
+	}
+	return Choice_CHOICE_UNSPECIFIED
+}
+
 type Action struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -778,7 +840,7 @@ type Action struct {
 
 func (x *Action) Reset() {
 	*x = Action{}
-	mi := &file_factory_v1_run_proto_msgTypes[3]
+	mi := &file_factory_v1_run_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -790,7 +852,7 @@ func (x *Action) String() string {
 func (*Action) ProtoMessage() {}
 
 func (x *Action) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_run_proto_msgTypes[3]
+	mi := &file_factory_v1_run_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -803,7 +865,7 @@ func (x *Action) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Action.ProtoReflect.Descriptor instead.
 func (*Action) Descriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{3}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Action) GetId() string {
@@ -876,7 +938,7 @@ type Ask struct {
 
 func (x *Ask) Reset() {
 	*x = Ask{}
-	mi := &file_factory_v1_run_proto_msgTypes[4]
+	mi := &file_factory_v1_run_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -888,7 +950,7 @@ func (x *Ask) String() string {
 func (*Ask) ProtoMessage() {}
 
 func (x *Ask) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_run_proto_msgTypes[4]
+	mi := &file_factory_v1_run_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -901,7 +963,7 @@ func (x *Ask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Ask.ProtoReflect.Descriptor instead.
 func (*Ask) Descriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{4}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Ask) GetId() string {
@@ -1037,7 +1099,7 @@ type Question struct {
 
 func (x *Question) Reset() {
 	*x = Question{}
-	mi := &file_factory_v1_run_proto_msgTypes[5]
+	mi := &file_factory_v1_run_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1049,7 +1111,7 @@ func (x *Question) String() string {
 func (*Question) ProtoMessage() {}
 
 func (x *Question) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_run_proto_msgTypes[5]
+	mi := &file_factory_v1_run_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1062,7 +1124,7 @@ func (x *Question) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Question.ProtoReflect.Descriptor instead.
 func (*Question) Descriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{5}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Question) GetText() string {
@@ -1089,7 +1151,7 @@ type CommandRequest struct {
 
 func (x *CommandRequest) Reset() {
 	*x = CommandRequest{}
-	mi := &file_factory_v1_run_proto_msgTypes[6]
+	mi := &file_factory_v1_run_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1101,7 +1163,7 @@ func (x *CommandRequest) String() string {
 func (*CommandRequest) ProtoMessage() {}
 
 func (x *CommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_run_proto_msgTypes[6]
+	mi := &file_factory_v1_run_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1114,7 +1176,7 @@ func (x *CommandRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommandRequest.ProtoReflect.Descriptor instead.
 func (*CommandRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{6}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CommandRequest) GetCommand() string {
@@ -1143,7 +1205,7 @@ type Hesitation struct {
 
 func (x *Hesitation) Reset() {
 	*x = Hesitation{}
-	mi := &file_factory_v1_run_proto_msgTypes[7]
+	mi := &file_factory_v1_run_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1155,7 +1217,7 @@ func (x *Hesitation) String() string {
 func (*Hesitation) ProtoMessage() {}
 
 func (x *Hesitation) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_run_proto_msgTypes[7]
+	mi := &file_factory_v1_run_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1168,7 +1230,7 @@ func (x *Hesitation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Hesitation.ProtoReflect.Descriptor instead.
 func (*Hesitation) Descriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{7}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Hesitation) GetWhy() string {
@@ -1208,7 +1270,7 @@ type ApprovalRequest struct {
 
 func (x *ApprovalRequest) Reset() {
 	*x = ApprovalRequest{}
-	mi := &file_factory_v1_run_proto_msgTypes[8]
+	mi := &file_factory_v1_run_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1220,7 +1282,7 @@ func (x *ApprovalRequest) String() string {
 func (*ApprovalRequest) ProtoMessage() {}
 
 func (x *ApprovalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_run_proto_msgTypes[8]
+	mi := &file_factory_v1_run_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1233,7 +1295,7 @@ func (x *ApprovalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApprovalRequest.ProtoReflect.Descriptor instead.
 func (*ApprovalRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{8}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ApprovalRequest) GetMessage() string {
@@ -1296,7 +1358,7 @@ type Stuck struct {
 
 func (x *Stuck) Reset() {
 	*x = Stuck{}
-	mi := &file_factory_v1_run_proto_msgTypes[9]
+	mi := &file_factory_v1_run_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1308,7 +1370,7 @@ func (x *Stuck) String() string {
 func (*Stuck) ProtoMessage() {}
 
 func (x *Stuck) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_run_proto_msgTypes[9]
+	mi := &file_factory_v1_run_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1321,7 +1383,7 @@ func (x *Stuck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Stuck.ProtoReflect.Descriptor instead.
 func (*Stuck) Descriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{9}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Stuck) GetTitle() string {
@@ -1354,7 +1416,7 @@ type Loop struct {
 
 func (x *Loop) Reset() {
 	*x = Loop{}
-	mi := &file_factory_v1_run_proto_msgTypes[10]
+	mi := &file_factory_v1_run_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1366,7 +1428,7 @@ func (x *Loop) String() string {
 func (*Loop) ProtoMessage() {}
 
 func (x *Loop) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_run_proto_msgTypes[10]
+	mi := &file_factory_v1_run_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1379,7 +1441,7 @@ func (x *Loop) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Loop.ProtoReflect.Descriptor instead.
 func (*Loop) Descriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{10}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Loop) GetTimes() uint32 {
@@ -1401,7 +1463,7 @@ type Grant struct {
 
 func (x *Grant) Reset() {
 	*x = Grant{}
-	mi := &file_factory_v1_run_proto_msgTypes[11]
+	mi := &file_factory_v1_run_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1413,7 +1475,7 @@ func (x *Grant) String() string {
 func (*Grant) ProtoMessage() {}
 
 func (x *Grant) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_run_proto_msgTypes[11]
+	mi := &file_factory_v1_run_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1426,7 +1488,7 @@ func (x *Grant) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Grant.ProtoReflect.Descriptor instead.
 func (*Grant) Descriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{11}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Grant) GetStep() string {
@@ -1463,7 +1525,7 @@ type Document struct {
 
 func (x *Document) Reset() {
 	*x = Document{}
-	mi := &file_factory_v1_run_proto_msgTypes[12]
+	mi := &file_factory_v1_run_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1475,7 +1537,7 @@ func (x *Document) String() string {
 func (*Document) ProtoMessage() {}
 
 func (x *Document) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_run_proto_msgTypes[12]
+	mi := &file_factory_v1_run_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1488,7 +1550,7 @@ func (x *Document) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Document.ProtoReflect.Descriptor instead.
 func (*Document) Descriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{12}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Document) GetPath() string {
@@ -1531,7 +1593,7 @@ type Revision struct {
 
 func (x *Revision) Reset() {
 	*x = Revision{}
-	mi := &file_factory_v1_run_proto_msgTypes[13]
+	mi := &file_factory_v1_run_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1543,7 +1605,7 @@ func (x *Revision) String() string {
 func (*Revision) ProtoMessage() {}
 
 func (x *Revision) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_run_proto_msgTypes[13]
+	mi := &file_factory_v1_run_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1556,7 +1618,7 @@ func (x *Revision) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Revision.ProtoReflect.Descriptor instead.
 func (*Revision) Descriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{13}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Revision) GetId() string {
@@ -1596,7 +1658,7 @@ type Mail struct {
 
 func (x *Mail) Reset() {
 	*x = Mail{}
-	mi := &file_factory_v1_run_proto_msgTypes[14]
+	mi := &file_factory_v1_run_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1608,7 +1670,7 @@ func (x *Mail) String() string {
 func (*Mail) ProtoMessage() {}
 
 func (x *Mail) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_run_proto_msgTypes[14]
+	mi := &file_factory_v1_run_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1621,7 +1683,7 @@ func (x *Mail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Mail.ProtoReflect.Descriptor instead.
 func (*Mail) Descriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{14}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Mail) GetId() string {
@@ -1675,7 +1737,7 @@ type Answer struct {
 
 func (x *Answer) Reset() {
 	*x = Answer{}
-	mi := &file_factory_v1_run_proto_msgTypes[15]
+	mi := &file_factory_v1_run_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1687,7 +1749,7 @@ func (x *Answer) String() string {
 func (*Answer) ProtoMessage() {}
 
 func (x *Answer) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_run_proto_msgTypes[15]
+	mi := &file_factory_v1_run_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1700,7 +1762,7 @@ func (x *Answer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Answer.ProtoReflect.Descriptor instead.
 func (*Answer) Descriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{15}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *Answer) GetAsk() string {
@@ -1749,7 +1811,7 @@ type Document_Version struct {
 
 func (x *Document_Version) Reset() {
 	*x = Document_Version{}
-	mi := &file_factory_v1_run_proto_msgTypes[18]
+	mi := &file_factory_v1_run_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1761,7 +1823,7 @@ func (x *Document_Version) String() string {
 func (*Document_Version) ProtoMessage() {}
 
 func (x *Document_Version) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_run_proto_msgTypes[18]
+	mi := &file_factory_v1_run_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1774,7 +1836,7 @@ func (x *Document_Version) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Document_Version.ProtoReflect.Descriptor instead.
 func (*Document_Version) Descriptor() ([]byte, []int) {
-	return file_factory_v1_run_proto_rawDescGZIP(), []int{12, 0}
+	return file_factory_v1_run_proto_rawDescGZIP(), []int{13, 0}
 }
 
 func (x *Document_Version) GetAt() *timestamppb.Timestamp {
@@ -1844,14 +1906,18 @@ const file_factory_v1_run_proto_rawDesc = "" +
 	"\aactions\x18\b \x03(\v2\x12.factory.v1.ActionR\aactions\x12\x14\n" +
 	"\x05child\x18\t \x01(\tR\x05child\x12\x14\n" +
 	"\x05given\x18\n" +
-	" \x01(\bR\x05given\"\xb1\x01\n" +
+	" \x01(\bR\x05given\"\xe8\x01\n" +
 	"\x05Entry\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12$\n" +
 	"\x04from\x18\x02 \x01(\x0e2\x10.factory.v1.FromR\x04from\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12*\n" +
 	"\x02at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12\x1a\n" +
 	"\breceived\x18\x05 \x01(\bR\breceived\x12\x16\n" +
-	"\x06choice\x18\x06 \x01(\bR\x06choice\"\x9a\x03\n" +
+	"\x06choice\x18\x06 \x01(\bR\x06choice\x125\n" +
+	"\acommand\x18\a \x01(\v2\x1b.factory.v1.AnsweredCommandR\acommand\"W\n" +
+	"\x0fAnsweredCommand\x12\x18\n" +
+	"\acommand\x18\x01 \x01(\tR\acommand\x12*\n" +
+	"\x06choice\x18\x02 \x01(\x0e2\x12.factory.v1.ChoiceR\x06choice\"\x9a\x03\n" +
 	"\x06Action\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12+\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x17.factory.v1.Action.KindR\x04kind\x12\x16\n" +
@@ -1973,7 +2039,7 @@ func file_factory_v1_run_proto_rawDescGZIP() []byte {
 }
 
 var file_factory_v1_run_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_factory_v1_run_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_factory_v1_run_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_factory_v1_run_proto_goTypes = []any{
 	(Pause)(0),                    // 0: factory.v1.Pause
 	(From)(0),                     // 1: factory.v1.From
@@ -1983,66 +2049,69 @@ var file_factory_v1_run_proto_goTypes = []any{
 	(*Run)(nil),                   // 5: factory.v1.Run
 	(*Visit)(nil),                 // 6: factory.v1.Visit
 	(*Entry)(nil),                 // 7: factory.v1.Entry
-	(*Action)(nil),                // 8: factory.v1.Action
-	(*Ask)(nil),                   // 9: factory.v1.Ask
-	(*Question)(nil),              // 10: factory.v1.Question
-	(*CommandRequest)(nil),        // 11: factory.v1.CommandRequest
-	(*Hesitation)(nil),            // 12: factory.v1.Hesitation
-	(*ApprovalRequest)(nil),       // 13: factory.v1.ApprovalRequest
-	(*Stuck)(nil),                 // 14: factory.v1.Stuck
-	(*Loop)(nil),                  // 15: factory.v1.Loop
-	(*Grant)(nil),                 // 16: factory.v1.Grant
-	(*Document)(nil),              // 17: factory.v1.Document
-	(*Revision)(nil),              // 18: factory.v1.Revision
-	(*Mail)(nil),                  // 19: factory.v1.Mail
-	(*Answer)(nil),                // 20: factory.v1.Answer
-	nil,                           // 21: factory.v1.Run.FailuresEntry
-	nil,                           // 22: factory.v1.Run.ReachedEntry
-	(*Document_Version)(nil),      // 23: factory.v1.Document.Version
-	(*Workflow)(nil),              // 24: factory.v1.Workflow
-	(*timestamppb.Timestamp)(nil), // 25: google.protobuf.Timestamp
-	(*Path)(nil),                  // 26: factory.v1.Path
-	(Shown)(0),                    // 27: factory.v1.Shown
+	(*AnsweredCommand)(nil),       // 8: factory.v1.AnsweredCommand
+	(*Action)(nil),                // 9: factory.v1.Action
+	(*Ask)(nil),                   // 10: factory.v1.Ask
+	(*Question)(nil),              // 11: factory.v1.Question
+	(*CommandRequest)(nil),        // 12: factory.v1.CommandRequest
+	(*Hesitation)(nil),            // 13: factory.v1.Hesitation
+	(*ApprovalRequest)(nil),       // 14: factory.v1.ApprovalRequest
+	(*Stuck)(nil),                 // 15: factory.v1.Stuck
+	(*Loop)(nil),                  // 16: factory.v1.Loop
+	(*Grant)(nil),                 // 17: factory.v1.Grant
+	(*Document)(nil),              // 18: factory.v1.Document
+	(*Revision)(nil),              // 19: factory.v1.Revision
+	(*Mail)(nil),                  // 20: factory.v1.Mail
+	(*Answer)(nil),                // 21: factory.v1.Answer
+	nil,                           // 22: factory.v1.Run.FailuresEntry
+	nil,                           // 23: factory.v1.Run.ReachedEntry
+	(*Document_Version)(nil),      // 24: factory.v1.Document.Version
+	(*Workflow)(nil),              // 25: factory.v1.Workflow
+	(*timestamppb.Timestamp)(nil), // 26: google.protobuf.Timestamp
+	(*Path)(nil),                  // 27: factory.v1.Path
+	(Shown)(0),                    // 28: factory.v1.Shown
 }
 var file_factory_v1_run_proto_depIdxs = []int32{
-	24, // 0: factory.v1.Run.workflow:type_name -> factory.v1.Workflow
-	25, // 1: factory.v1.Run.started_at:type_name -> google.protobuf.Timestamp
-	25, // 2: factory.v1.Run.ended_at:type_name -> google.protobuf.Timestamp
+	25, // 0: factory.v1.Run.workflow:type_name -> factory.v1.Workflow
+	26, // 1: factory.v1.Run.started_at:type_name -> google.protobuf.Timestamp
+	26, // 2: factory.v1.Run.ended_at:type_name -> google.protobuf.Timestamp
 	0,  // 3: factory.v1.Run.pause:type_name -> factory.v1.Pause
 	6,  // 4: factory.v1.Run.visits:type_name -> factory.v1.Visit
-	9,  // 5: factory.v1.Run.asks:type_name -> factory.v1.Ask
-	21, // 6: factory.v1.Run.failures:type_name -> factory.v1.Run.FailuresEntry
-	22, // 7: factory.v1.Run.reached:type_name -> factory.v1.Run.ReachedEntry
-	16, // 8: factory.v1.Run.grants:type_name -> factory.v1.Grant
-	17, // 9: factory.v1.Run.documents:type_name -> factory.v1.Document
-	18, // 10: factory.v1.Run.revision:type_name -> factory.v1.Revision
-	19, // 11: factory.v1.Run.mail:type_name -> factory.v1.Mail
-	25, // 12: factory.v1.Visit.started_at:type_name -> google.protobuf.Timestamp
-	25, // 13: factory.v1.Visit.ended_at:type_name -> google.protobuf.Timestamp
+	10, // 5: factory.v1.Run.asks:type_name -> factory.v1.Ask
+	22, // 6: factory.v1.Run.failures:type_name -> factory.v1.Run.FailuresEntry
+	23, // 7: factory.v1.Run.reached:type_name -> factory.v1.Run.ReachedEntry
+	17, // 8: factory.v1.Run.grants:type_name -> factory.v1.Grant
+	18, // 9: factory.v1.Run.documents:type_name -> factory.v1.Document
+	19, // 10: factory.v1.Run.revision:type_name -> factory.v1.Revision
+	20, // 11: factory.v1.Run.mail:type_name -> factory.v1.Mail
+	26, // 12: factory.v1.Visit.started_at:type_name -> google.protobuf.Timestamp
+	26, // 13: factory.v1.Visit.ended_at:type_name -> google.protobuf.Timestamp
 	7,  // 14: factory.v1.Visit.entries:type_name -> factory.v1.Entry
-	8,  // 15: factory.v1.Visit.actions:type_name -> factory.v1.Action
+	9,  // 15: factory.v1.Visit.actions:type_name -> factory.v1.Action
 	1,  // 16: factory.v1.Entry.from:type_name -> factory.v1.From
-	25, // 17: factory.v1.Entry.at:type_name -> google.protobuf.Timestamp
-	3,  // 18: factory.v1.Action.kind:type_name -> factory.v1.Action.Kind
-	25, // 19: factory.v1.Action.at:type_name -> google.protobuf.Timestamp
-	4,  // 20: factory.v1.Action.outcome:type_name -> factory.v1.Action.Outcome
-	25, // 21: factory.v1.Ask.at:type_name -> google.protobuf.Timestamp
-	10, // 22: factory.v1.Ask.question:type_name -> factory.v1.Question
-	11, // 23: factory.v1.Ask.command:type_name -> factory.v1.CommandRequest
-	12, // 24: factory.v1.Ask.hesitation:type_name -> factory.v1.Hesitation
-	13, // 25: factory.v1.Ask.approval:type_name -> factory.v1.ApprovalRequest
-	14, // 26: factory.v1.Ask.stuck:type_name -> factory.v1.Stuck
-	15, // 27: factory.v1.Ask.loop:type_name -> factory.v1.Loop
-	26, // 28: factory.v1.Hesitation.paths:type_name -> factory.v1.Path
-	27, // 29: factory.v1.ApprovalRequest.shows:type_name -> factory.v1.Shown
-	23, // 30: factory.v1.Document.versions:type_name -> factory.v1.Document.Version
-	2,  // 31: factory.v1.Answer.choice:type_name -> factory.v1.Choice
-	25, // 32: factory.v1.Document.Version.at:type_name -> google.protobuf.Timestamp
-	33, // [33:33] is the sub-list for method output_type
-	33, // [33:33] is the sub-list for method input_type
-	33, // [33:33] is the sub-list for extension type_name
-	33, // [33:33] is the sub-list for extension extendee
-	0,  // [0:33] is the sub-list for field type_name
+	26, // 17: factory.v1.Entry.at:type_name -> google.protobuf.Timestamp
+	8,  // 18: factory.v1.Entry.command:type_name -> factory.v1.AnsweredCommand
+	2,  // 19: factory.v1.AnsweredCommand.choice:type_name -> factory.v1.Choice
+	3,  // 20: factory.v1.Action.kind:type_name -> factory.v1.Action.Kind
+	26, // 21: factory.v1.Action.at:type_name -> google.protobuf.Timestamp
+	4,  // 22: factory.v1.Action.outcome:type_name -> factory.v1.Action.Outcome
+	26, // 23: factory.v1.Ask.at:type_name -> google.protobuf.Timestamp
+	11, // 24: factory.v1.Ask.question:type_name -> factory.v1.Question
+	12, // 25: factory.v1.Ask.command:type_name -> factory.v1.CommandRequest
+	13, // 26: factory.v1.Ask.hesitation:type_name -> factory.v1.Hesitation
+	14, // 27: factory.v1.Ask.approval:type_name -> factory.v1.ApprovalRequest
+	15, // 28: factory.v1.Ask.stuck:type_name -> factory.v1.Stuck
+	16, // 29: factory.v1.Ask.loop:type_name -> factory.v1.Loop
+	27, // 30: factory.v1.Hesitation.paths:type_name -> factory.v1.Path
+	28, // 31: factory.v1.ApprovalRequest.shows:type_name -> factory.v1.Shown
+	24, // 32: factory.v1.Document.versions:type_name -> factory.v1.Document.Version
+	2,  // 33: factory.v1.Answer.choice:type_name -> factory.v1.Choice
+	26, // 34: factory.v1.Document.Version.at:type_name -> google.protobuf.Timestamp
+	35, // [35:35] is the sub-list for method output_type
+	35, // [35:35] is the sub-list for method input_type
+	35, // [35:35] is the sub-list for extension type_name
+	35, // [35:35] is the sub-list for extension extendee
+	0,  // [0:35] is the sub-list for field type_name
 }
 
 func init() { file_factory_v1_run_proto_init() }
@@ -2051,7 +2120,7 @@ func file_factory_v1_run_proto_init() {
 		return
 	}
 	file_factory_v1_workflow_proto_init()
-	file_factory_v1_run_proto_msgTypes[4].OneofWrappers = []any{
+	file_factory_v1_run_proto_msgTypes[5].OneofWrappers = []any{
 		(*Ask_Question)(nil),
 		(*Ask_Command)(nil),
 		(*Ask_Hesitation)(nil),
@@ -2065,7 +2134,7 @@ func file_factory_v1_run_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_factory_v1_run_proto_rawDesc), len(file_factory_v1_run_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   19,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
