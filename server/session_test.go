@@ -24,6 +24,10 @@ import (
 var program string
 
 func TestMain(m *testing.M) {
+	// A program already built, such as the one of a release.
+	if program = os.Getenv("FACTORY_PROGRAM"); program != "" {
+		os.Exit(m.Run())
+	}
 	dir, err := os.MkdirTemp("", "factory-")
 	if err != nil {
 		panic(err)
