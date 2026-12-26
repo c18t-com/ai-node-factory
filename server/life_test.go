@@ -203,6 +203,39 @@ func TestReachableOnlyByTheDeveloper(t *testing.T) {
 			t.Errorf("there are %d workflows; want %d", after, before)
 		}
 	})
+	t.Run("the hooks need the secret of the session", func(t *testing.T) {
+		s, _ := on(t, flow("start > a, a > end"))
+		// This would pause the run.
+		speaks := `{"hook_event_name": "UserPromptSubmit", "prompt": "Stop"}`
+		for name, secret := range map[string]string{
+			"no secret": "", "an empty secret": "Bearer ", "another secret": "Bearer another",
+		} {
+			req, err := http.NewRequest(http.MethodPost, s.address+"/hook", strings.NewReader(speaks))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if secret != "" {
+				req.Header.Set("Authorization", secret)
+			}
+			// Even the page, which has its own secret.
+			res, err := s.browser.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_ = res.Body.Close()
+			if res.StatusCode != http.StatusForbidden {
+				t.Errorf("%s: %s", name, res.Status)
+			}
+		}
+		if why := s.view(s.run).GetRun().GetPause(); why != factoryv1.Pause_PAUSE_UNSPECIFIED {
+			t.Errorf("the run is paused: %s", why)
+		}
+		// The same words from the hook of the session do pause it.
+		s.hook("UserPromptSubmit", map[string]any{"prompt": "Stop"})
+		if why := s.view(s.run).GetRun().GetPause(); why != factoryv1.Pause_PAUSE_TERMINAL {
+			t.Errorf("got the pause %s; want the one of the terminal", why)
+		}
+	})
 }
 
 // inside runs the server in the test itself, whose clock can be moved.
