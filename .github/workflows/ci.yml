@@ -73,15 +73,25 @@ jobs:
           name: e2e-${{ strategy.job-index }}
           path: reports/playwright.json
 
+  # Dependabot only warns once a flaw is in main, and its updates merge by themselves.
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+          # What builds the plugin counts as much as what goes in it.
+          fail-on-scopes: runtime, development, unknown
+
   # The ruleset on main requires this job by name: renaming it blocks every PR.
   # It always runs: a job that is skipped would count as passed.
   ci:
-    needs: [code, build, windows, e2e]
+    needs: [code, build, windows, e2e, dependencies]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed
-        run: '[ "${{ needs.code.result }} ${{ needs.build.result }} ${{ needs.windows.result }} ${{ needs.e2e.result }}" = "success success success success" ]'
+        run: '[ "${{ needs.code.result }} ${{ needs.build.result }} ${{ needs.windows.result }} ${{ needs.e2e.result }} ${{ needs.dependencies.result }}" = "success success success success success" ]'
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:

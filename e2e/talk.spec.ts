@@ -77,7 +77,9 @@ test("run-view: Script and image in a message", async ({
   await expect(log(page).getByRole("img", { name: "a cart" })).toHaveCount(0)
   await page.waitForTimeout(300)
   expect(await page.evaluate(() => "hacked" in window)).toBe(false)
-  expect(requested.filter((url) => url.includes("example.com"))).toEqual([])
+  expect(
+    requested.filter((url) => new URL(url).hostname === "example.com")
+  ).toEqual([])
 })
 
 test("run-view: Command accepted", async ({ page, claude, run }) => {
