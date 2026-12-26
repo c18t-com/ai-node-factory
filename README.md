@@ -10,7 +10,7 @@ Steps written in a `CLAUDE.md` or a skill are advice that Claude may drift from.
 
 ## Installing
 
-You need [Claude Code](https://code.claude.com/docs) (tried with 2.1.358), on macOS, Linux or Windows. In a terminal:
+You need [Claude Code](https://code.claude.com/docs) 2.1.336 or later (tried with 2.1.358), on macOS, Linux or Windows. In a terminal:
 
 ```sh
 claude plugin marketplace add c18t-com/ai-node-factory
@@ -28,7 +28,9 @@ To get a new version later: `claude plugin update ai-node-factory@c18t`.
 
 During a run, ask for a document whenever you want one, for example "Show me the results in a web page": it appears in the conversation, and opens in place of the map.
 
-Keep the terminal open: the session works there, and the page stops with it.
+Keep the terminal open: the session works there, and the page stops with it. While Claude waits for the page, you can still write in the terminal.
+
+Nothing runs in a session until you start the skill there. **Sessions**, in the sidebar, lists those where you did: what each one is on, which ones wait for you, a click to go to its page, and a button to stop one.
 
 | Step         | What it does                                                                            |
 | ------------ | --------------------------------------------------------------------------------------- |
@@ -44,7 +46,7 @@ Workflows and runs are kept in `~/.ai-node-factory`, on your machine only. Share
 
 ## Limits
 
-- It works with Claude Code only.
+- It works with Claude Code only, and needs its [mods](https://code.claude.com/docs/en/plugins/mods/overview): an organization can turn them off.
 - A session does one run at a time. Open another session to do two at once.
 - The path is enforced on what Claude does with its tools. The quality of the work inside a step is still up to Claude.
 - An accepted command can write any file. When a step limits its files, each command is put to you first, except those that you listed.

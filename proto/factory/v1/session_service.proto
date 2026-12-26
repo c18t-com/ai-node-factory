@@ -18,6 +18,10 @@ service SessionService {
   rpc SetDraft(SetDraftRequest) returns (SetDraftResponse) {}
   // Search finds runs by their request and workflows by their name, whatever the capitals and the accents.
   rpc Search(SearchRequest) returns (SearchResponse) {}
+  // OpenSession gives the address that opens the page of a session, once.
+  rpc OpenSession(OpenSessionRequest) returns (OpenSessionResponse) {}
+  // StopSession ends the server of a session. Its run is paused, and Claude stays open in its terminal.
+  rpc StopSession(StopSessionRequest) returns (StopSessionResponse) {}
 }
 
 message WatchSessionRequest {}
@@ -33,6 +37,24 @@ message WatchSessionResponse {
   Draft draft = 7;
   // The session is over: this is the last message.
   bool ended = 8;
+  // Every session of the machine that has a page, this one included.
+  repeated SessionLine sessions = 9;
+}
+
+message SessionLine {
+  string id = 1;
+  // The repository, or else the folder.
+  string name = 2;
+  // Empty outside of a worktree.
+  string worktree = 3;
+  // Waiting, working, or unspecified when it is ready for a run.
+  RunState state = 4;
+  // What it is on, or what it asks, in a few words.
+  string status = 5;
+  // The session of the page that receives this.
+  bool here = 6;
+  // Stopping it pauses a run.
+  bool has_run = 7;
 }
 
 enum Listening {
@@ -125,4 +147,19 @@ message SearchResponse {
   // Identifiers.
   repeated string runs = 1;
   repeated string workflows = 2;
+  repeated string sessions = 3;
 }
+
+message OpenSessionRequest {
+  string id = 1;
+}
+
+message OpenSessionResponse {
+  string address = 1;
+}
+
+message StopSessionRequest {
+  string id = 1;
+}
+
+message StopSessionResponse {}

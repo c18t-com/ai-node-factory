@@ -67,6 +67,11 @@ depends = ["build:page"]
 dir = "server"
 run = "mkdir -p ../reports && go test -race -json ./... > ../reports/go.jsonl || { grep -E '\"Action\":\"(output|fail)\"' ../reports/go.jsonl; exit 1; }"
 
+[tasks."test:plugin"]
+description = "Test the module of the plugin in Claude Code, without an account"
+depends = ["build:here"]
+run = "mkdir -p reports && npx claude plugin validate plugin && npx claude plugin test plugin > reports/plugin.log 2>&1 || { cat reports/plugin.log; exit 1; }"
+
 [tasks.test]
 description = "Run the tests"
 depends = ["test:*"]

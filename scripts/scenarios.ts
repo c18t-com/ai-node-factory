@@ -36,6 +36,11 @@ const go = read("reports/go.jsonl")
     passed: t.Action === "pass",
   }))
 
+/** Claude Code writes `(pass) capability: Scenario [12ms]` for a test of the module of the plugin. */
+const plugin = [
+  ...read("reports/plugin.log").matchAll(/^\((pass|fail)\) (.+) \[.*\]$/gm),
+].map(([, how, title]) => ({ title, passed: how === "pass" }))
+
 const errors = check({
   specs: specs("openspec/specs/*/spec.md"),
   changes: globSync("openspec/changes/*/tasks.md").map((path) => ({
@@ -44,6 +49,7 @@ const errors = check({
   })),
   tests: [
     ...go,
+    ...plugin,
     ...unit.testResults
       .flatMap((f) => f.assertionResults)
       .map((t) => ({ title: t.title, passed: t.status === "passed" })),

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -87,8 +88,8 @@ func (a *app) tools() *mcp.Server {
 	}, a.openPage)
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "listen",
-		Description: "Waits for the page, then gives what to do. It may wait for hours: that is expected. When it is moved to " +
-			"the background, end your turn: its answer wakes you up.",
+		Description: "Waits for the page, then gives what to do. It may wait for hours: that is expected. When it tells you " +
+			"to end your turn, do: its answer wakes you up.",
 	}, a.listen)
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "current_step",
@@ -134,7 +135,7 @@ func answer(text string) (reply, any, error) {
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
 }
 
-// meet learns which session calls, and in which folder it works. Only the hooks of the plugin know.
+// meet learns which session calls, and in which folder it works. Only the module of the plugin knows.
 func (a *app) meet(c caller) error {
 	if c.Agent == "" && c.Session != "" && c.Session != a.session {
 		if a.session != "" {
@@ -405,8 +406,8 @@ func (a *app) wait(
 		if text == "" && c.Agent != "" && !a.employs(c.Agent) {
 			text = "Your work is done. End your turn now, without doing anything else."
 		}
-		if ctx.Err() != nil {
-			return nil, nil, ctx.Err()
+		if err := cmp.Or(ctx.Err(), a.ctx.Err()); err != nil {
+			return nil, nil, err
 		}
 		if text != "" {
 			a.tell()
@@ -417,6 +418,7 @@ func (a *app) wait(
 		select {
 		case <-changed:
 		case <-ctx.Done():
+		case <-a.ctx.Done():
 		case <-beat.C:
 			// Without a sign of life, Claude Code cuts a call that waits.
 			if token := req.Params.GetProgressToken(); token != nil {

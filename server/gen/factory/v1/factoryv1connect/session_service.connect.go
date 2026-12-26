@@ -43,6 +43,12 @@ const (
 	SessionServiceSetDraftProcedure = "/factory.v1.SessionService/SetDraft"
 	// SessionServiceSearchProcedure is the fully-qualified name of the SessionService's Search RPC.
 	SessionServiceSearchProcedure = "/factory.v1.SessionService/Search"
+	// SessionServiceOpenSessionProcedure is the fully-qualified name of the SessionService's
+	// OpenSession RPC.
+	SessionServiceOpenSessionProcedure = "/factory.v1.SessionService/OpenSession"
+	// SessionServiceStopSessionProcedure is the fully-qualified name of the SessionService's
+	// StopSession RPC.
+	SessionServiceStopSessionProcedure = "/factory.v1.SessionService/StopSession"
 )
 
 // SessionServiceClient is a client for the factory.v1.SessionService service.
@@ -55,6 +61,10 @@ type SessionServiceClient interface {
 	SetDraft(context.Context, *connect.Request[v1.SetDraftRequest]) (*connect.Response[v1.SetDraftResponse], error)
 	// Search finds runs by their request and workflows by their name, whatever the capitals and the accents.
 	Search(context.Context, *connect.Request[v1.SearchRequest]) (*connect.Response[v1.SearchResponse], error)
+	// OpenSession gives the address that opens the page of a session, once.
+	OpenSession(context.Context, *connect.Request[v1.OpenSessionRequest]) (*connect.Response[v1.OpenSessionResponse], error)
+	// StopSession ends the server of a session. Its run is paused, and Claude stays open in its terminal.
+	StopSession(context.Context, *connect.Request[v1.StopSessionRequest]) (*connect.Response[v1.StopSessionResponse], error)
 }
 
 // NewSessionServiceClient constructs a client for the factory.v1.SessionService service. By
@@ -92,6 +102,18 @@ func NewSessionServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(sessionServiceMethods.ByName("Search")),
 			connect.WithClientOptions(opts...),
 		),
+		openSession: connect.NewClient[v1.OpenSessionRequest, v1.OpenSessionResponse](
+			httpClient,
+			baseURL+SessionServiceOpenSessionProcedure,
+			connect.WithSchema(sessionServiceMethods.ByName("OpenSession")),
+			connect.WithClientOptions(opts...),
+		),
+		stopSession: connect.NewClient[v1.StopSessionRequest, v1.StopSessionResponse](
+			httpClient,
+			baseURL+SessionServiceStopSessionProcedure,
+			connect.WithSchema(sessionServiceMethods.ByName("StopSession")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -101,6 +123,8 @@ type sessionServiceClient struct {
 	setArrangement *connect.Client[v1.SetArrangementRequest, v1.SetArrangementResponse]
 	setDraft       *connect.Client[v1.SetDraftRequest, v1.SetDraftResponse]
 	search         *connect.Client[v1.SearchRequest, v1.SearchResponse]
+	openSession    *connect.Client[v1.OpenSessionRequest, v1.OpenSessionResponse]
+	stopSession    *connect.Client[v1.StopSessionRequest, v1.StopSessionResponse]
 }
 
 // WatchSession calls factory.v1.SessionService.WatchSession.
@@ -123,6 +147,16 @@ func (c *sessionServiceClient) Search(ctx context.Context, req *connect.Request[
 	return c.search.CallUnary(ctx, req)
 }
 
+// OpenSession calls factory.v1.SessionService.OpenSession.
+func (c *sessionServiceClient) OpenSession(ctx context.Context, req *connect.Request[v1.OpenSessionRequest]) (*connect.Response[v1.OpenSessionResponse], error) {
+	return c.openSession.CallUnary(ctx, req)
+}
+
+// StopSession calls factory.v1.SessionService.StopSession.
+func (c *sessionServiceClient) StopSession(ctx context.Context, req *connect.Request[v1.StopSessionRequest]) (*connect.Response[v1.StopSessionResponse], error) {
+	return c.stopSession.CallUnary(ctx, req)
+}
+
 // SessionServiceHandler is an implementation of the factory.v1.SessionService service.
 type SessionServiceHandler interface {
 	// WatchSession sends the whole state at once, then each time it changes.
@@ -133,6 +167,10 @@ type SessionServiceHandler interface {
 	SetDraft(context.Context, *connect.Request[v1.SetDraftRequest]) (*connect.Response[v1.SetDraftResponse], error)
 	// Search finds runs by their request and workflows by their name, whatever the capitals and the accents.
 	Search(context.Context, *connect.Request[v1.SearchRequest]) (*connect.Response[v1.SearchResponse], error)
+	// OpenSession gives the address that opens the page of a session, once.
+	OpenSession(context.Context, *connect.Request[v1.OpenSessionRequest]) (*connect.Response[v1.OpenSessionResponse], error)
+	// StopSession ends the server of a session. Its run is paused, and Claude stays open in its terminal.
+	StopSession(context.Context, *connect.Request[v1.StopSessionRequest]) (*connect.Response[v1.StopSessionResponse], error)
 }
 
 // NewSessionServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -166,6 +204,18 @@ func NewSessionServiceHandler(svc SessionServiceHandler, opts ...connect.Handler
 		connect.WithSchema(sessionServiceMethods.ByName("Search")),
 		connect.WithHandlerOptions(opts...),
 	)
+	sessionServiceOpenSessionHandler := connect.NewUnaryHandler(
+		SessionServiceOpenSessionProcedure,
+		svc.OpenSession,
+		connect.WithSchema(sessionServiceMethods.ByName("OpenSession")),
+		connect.WithHandlerOptions(opts...),
+	)
+	sessionServiceStopSessionHandler := connect.NewUnaryHandler(
+		SessionServiceStopSessionProcedure,
+		svc.StopSession,
+		connect.WithSchema(sessionServiceMethods.ByName("StopSession")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/factory.v1.SessionService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SessionServiceWatchSessionProcedure:
@@ -176,6 +226,10 @@ func NewSessionServiceHandler(svc SessionServiceHandler, opts ...connect.Handler
 			sessionServiceSetDraftHandler.ServeHTTP(w, r)
 		case SessionServiceSearchProcedure:
 			sessionServiceSearchHandler.ServeHTTP(w, r)
+		case SessionServiceOpenSessionProcedure:
+			sessionServiceOpenSessionHandler.ServeHTTP(w, r)
+		case SessionServiceStopSessionProcedure:
+			sessionServiceStopSessionHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -199,4 +253,12 @@ func (UnimplementedSessionServiceHandler) SetDraft(context.Context, *connect.Req
 
 func (UnimplementedSessionServiceHandler) Search(context.Context, *connect.Request[v1.SearchRequest]) (*connect.Response[v1.SearchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("factory.v1.SessionService.Search is not implemented"))
+}
+
+func (UnimplementedSessionServiceHandler) OpenSession(context.Context, *connect.Request[v1.OpenSessionRequest]) (*connect.Response[v1.OpenSessionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("factory.v1.SessionService.OpenSession is not implemented"))
+}
+
+func (UnimplementedSessionServiceHandler) StopSession(context.Context, *connect.Request[v1.StopSessionRequest]) (*connect.Response[v1.StopSessionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("factory.v1.SessionService.StopSession is not implemented"))
 }

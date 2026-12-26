@@ -74,7 +74,9 @@ func (a *app) serve() error {
 	routes.Handle(factoryv1connect.NewSessionServiceHandler(sessionHandler{a}))
 	routes.Handle(factoryv1connect.NewRunServiceHandler(runHandler{a}))
 	all := http.NewServeMux()
-	all.HandleFunc("POST /hook", a.hook)
+	all.HandleFunc("POST /hook", a.forOurs(a.hook))
+	all.HandleFunc("POST /open", a.forOurs(a.giveAddress))
+	all.HandleFunc("POST /stop", a.forOurs(a.stopHere))
 	all.Handle("/", s.onlyOurPage(routes))
 	s.server = &http.Server{Handler: s.onlyThisMachine(all)}
 	a.site = s

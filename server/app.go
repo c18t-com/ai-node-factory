@@ -55,9 +55,16 @@ type app struct {
 	checks map[string]context.CancelFunc
 	// minute is the unit of the time limits of the commands.
 	minute time.Duration
-	ctx    context.Context
-	stop   context.CancelFunc
-	work   sync.WaitGroup
+	// neighbors are the other sessions of the machine that have a page.
+	neighbors []*sessionFile
+	// told is what this session last said of itself to the others.
+	told *factoryv1.SessionLine
+	// quit ends the program, once leaving is true.
+	quit    context.CancelFunc
+	leaving bool
+	ctx     context.Context
+	stop    context.CancelFunc
+	work    sync.WaitGroup
 }
 
 func newApp(home string, open func(address string) error) (*app, error) {
@@ -69,8 +76,10 @@ func newApp(home string, open func(address string) error) (*app, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(filepath.Join(home, "sessions"), 0o700); err != nil {
-		return nil, err
+	for _, name := range []string{"sessions", "pages"} {
+		if err := os.MkdirAll(filepath.Join(home, name), 0o700); err != nil {
+			return nil, err
+		}
 	}
 	folder, err := os.Getwd()
 	if err != nil {
@@ -99,9 +108,11 @@ func newApp(home string, open func(address string) error) (*app, error) {
 func (a *app) close() error {
 	a.stop()
 	a.mu.Lock()
-	if a.session != "" {
+	// Stopped during a step, its mark stays: the hooks then hold Claude back until the developer writes.
+	if a.session != "" && (!a.leaving || !a.busy()) {
 		_ = os.Remove(markerPath(a.home, a.session))
 	}
+	_ = os.Remove(a.sessionPath(a.disk.Owner()))
 	served := a.site
 	a.mu.Unlock()
 	var site error
@@ -124,12 +135,10 @@ func (a *app) watchFolders() {
 	var last [2]time.Time
 	alive := ""
 	for {
-		select {
-		case <-a.ctx.Done():
-			return
-		case <-tick.C:
-		}
 		a.mu.Lock()
+		if a.meetOthers() {
+			a.tell()
+		}
 		workflows, _ := a.library.Modified()
 		saved, _ := a.disk.Modified()
 		now := [2]time.Time{workflows, saved}
@@ -139,6 +148,11 @@ func (a *app) watchFolders() {
 		}
 		last, alive = now, living
 		a.mu.Unlock()
+		select {
+		case <-a.ctx.Done():
+			return
+		case <-tick.C:
+		}
 	}
 }
 

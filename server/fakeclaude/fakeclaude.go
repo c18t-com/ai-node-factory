@@ -22,7 +22,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const ourTools = "mcp__plugin_ai-node-factory_factory__"
+const ourTools = "mcp__ai-node-factory__"
 
 // Claude is a session that works in a folder.
 type Claude struct {
@@ -34,6 +34,7 @@ type Claude struct {
 	opened    string
 	env       []string
 	link      *mcp.ClientSession
+	server    *exec.Cmd
 	// received is what the next call says it has, by agent. Calls can cross.
 	received map[string][]string
 	mu       sync.Mutex
@@ -44,10 +45,9 @@ type Said struct {
 	Decision string
 	Reason   string
 	Specific struct {
-		Decision     string         `json:"permissionDecision"`
-		Reason       string         `json:"permissionDecisionReason"`
-		Context      string         `json:"additionalContext"`
-		UpdatedInput map[string]any `json:"updatedInput"`
+		Decision string `json:"permissionDecision"`
+		Reason   string `json:"permissionDecisionReason"`
+		Context  string `json:"additionalContext"`
 	} `json:"hookSpecificOutput"`
 }
 
@@ -70,10 +70,10 @@ func Open(ctx context.Context, program, home, folder string) (*Claude, error) {
 		return nil, err
 	}
 	c.env = append(os.Environ(), "AI_NODE_FACTORY_HOME="+home, "BROWSER="+browser.Name(), "CLAUDE_PROJECT_DIR="+folder)
-	server := exec.Command(program)
-	server.Env, server.Dir = c.env, folder
+	c.server = exec.Command(program)
+	c.server.Env, c.server.Dir = c.env, folder
 	client := mcp.NewClient(&mcp.Implementation{Name: "fake-claude", Version: "0.0.0"}, nil)
-	c.link, err = client.Connect(ctx, &mcp.CommandTransport{Command: server}, nil)
+	c.link, err = client.Connect(ctx, &mcp.CommandTransport{Command: c.server}, nil)
 	return c, err
 }
 
@@ -83,6 +83,9 @@ func (c *Claude) Close() error {
 	_ = os.Remove(strings.TrimSuffix(c.opened, ".opened"))
 	return c.link.Close()
 }
+
+// Signal reaches the server, as when the terminal is closed.
+func (c *Claude) Signal(s os.Signal) error { return c.server.Process.Signal(s) }
 
 // Opened gives the addresses that the browser was asked to open.
 func (c *Claude) Opened() []string {
@@ -198,7 +201,16 @@ func (c *Claude) CallAsIs(ctx context.Context, tool string, input map[string]any
 	if err != nil {
 		return "", err
 	}
-	result, err := c.link.CallTool(ctx, &mcp.CallToolParams{Name: tool, Arguments: said.Specific.UpdatedInput})
+	if said.Specific.Decision != "allow" {
+		return "", fmt.Errorf("the hooks do not allow %s", tool)
+	}
+	// The module of the plugin says who calls.
+	input = maps.Clone(input)
+	if input == nil {
+		input = map[string]any{}
+	}
+	input["session"], input["agent"], input["folder"] = c.Session, agent, c.Folder
+	result, err := c.link.CallTool(ctx, &mcp.CallToolParams{Name: tool, Arguments: input})
 	if err != nil {
 		return "", err
 	}

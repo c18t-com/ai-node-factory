@@ -234,7 +234,9 @@ type WatchSessionResponse struct {
 	Arrangement *Arrangement    `protobuf:"bytes,6,opt,name=arrangement,proto3" json:"arrangement,omitempty"`
 	Draft       *Draft          `protobuf:"bytes,7,opt,name=draft,proto3" json:"draft,omitempty"`
 	// The session is over: this is the last message.
-	Ended         bool `protobuf:"varint,8,opt,name=ended,proto3" json:"ended,omitempty"`
+	Ended bool `protobuf:"varint,8,opt,name=ended,proto3" json:"ended,omitempty"`
+	// Every session of the machine that has a page, this one included.
+	Sessions      []*SessionLine `protobuf:"bytes,9,rep,name=sessions,proto3" json:"sessions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -325,6 +327,111 @@ func (x *WatchSessionResponse) GetEnded() bool {
 	return false
 }
 
+func (x *WatchSessionResponse) GetSessions() []*SessionLine {
+	if x != nil {
+		return x.Sessions
+	}
+	return nil
+}
+
+type SessionLine struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The repository, or else the folder.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Empty outside of a worktree.
+	Worktree string `protobuf:"bytes,3,opt,name=worktree,proto3" json:"worktree,omitempty"`
+	// Waiting, working, or unspecified when it is ready for a run.
+	State RunState `protobuf:"varint,4,opt,name=state,proto3,enum=factory.v1.RunState" json:"state,omitempty"`
+	// What it is on, or what it asks, in a few words.
+	Status string `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
+	// The session of the page that receives this.
+	Here bool `protobuf:"varint,6,opt,name=here,proto3" json:"here,omitempty"`
+	// Stopping it pauses a run.
+	HasRun        bool `protobuf:"varint,7,opt,name=has_run,json=hasRun,proto3" json:"has_run,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionLine) Reset() {
+	*x = SessionLine{}
+	mi := &file_factory_v1_session_service_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionLine) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionLine) ProtoMessage() {}
+
+func (x *SessionLine) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_session_service_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionLine.ProtoReflect.Descriptor instead.
+func (*SessionLine) Descriptor() ([]byte, []int) {
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *SessionLine) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SessionLine) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SessionLine) GetWorktree() string {
+	if x != nil {
+		return x.Worktree
+	}
+	return ""
+}
+
+func (x *SessionLine) GetState() RunState {
+	if x != nil {
+		return x.State
+	}
+	return RunState_RUN_STATE_UNSPECIFIED
+}
+
+func (x *SessionLine) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *SessionLine) GetHere() bool {
+	if x != nil {
+		return x.Here
+	}
+	return false
+}
+
+func (x *SessionLine) GetHasRun() bool {
+	if x != nil {
+		return x.HasRun
+	}
+	return false
+}
+
 type RunLine struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -347,7 +454,7 @@ type RunLine struct {
 
 func (x *RunLine) Reset() {
 	*x = RunLine{}
-	mi := &file_factory_v1_session_service_proto_msgTypes[2]
+	mi := &file_factory_v1_session_service_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -359,7 +466,7 @@ func (x *RunLine) String() string {
 func (*RunLine) ProtoMessage() {}
 
 func (x *RunLine) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_session_service_proto_msgTypes[2]
+	mi := &file_factory_v1_session_service_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -372,7 +479,7 @@ func (x *RunLine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunLine.ProtoReflect.Descriptor instead.
 func (*RunLine) Descriptor() ([]byte, []int) {
-	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{2}
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RunLine) GetId() string {
@@ -469,7 +576,7 @@ type WorkflowCard struct {
 
 func (x *WorkflowCard) Reset() {
 	*x = WorkflowCard{}
-	mi := &file_factory_v1_session_service_proto_msgTypes[3]
+	mi := &file_factory_v1_session_service_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -481,7 +588,7 @@ func (x *WorkflowCard) String() string {
 func (*WorkflowCard) ProtoMessage() {}
 
 func (x *WorkflowCard) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_session_service_proto_msgTypes[3]
+	mi := &file_factory_v1_session_service_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -494,7 +601,7 @@ func (x *WorkflowCard) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowCard.ProtoReflect.Descriptor instead.
 func (*WorkflowCard) Descriptor() ([]byte, []int) {
-	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{3}
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *WorkflowCard) GetPreview() *Workflow {
@@ -546,7 +653,7 @@ type Arrangement struct {
 
 func (x *Arrangement) Reset() {
 	*x = Arrangement{}
-	mi := &file_factory_v1_session_service_proto_msgTypes[4]
+	mi := &file_factory_v1_session_service_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -558,7 +665,7 @@ func (x *Arrangement) String() string {
 func (*Arrangement) ProtoMessage() {}
 
 func (x *Arrangement) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_session_service_proto_msgTypes[4]
+	mi := &file_factory_v1_session_service_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -571,7 +678,7 @@ func (x *Arrangement) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Arrangement.ProtoReflect.Descriptor instead.
 func (*Arrangement) Descriptor() ([]byte, []int) {
-	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{4}
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Arrangement) GetTheme() Theme {
@@ -613,7 +720,7 @@ type Draft struct {
 
 func (x *Draft) Reset() {
 	*x = Draft{}
-	mi := &file_factory_v1_session_service_proto_msgTypes[5]
+	mi := &file_factory_v1_session_service_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -625,7 +732,7 @@ func (x *Draft) String() string {
 func (*Draft) ProtoMessage() {}
 
 func (x *Draft) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_session_service_proto_msgTypes[5]
+	mi := &file_factory_v1_session_service_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -638,7 +745,7 @@ func (x *Draft) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Draft.ProtoReflect.Descriptor instead.
 func (*Draft) Descriptor() ([]byte, []int) {
-	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{5}
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Draft) GetRequest() string {
@@ -664,7 +771,7 @@ type SetArrangementRequest struct {
 
 func (x *SetArrangementRequest) Reset() {
 	*x = SetArrangementRequest{}
-	mi := &file_factory_v1_session_service_proto_msgTypes[6]
+	mi := &file_factory_v1_session_service_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -676,7 +783,7 @@ func (x *SetArrangementRequest) String() string {
 func (*SetArrangementRequest) ProtoMessage() {}
 
 func (x *SetArrangementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_session_service_proto_msgTypes[6]
+	mi := &file_factory_v1_session_service_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -689,7 +796,7 @@ func (x *SetArrangementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetArrangementRequest.ProtoReflect.Descriptor instead.
 func (*SetArrangementRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{6}
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SetArrangementRequest) GetArrangement() *Arrangement {
@@ -707,7 +814,7 @@ type SetArrangementResponse struct {
 
 func (x *SetArrangementResponse) Reset() {
 	*x = SetArrangementResponse{}
-	mi := &file_factory_v1_session_service_proto_msgTypes[7]
+	mi := &file_factory_v1_session_service_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -719,7 +826,7 @@ func (x *SetArrangementResponse) String() string {
 func (*SetArrangementResponse) ProtoMessage() {}
 
 func (x *SetArrangementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_session_service_proto_msgTypes[7]
+	mi := &file_factory_v1_session_service_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -732,7 +839,7 @@ func (x *SetArrangementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetArrangementResponse.ProtoReflect.Descriptor instead.
 func (*SetArrangementResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{7}
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{8}
 }
 
 type SetDraftRequest struct {
@@ -744,7 +851,7 @@ type SetDraftRequest struct {
 
 func (x *SetDraftRequest) Reset() {
 	*x = SetDraftRequest{}
-	mi := &file_factory_v1_session_service_proto_msgTypes[8]
+	mi := &file_factory_v1_session_service_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -756,7 +863,7 @@ func (x *SetDraftRequest) String() string {
 func (*SetDraftRequest) ProtoMessage() {}
 
 func (x *SetDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_session_service_proto_msgTypes[8]
+	mi := &file_factory_v1_session_service_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -769,7 +876,7 @@ func (x *SetDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetDraftRequest.ProtoReflect.Descriptor instead.
 func (*SetDraftRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{8}
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SetDraftRequest) GetDraft() *Draft {
@@ -787,7 +894,7 @@ type SetDraftResponse struct {
 
 func (x *SetDraftResponse) Reset() {
 	*x = SetDraftResponse{}
-	mi := &file_factory_v1_session_service_proto_msgTypes[9]
+	mi := &file_factory_v1_session_service_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -799,7 +906,7 @@ func (x *SetDraftResponse) String() string {
 func (*SetDraftResponse) ProtoMessage() {}
 
 func (x *SetDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_session_service_proto_msgTypes[9]
+	mi := &file_factory_v1_session_service_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -812,7 +919,7 @@ func (x *SetDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetDraftResponse.ProtoReflect.Descriptor instead.
 func (*SetDraftResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{9}
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{10}
 }
 
 type SearchRequest struct {
@@ -824,7 +931,7 @@ type SearchRequest struct {
 
 func (x *SearchRequest) Reset() {
 	*x = SearchRequest{}
-	mi := &file_factory_v1_session_service_proto_msgTypes[10]
+	mi := &file_factory_v1_session_service_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -836,7 +943,7 @@ func (x *SearchRequest) String() string {
 func (*SearchRequest) ProtoMessage() {}
 
 func (x *SearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_session_service_proto_msgTypes[10]
+	mi := &file_factory_v1_session_service_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -849,7 +956,7 @@ func (x *SearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchRequest.ProtoReflect.Descriptor instead.
 func (*SearchRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{10}
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SearchRequest) GetText() string {
@@ -864,13 +971,14 @@ type SearchResponse struct {
 	// Identifiers.
 	Runs          []string `protobuf:"bytes,1,rep,name=runs,proto3" json:"runs,omitempty"`
 	Workflows     []string `protobuf:"bytes,2,rep,name=workflows,proto3" json:"workflows,omitempty"`
+	Sessions      []string `protobuf:"bytes,3,rep,name=sessions,proto3" json:"sessions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SearchResponse) Reset() {
 	*x = SearchResponse{}
-	mi := &file_factory_v1_session_service_proto_msgTypes[11]
+	mi := &file_factory_v1_session_service_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -882,7 +990,7 @@ func (x *SearchResponse) String() string {
 func (*SearchResponse) ProtoMessage() {}
 
 func (x *SearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_session_service_proto_msgTypes[11]
+	mi := &file_factory_v1_session_service_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -895,7 +1003,7 @@ func (x *SearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchResponse.ProtoReflect.Descriptor instead.
 func (*SearchResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{11}
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SearchResponse) GetRuns() []string {
@@ -912,13 +1020,188 @@ func (x *SearchResponse) GetWorkflows() []string {
 	return nil
 }
 
+func (x *SearchResponse) GetSessions() []string {
+	if x != nil {
+		return x.Sessions
+	}
+	return nil
+}
+
+type OpenSessionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenSessionRequest) Reset() {
+	*x = OpenSessionRequest{}
+	mi := &file_factory_v1_session_service_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenSessionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenSessionRequest) ProtoMessage() {}
+
+func (x *OpenSessionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_session_service_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenSessionRequest.ProtoReflect.Descriptor instead.
+func (*OpenSessionRequest) Descriptor() ([]byte, []int) {
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *OpenSessionRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type OpenSessionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Address       string                 `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenSessionResponse) Reset() {
+	*x = OpenSessionResponse{}
+	mi := &file_factory_v1_session_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenSessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenSessionResponse) ProtoMessage() {}
+
+func (x *OpenSessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_session_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenSessionResponse.ProtoReflect.Descriptor instead.
+func (*OpenSessionResponse) Descriptor() ([]byte, []int) {
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *OpenSessionResponse) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+type StopSessionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopSessionRequest) Reset() {
+	*x = StopSessionRequest{}
+	mi := &file_factory_v1_session_service_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopSessionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopSessionRequest) ProtoMessage() {}
+
+func (x *StopSessionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_session_service_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopSessionRequest.ProtoReflect.Descriptor instead.
+func (*StopSessionRequest) Descriptor() ([]byte, []int) {
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *StopSessionRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type StopSessionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopSessionResponse) Reset() {
+	*x = StopSessionResponse{}
+	mi := &file_factory_v1_session_service_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopSessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopSessionResponse) ProtoMessage() {}
+
+func (x *StopSessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_session_service_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopSessionResponse.ProtoReflect.Descriptor instead.
+func (*StopSessionResponse) Descriptor() ([]byte, []int) {
+	return file_factory_v1_session_service_proto_rawDescGZIP(), []int{16}
+}
+
 var File_factory_v1_session_service_proto protoreflect.FileDescriptor
 
 const file_factory_v1_session_service_proto_rawDesc = "" +
 	"\n" +
 	" factory/v1/session_service.proto\x12\n" +
 	"factory.v1\x1a\x18factory/v1/drawing.proto\x1a\x19factory/v1/workflow.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x15\n" +
-	"\x13WatchSessionRequest\"\xd4\x02\n" +
+	"\x13WatchSessionRequest\"\x89\x03\n" +
 	"\x14WatchSessionResponse\x12\x16\n" +
 	"\x06folder\x18\x01 \x01(\tR\x06folder\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x123\n" +
@@ -927,7 +1210,16 @@ const file_factory_v1_session_service_proto_rawDesc = "" +
 	"\tworkflows\x18\x05 \x03(\v2\x18.factory.v1.WorkflowCardR\tworkflows\x129\n" +
 	"\varrangement\x18\x06 \x01(\v2\x17.factory.v1.ArrangementR\varrangement\x12'\n" +
 	"\x05draft\x18\a \x01(\v2\x11.factory.v1.DraftR\x05draft\x12\x14\n" +
-	"\x05ended\x18\b \x01(\bR\x05ended\"\xf0\x02\n" +
+	"\x05ended\x18\b \x01(\bR\x05ended\x123\n" +
+	"\bsessions\x18\t \x03(\v2\x17.factory.v1.SessionLineR\bsessions\"\xbe\x01\n" +
+	"\vSessionLine\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
+	"\bworktree\x18\x03 \x01(\tR\bworktree\x12*\n" +
+	"\x05state\x18\x04 \x01(\x0e2\x14.factory.v1.RunStateR\x05state\x12\x16\n" +
+	"\x06status\x18\x05 \x01(\tR\x06status\x12\x12\n" +
+	"\x04here\x18\x06 \x01(\bR\x04here\x12\x17\n" +
+	"\ahas_run\x18\a \x01(\bR\x06hasRun\"\xf0\x02\n" +
 	"\aRunLine\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1a\n" +
@@ -966,10 +1258,18 @@ const file_factory_v1_session_service_proto_rawDesc = "" +
 	"\x05draft\x18\x01 \x01(\v2\x11.factory.v1.DraftR\x05draft\"\x12\n" +
 	"\x10SetDraftResponse\"#\n" +
 	"\rSearchRequest\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text\"B\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\"^\n" +
 	"\x0eSearchResponse\x12\x12\n" +
 	"\x04runs\x18\x01 \x03(\tR\x04runs\x12\x1c\n" +
-	"\tworkflows\x18\x02 \x03(\tR\tworkflows*g\n" +
+	"\tworkflows\x18\x02 \x03(\tR\tworkflows\x12\x1a\n" +
+	"\bsessions\x18\x03 \x03(\tR\bsessions\"$\n" +
+	"\x12OpenSessionRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"/\n" +
+	"\x13OpenSessionResponse\x12\x18\n" +
+	"\aaddress\x18\x01 \x01(\tR\aaddress\"$\n" +
+	"\x12StopSessionRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x15\n" +
+	"\x13StopSessionResponse*g\n" +
 	"\tListening\x12\x19\n" +
 	"\x15LISTENING_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11LISTENING_WAITING\x10\x01\x12\x15\n" +
@@ -987,12 +1287,14 @@ const file_factory_v1_session_service_proto_rawDesc = "" +
 	"\x11THEME_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vTHEME_LIGHT\x10\x01\x12\x0e\n" +
 	"\n" +
-	"THEME_DARK\x10\x022\xce\x02\n" +
+	"THEME_DARK\x10\x022\xf2\x03\n" +
 	"\x0eSessionService\x12U\n" +
 	"\fWatchSession\x12\x1f.factory.v1.WatchSessionRequest\x1a .factory.v1.WatchSessionResponse\"\x000\x01\x12Y\n" +
 	"\x0eSetArrangement\x12!.factory.v1.SetArrangementRequest\x1a\".factory.v1.SetArrangementResponse\"\x00\x12G\n" +
 	"\bSetDraft\x12\x1b.factory.v1.SetDraftRequest\x1a\x1c.factory.v1.SetDraftResponse\"\x00\x12A\n" +
-	"\x06Search\x12\x19.factory.v1.SearchRequest\x1a\x1a.factory.v1.SearchResponse\"\x00BEZCgithub.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1b\x06proto3"
+	"\x06Search\x12\x19.factory.v1.SearchRequest\x1a\x1a.factory.v1.SearchResponse\"\x00\x12P\n" +
+	"\vOpenSession\x12\x1e.factory.v1.OpenSessionRequest\x1a\x1f.factory.v1.OpenSessionResponse\"\x00\x12P\n" +
+	"\vStopSession\x12\x1e.factory.v1.StopSessionRequest\x1a\x1f.factory.v1.StopSessionResponse\"\x00BEZCgithub.com/c18t-com/ai-node-factory/server/gen/factory/v1;factoryv1b\x06proto3"
 
 var (
 	file_factory_v1_session_service_proto_rawDescOnce sync.Once
@@ -1007,59 +1309,70 @@ func file_factory_v1_session_service_proto_rawDescGZIP() []byte {
 }
 
 var file_factory_v1_session_service_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_factory_v1_session_service_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_factory_v1_session_service_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_factory_v1_session_service_proto_goTypes = []any{
 	(Listening)(0),                 // 0: factory.v1.Listening
 	(RunState)(0),                  // 1: factory.v1.RunState
 	(Theme)(0),                     // 2: factory.v1.Theme
 	(*WatchSessionRequest)(nil),    // 3: factory.v1.WatchSessionRequest
 	(*WatchSessionResponse)(nil),   // 4: factory.v1.WatchSessionResponse
-	(*RunLine)(nil),                // 5: factory.v1.RunLine
-	(*WorkflowCard)(nil),           // 6: factory.v1.WorkflowCard
-	(*Arrangement)(nil),            // 7: factory.v1.Arrangement
-	(*Draft)(nil),                  // 8: factory.v1.Draft
-	(*SetArrangementRequest)(nil),  // 9: factory.v1.SetArrangementRequest
-	(*SetArrangementResponse)(nil), // 10: factory.v1.SetArrangementResponse
-	(*SetDraftRequest)(nil),        // 11: factory.v1.SetDraftRequest
-	(*SetDraftResponse)(nil),       // 12: factory.v1.SetDraftResponse
-	(*SearchRequest)(nil),          // 13: factory.v1.SearchRequest
-	(*SearchResponse)(nil),         // 14: factory.v1.SearchResponse
-	nil,                            // 15: factory.v1.Arrangement.WidthsEntry
-	(*Step)(nil),                   // 16: factory.v1.Step
-	(*timestamppb.Timestamp)(nil),  // 17: google.protobuf.Timestamp
-	(*Workflow)(nil),               // 18: factory.v1.Workflow
-	(*Drawing)(nil),                // 19: factory.v1.Drawing
+	(*SessionLine)(nil),            // 5: factory.v1.SessionLine
+	(*RunLine)(nil),                // 6: factory.v1.RunLine
+	(*WorkflowCard)(nil),           // 7: factory.v1.WorkflowCard
+	(*Arrangement)(nil),            // 8: factory.v1.Arrangement
+	(*Draft)(nil),                  // 9: factory.v1.Draft
+	(*SetArrangementRequest)(nil),  // 10: factory.v1.SetArrangementRequest
+	(*SetArrangementResponse)(nil), // 11: factory.v1.SetArrangementResponse
+	(*SetDraftRequest)(nil),        // 12: factory.v1.SetDraftRequest
+	(*SetDraftResponse)(nil),       // 13: factory.v1.SetDraftResponse
+	(*SearchRequest)(nil),          // 14: factory.v1.SearchRequest
+	(*SearchResponse)(nil),         // 15: factory.v1.SearchResponse
+	(*OpenSessionRequest)(nil),     // 16: factory.v1.OpenSessionRequest
+	(*OpenSessionResponse)(nil),    // 17: factory.v1.OpenSessionResponse
+	(*StopSessionRequest)(nil),     // 18: factory.v1.StopSessionRequest
+	(*StopSessionResponse)(nil),    // 19: factory.v1.StopSessionResponse
+	nil,                            // 20: factory.v1.Arrangement.WidthsEntry
+	(*Step)(nil),                   // 21: factory.v1.Step
+	(*timestamppb.Timestamp)(nil),  // 22: google.protobuf.Timestamp
+	(*Workflow)(nil),               // 23: factory.v1.Workflow
+	(*Drawing)(nil),                // 24: factory.v1.Drawing
 }
 var file_factory_v1_session_service_proto_depIdxs = []int32{
 	0,  // 0: factory.v1.WatchSessionResponse.listening:type_name -> factory.v1.Listening
-	5,  // 1: factory.v1.WatchSessionResponse.runs:type_name -> factory.v1.RunLine
-	6,  // 2: factory.v1.WatchSessionResponse.workflows:type_name -> factory.v1.WorkflowCard
-	7,  // 3: factory.v1.WatchSessionResponse.arrangement:type_name -> factory.v1.Arrangement
-	8,  // 4: factory.v1.WatchSessionResponse.draft:type_name -> factory.v1.Draft
-	1,  // 5: factory.v1.RunLine.state:type_name -> factory.v1.RunState
-	16, // 6: factory.v1.RunLine.done:type_name -> factory.v1.Step
-	16, // 7: factory.v1.RunLine.current:type_name -> factory.v1.Step
-	16, // 8: factory.v1.RunLine.next:type_name -> factory.v1.Step
-	17, // 9: factory.v1.RunLine.started_at:type_name -> google.protobuf.Timestamp
-	18, // 10: factory.v1.WorkflowCard.preview:type_name -> factory.v1.Workflow
-	19, // 11: factory.v1.WorkflowCard.drawing:type_name -> factory.v1.Drawing
-	2,  // 12: factory.v1.Arrangement.theme:type_name -> factory.v1.Theme
-	15, // 13: factory.v1.Arrangement.widths:type_name -> factory.v1.Arrangement.WidthsEntry
-	7,  // 14: factory.v1.SetArrangementRequest.arrangement:type_name -> factory.v1.Arrangement
-	8,  // 15: factory.v1.SetDraftRequest.draft:type_name -> factory.v1.Draft
-	3,  // 16: factory.v1.SessionService.WatchSession:input_type -> factory.v1.WatchSessionRequest
-	9,  // 17: factory.v1.SessionService.SetArrangement:input_type -> factory.v1.SetArrangementRequest
-	11, // 18: factory.v1.SessionService.SetDraft:input_type -> factory.v1.SetDraftRequest
-	13, // 19: factory.v1.SessionService.Search:input_type -> factory.v1.SearchRequest
-	4,  // 20: factory.v1.SessionService.WatchSession:output_type -> factory.v1.WatchSessionResponse
-	10, // 21: factory.v1.SessionService.SetArrangement:output_type -> factory.v1.SetArrangementResponse
-	12, // 22: factory.v1.SessionService.SetDraft:output_type -> factory.v1.SetDraftResponse
-	14, // 23: factory.v1.SessionService.Search:output_type -> factory.v1.SearchResponse
-	20, // [20:24] is the sub-list for method output_type
-	16, // [16:20] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	6,  // 1: factory.v1.WatchSessionResponse.runs:type_name -> factory.v1.RunLine
+	7,  // 2: factory.v1.WatchSessionResponse.workflows:type_name -> factory.v1.WorkflowCard
+	8,  // 3: factory.v1.WatchSessionResponse.arrangement:type_name -> factory.v1.Arrangement
+	9,  // 4: factory.v1.WatchSessionResponse.draft:type_name -> factory.v1.Draft
+	5,  // 5: factory.v1.WatchSessionResponse.sessions:type_name -> factory.v1.SessionLine
+	1,  // 6: factory.v1.SessionLine.state:type_name -> factory.v1.RunState
+	1,  // 7: factory.v1.RunLine.state:type_name -> factory.v1.RunState
+	21, // 8: factory.v1.RunLine.done:type_name -> factory.v1.Step
+	21, // 9: factory.v1.RunLine.current:type_name -> factory.v1.Step
+	21, // 10: factory.v1.RunLine.next:type_name -> factory.v1.Step
+	22, // 11: factory.v1.RunLine.started_at:type_name -> google.protobuf.Timestamp
+	23, // 12: factory.v1.WorkflowCard.preview:type_name -> factory.v1.Workflow
+	24, // 13: factory.v1.WorkflowCard.drawing:type_name -> factory.v1.Drawing
+	2,  // 14: factory.v1.Arrangement.theme:type_name -> factory.v1.Theme
+	20, // 15: factory.v1.Arrangement.widths:type_name -> factory.v1.Arrangement.WidthsEntry
+	8,  // 16: factory.v1.SetArrangementRequest.arrangement:type_name -> factory.v1.Arrangement
+	9,  // 17: factory.v1.SetDraftRequest.draft:type_name -> factory.v1.Draft
+	3,  // 18: factory.v1.SessionService.WatchSession:input_type -> factory.v1.WatchSessionRequest
+	10, // 19: factory.v1.SessionService.SetArrangement:input_type -> factory.v1.SetArrangementRequest
+	12, // 20: factory.v1.SessionService.SetDraft:input_type -> factory.v1.SetDraftRequest
+	14, // 21: factory.v1.SessionService.Search:input_type -> factory.v1.SearchRequest
+	16, // 22: factory.v1.SessionService.OpenSession:input_type -> factory.v1.OpenSessionRequest
+	18, // 23: factory.v1.SessionService.StopSession:input_type -> factory.v1.StopSessionRequest
+	4,  // 24: factory.v1.SessionService.WatchSession:output_type -> factory.v1.WatchSessionResponse
+	11, // 25: factory.v1.SessionService.SetArrangement:output_type -> factory.v1.SetArrangementResponse
+	13, // 26: factory.v1.SessionService.SetDraft:output_type -> factory.v1.SetDraftResponse
+	15, // 27: factory.v1.SessionService.Search:output_type -> factory.v1.SearchResponse
+	17, // 28: factory.v1.SessionService.OpenSession:output_type -> factory.v1.OpenSessionResponse
+	19, // 29: factory.v1.SessionService.StopSession:output_type -> factory.v1.StopSessionResponse
+	24, // [24:30] is the sub-list for method output_type
+	18, // [18:24] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_factory_v1_session_service_proto_init() }
@@ -1075,7 +1388,7 @@ func file_factory_v1_session_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_factory_v1_session_service_proto_rawDesc), len(file_factory_v1_session_service_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   13,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -13,13 +13,20 @@ import (
 	"github.com/c18t-com/ai-node-factory/server/run"
 )
 
+// forOurs only lets through the programs that read the secret in the files of the developer: hooks and other sessions.
+func (a *app) forOurs(do http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		secret, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if !same(secret, a.site.hookSecret) {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		do(w, r)
+	}
+}
+
 // hook answers the hooks of the session, which only ask while a run is in progress.
 func (a *app) hook(w http.ResponseWriter, r *http.Request) {
-	secret, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if !same(secret, a.site.hookSecret) {
-		http.Error(w, "forbidden", http.StatusForbidden)
-		return
-	}
 	var h hookInput
 	if err := json.NewDecoder(r.Body).Decode(&h); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -84,10 +91,12 @@ func (a *app) decide(h hookInput) (*hookAnswer, error) {
 	return nil, nil
 }
 
-// byDeveloper leaves aside what Claude Code itself submits, and the start of the skill.
+// byDeveloper leaves aside what Claude Code and the plugin submit, and the start of the skill.
 func byDeveloper(prompt string) bool {
 	prompt = strings.TrimSpace(prompt)
-	return !strings.HasPrefix(prompt, "<task-notification") && !strings.HasPrefix(prompt, "/ai-node-factory")
+	return !slices.ContainsFunc([]string{"<task-notification", wakeUp, "/ai-node-factory"}, func(start string) bool {
+		return strings.HasPrefix(prompt, start)
+	})
 }
 
 func (a *app) stopped(r *factoryv1.Run, h hookInput) (*hookAnswer, error) {

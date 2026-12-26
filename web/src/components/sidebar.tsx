@@ -10,6 +10,7 @@ import {
   Plus,
   Search,
   Square,
+  SquareTerminal,
   Sun,
   Workflow as WorkflowIcon,
 } from "lucide-react"
@@ -37,14 +38,15 @@ import {
 import { lookOf } from "@/lib/steps"
 import { cn } from "@/lib/utils"
 import { createWorkflow } from "./add-workflow"
+import { entry, EntryText, StateIcon } from "./entry"
 import { Actions } from "./frame"
 import { Moving } from "./motion"
 import { Resizer } from "./resizer"
-import { tones } from "./run-state"
+import { SessionList, SESSIONS } from "./sessions"
 import { useDark } from "./theme"
 import { chooseWorkflow } from "./workflows"
 
-type Section = "runs" | "workflows"
+type Section = "runs" | "workflows" | "sessions"
 
 function Item({
   page,
@@ -70,10 +72,7 @@ function Item({
         link.onClick(e)
         uncover()
       }}
-      className={cn(
-        "flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13px] leading-4.5 transition-colors outline-none hover:bg-sidebar-accent/60 focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-sidebar-accent",
-        className
-      )}
+      className={cn(entry, className)}
     >
       {children}
     </a>
@@ -86,44 +85,18 @@ const stateIcons: Partial<Record<RunState, typeof Pause>> = {
   [RunState.STOPPED]: Square,
 }
 
-/** The step a run is on, colored by what happens there. */
-function RunIcon({ line }: { line: RunLine }) {
-  const Icon = stateIcons[line.state] ?? lookOf(line.current).icon
-  return (
-    <span
-      className={cn(
-        "relative grid size-7 shrink-0 place-items-center rounded-md transition-colors duration-300",
-        tones[line.state].tint
-      )}
-    >
-      <Icon className="size-3.5" />
-      {line.state === RunState.WAITING && (
-        <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-you ring-2 ring-sidebar" />
-      )}
-      {line.state === RunState.WORKING && (
-        <span className="absolute inset-0 animate-pulse rounded-md ring-1 ring-current/60" />
-      )}
-    </span>
-  )
-}
-
 function RunRow({ line, all }: { line: RunLine; all: RunLine[] }) {
   const started = all.filter((r) => r.parent === line.id)
   return (
     <li>
       <Item page={{ name: "run", id: line.id }}>
-        <RunIcon line={line} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{line.title}</span>
-          <span
-            className={cn(
-              "block truncate text-xs leading-4 text-muted-foreground",
-              line.state === RunState.WAITING && "text-you"
-            )}
-          >
-            {line.status}
-          </span>
-        </span>
+        <StateIcon
+          state={line.state}
+          icon={stateIcons[line.state] ?? lookOf(line.current).icon}
+        />
+        <EntryText state={line.state} status={line.status}>
+          {line.title}
+        </EntryText>
       </Item>
       {started.length > 0 && (
         <ul className="ml-5.5 border-l pl-1.5">
@@ -223,14 +196,18 @@ function useFound(text: string, changes: unknown) {
 function Browser({ section }: { section: Section }) {
   const now = useDeferredValue(useSession((s) => s.now))
   const [text, setText] = useState("")
-  const found = useFound(text, section === "runs" ? now?.runs : now?.workflows)
+  const found = useFound(text, now?.[section])
   const lines = (now?.runs ?? []).filter(
     (r) => !found || found.runs.includes(r.id)
   )
   const cards = (now?.workflows ?? []).filter(
     (w) => !found || found.workflows.includes(w.preview?.id ?? "")
   )
-  const empty = section === "runs" ? !lines.length : !cards.length
+  const open = (now?.sessions ?? []).filter(
+    (s) => !found || found.sessions.includes(s.id)
+  )
+  const empty = !{ runs: lines, workflows: cards, sessions: open }[section]
+    .length
   return (
     <>
       <label className="mx-2.5 mb-2 flex h-8 items-center gap-2 rounded-lg bg-sidebar-accent/60 px-2.5 text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
@@ -249,9 +226,9 @@ function Browser({ section }: { section: Section }) {
             {found ? "Nothing with that name" : "Nothing here yet"}
           </Nothing>
         )}
-        {section === "runs" ? (
-          <RunList lines={lines} />
-        ) : (
+        {section === "runs" && <RunList lines={lines} />}
+        {section === "sessions" && <SessionList lines={open} />}
+        {section === "workflows" && (
           <ul className="space-y-px">
             {cards.map((card) => (
               <Moving key={card.preview?.id}>
@@ -305,6 +282,7 @@ function NotificationsButton() {
 const sections = {
   runs: { label: "Runs", icon: History },
   workflows: { label: "Workflows", icon: WorkflowIcon },
+  sessions: { label: "Sessions", icon: SquareTerminal },
 }
 const RAIL = 52
 
@@ -312,13 +290,19 @@ export function Sidebar() {
   const folded = useSidebarFolded()
   const size = useWidth("sidebar", 264, 220)
   const folder = useSession((s) => s.now?.folder)
-  const waiting = useSession(
+  const waitingRuns = useSession(
     (s) => s.now?.runs.filter((r) => r.state === RunState.WAITING).length ?? 0
   )
-  const page = usePage((s) => s.page.name)
-  const [section, setSection] = useState<Section>(
-    page === "workflow" || page === "workflows" ? "workflows" : "runs"
+  const waitingSessions = useSession(
+    (s) =>
+      s.now?.sessions.filter((o) => !o.here && o.state === RunState.WAITING)
+        .length ?? 0
   )
+  const page = usePage((s) => s.page.name)
+  const [section, setSection] = useState<Section>(() => {
+    if (location.hash === SESSIONS) return "sessions"
+    return page === "workflow" || page === "workflows" ? "workflows" : "runs"
+  })
   const home = to({ name: "home" })
   return (
     <div className="relative flex shrink-0 max-lg:absolute max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 has-[[role=separator]:active]:[&>div]:transition-none">
@@ -359,16 +343,19 @@ export function Sidebar() {
         >
           <Plus />
         </Button>
-        {(["runs", "workflows"] as const).map((s) => {
+        {(["runs", "workflows", "sessions"] as const).map((s) => {
           const { label, icon: Icon } = sections[s]
+          const waiting = {
+            runs: waitingRuns,
+            workflows: 0,
+            sessions: waitingSessions,
+          }[s]
           const on = !folded && section === s
           return (
             <button
               key={s}
               aria-label={
-                s === "runs" && waiting > 0
-                  ? `${label}, ${waiting} waiting for you`
-                  : label
+                waiting > 0 ? `${label}, ${waiting} waiting for you` : label
               }
               title={label}
               aria-pressed={on}
@@ -379,7 +366,7 @@ export function Sidebar() {
               className="relative grid size-9 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-sidebar-accent aria-pressed:text-foreground"
             >
               <Icon className="size-4.5" />
-              {s === "runs" && waiting > 0 && (
+              {waiting > 0 && (
                 <span
                   key={waiting}
                   className="live-count absolute top-0.5 right-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-you px-0.5 text-[10px] font-semibold text-black tabular-nums ring-2 ring-sidebar"

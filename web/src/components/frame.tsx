@@ -67,7 +67,7 @@ export function LinkState() {
     link === "ended" ? (
       <>
         This session has ended. Everything can still be read here. To go on,
-        type {start} in a new session.
+        type {start} in Claude Code.
       </>
     ) : link === "cut" ? (
       <>The link with the session is cut. Looking for it again.</>

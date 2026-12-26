@@ -220,7 +220,8 @@ func (a *app) guard(q *question, h hookInput, use run.Use) (*hookAnswer, error) 
 		return &hookAnswer{Specific: &specificAnswer{
 			Event: h.Event, Decision: "deny",
 			Reason: "You are answering the developer about a workflow: only this workflow may change, with " +
-				"change_workflow. To ask something, call it with your question as the answer.",
+				"change_workflow. To ask something, call it with your question as the answer. To look at the project, " +
+				"use Read, Glob and Grep.",
 		}}, nil
 	case "Stop", "SubagentStop":
 		if h.AgentID != q.agent {

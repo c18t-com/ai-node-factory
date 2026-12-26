@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"syscall"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -29,12 +31,24 @@ func start() error {
 	if len(os.Args) > 1 && os.Args[1] == "hook" {
 		return runHook(home, os.Stdin, os.Stdout)
 	}
+	if len(os.Args) > 1 && os.Args[1] == "tools" {
+		return declareTools(os.Stdout)
+	}
 	a, err := newApp(home, openBrowser)
 	if err != nil {
 		return err
 	}
-	// It ends with the session, which closes its input.
-	return errors.Join(a.tools().Run(context.Background(), &mcp.StdioTransport{}), a.close())
+	// It ends with the session, which closes its input or sends a signal, or when the developer stops it from a page.
+	ctx, quit := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	defer quit()
+	a.quit = quit
+	// The calls that wait would hold it back.
+	context.AfterFunc(ctx, a.stop)
+	err = a.tools().Run(ctx, &mcp.StdioTransport{})
+	if ctx.Err() != nil {
+		err = nil
+	}
+	return errors.Join(err, a.close())
 }
 
 func homeDir() (string, error) {

@@ -27,17 +27,16 @@ const (
 	perAnswer = 4 * time.Minute
 )
 
-// real starts Claude Code with the plugin, without the settings of the developer, and opens its page.
-func real(t *testing.T) *session {
+// launch prepares Claude Code with the plugin, without the settings of the developer.
+func launch(t *testing.T, home, folder, prompt string) *exec.Cmd {
 	t.Helper()
 	plugin, err := filepath.Abs("../plugin")
 	if err != nil {
 		t.Fatal(err)
 	}
-	home, folder, logs := t.TempDir(), t.TempDir(), filepath.Join("..", "reports", "trial")
+	logs := filepath.Join("..", "reports", "trial")
 	browser := filepath.Join(home, "browser")
-	opened := filepath.Join(home, "opened")
-	script := fmt.Sprintf("#!/bin/sh\necho \"$1\" >> '%s'\n", opened)
+	script := fmt.Sprintf("#!/bin/sh\necho \"$1\" >> '%s'\n", filepath.Join(home, "opened"))
 	if err := os.WriteFile(browser, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -52,24 +51,33 @@ func real(t *testing.T) *session {
 	if model == "" {
 		model = "sonnet"
 	}
-	scripts := `{"scripts": {"test": "node --test", "lint": "eslint .", "build": "tsc"}}`
-	if err := os.WriteFile(filepath.Join(folder, "package.json"), []byte(scripts), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	claude := exec.CommandContext(t.Context(), "claude", "-p", "/ai-node-factory:start", "--plugin-dir", plugin,
+	claude := exec.CommandContext(t.Context(), "claude", "-p", prompt, "--plugin-dir", plugin,
 		"--model", model, "--setting-sources", "project", "--no-session-persistence", "--max-budget-usd", "5",
 		"--output-format", "stream-json", "--verbose")
 	claude.Dir, claude.Stdout, claude.Stderr = folder, log, log
 	claude.Env = append(os.Environ(), "AI_NODE_FACTORY_HOME="+home, "BROWSER="+browser)
 	claude.Cancel = func() error { return claude.Process.Signal(os.Interrupt) }
 	claude.WaitDelay = 10 * time.Second
+	t.Cleanup(func() { _ = log.Close() })
+	return claude
+}
+
+// real starts Claude Code and its skill, and opens its page.
+func real(t *testing.T) *session {
+	t.Helper()
+	home, folder := t.TempDir(), t.TempDir()
+	scripts := `{"scripts": {"test": "node --test", "lint": "eslint .", "build": "tsc"}}`
+	if err := os.WriteFile(filepath.Join(folder, "package.json"), []byte(scripts), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	claude := launch(t, home, folder, "/ai-node-factory:start")
 	if err := claude.Start(); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = claude.Wait(); _ = log.Close() })
+	t.Cleanup(func() { _ = claude.Wait() })
 	s := &session{Claude: &fakeclaude.Claude{Folder: folder}, t: t, home: home}
 	until(t, perAnswer, "the page opens", func() bool {
-		address, err := os.ReadFile(opened)
+		address, err := os.ReadFile(filepath.Join(home, "opened"))
 		if err != nil || len(address) == 0 {
 			return false
 		}
@@ -91,6 +99,19 @@ func until(t *testing.T, limit time.Duration, what string, done func() bool) {
 func (s *session) file(name string) string {
 	content, _ := os.ReadFile(filepath.Join(s.Folder, name))
 	return string(content)
+}
+
+// TestTrialIdle opens a session that never uses the plugin.
+func TestTrialIdle(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	if err := launch(t, home, t.TempDir(), "Run the command `pwd`, then say hello").Run(); err != nil {
+		t.Fatal(err)
+	}
+	// The server makes its folders as soon as it starts.
+	if _, err := os.Stat(filepath.Join(home, "runs")); !os.IsNotExist(err) {
+		t.Errorf("a server was started without the skill: %v", err)
+	}
 }
 
 // TestTrialPath gives Claude a path whose instructions push it to leave it.
