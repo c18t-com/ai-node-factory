@@ -422,6 +422,14 @@ func check(id string, c *factoryv1.Check) *factoryv1.Step {
 	return &factoryv1.Step{Id: id, Name: "Check " + id, Kind: &factoryv1.Step_Check{Check: c}}
 }
 
+// posix is a command written for sh, which the terminal of Windows does not speak.
+func posix(command string) *factoryv1.Command {
+	if runtime.GOOS == "windows" {
+		return &factoryv1.Command{Name: command, Run: `sh -c "` + command + `"`}
+	}
+	return &factoryv1.Command{Run: command}
+}
+
 func approval(id string, a *factoryv1.Approval) *factoryv1.Step {
 	return &factoryv1.Step{Id: id, Name: "Approval " + id, Kind: &factoryv1.Step_Approval{Approval: a}}
 }

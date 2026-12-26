@@ -463,7 +463,7 @@ func TestChecks(t *testing.T) {
 	commands := func(all ...string) *factoryv1.Check {
 		c := &factoryv1.Check{}
 		for _, command := range all {
-			c.Commands = append(c.GetCommands(), &factoryv1.Command{Run: command})
+			c.Commands = append(c.GetCommands(), posix(command))
 		}
 		return c
 	}
