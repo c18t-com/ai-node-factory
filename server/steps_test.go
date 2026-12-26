@@ -625,6 +625,93 @@ func TestRunAnotherWorkflow(t *testing.T) {
 	})
 }
 
+func TestOtherWorkflowThatCannotRun(t *testing.T) {
+	t.Parallel()
+	edit := func(s *session, id string, change *factoryv1.Edit) {
+		s.t.Helper()
+		if _, err := s.files.EditWorkflow(
+			s.t.Context(), connect.NewRequest(&factoryv1.EditWorkflowRequest{Id: id, Edit: change}),
+		); err != nil {
+			s.t.Fatal(err)
+		}
+	}
+	remove := func(s *session, id string) {
+		s.t.Helper()
+		if _, err := s.files.DeleteWorkflow(
+			s.t.Context(), connect.NewRequest(&factoryv1.DeleteWorkflowRequest{Id: id}),
+		); err != nil {
+			s.t.Fatal(err)
+		}
+	}
+	// stuck starts a run, breaks the workflow that its second step starts, then gets there.
+	stuck := func(t *testing.T, broken func(s *session, inner string)) (*session, string, calling) {
+		s := begin(t, t.TempDir(), t.TempDir())
+		last := s.imports(flow("start > z, z > end"))
+		inner := s.imports(flow("start > x, x > end", another("x", &factoryv1.RunWorkflow{WorkflowId: last})))
+		s.follows(flow("start > a, a > go, go > b, b > end", another("go", &factoryv1.RunWorkflow{WorkflowId: inner})))
+		broken(s, inner)
+		return s, inner, s.calls("finish_step", finish("a"), "")
+	}
+	for name, c := range map[string]struct {
+		broken func(s *session, inner string)
+		why    string
+	}{
+		"deleted": {remove, "It no longer exists."},
+		"not complete": {func(s *session, inner string) {
+			edit(s, inner, &factoryv1.Edit{Change: &factoryv1.Edit_Remove{Remove: &factoryv1.Steps{Ids: []string{"end"}}}})
+		}, "It is not complete: "},
+		"with commands to accept": {func(s *session, inner string) {
+			unknown := s.imports(flow("start > c, c.pass > end, c.fail > end", check("c", &factoryv1.Check{
+				Commands: []*factoryv1.Command{{Run: "echo > ran"}},
+			})))
+			edit(s, inner, &factoryv1.Edit{Change: &factoryv1.Edit_SetStep{
+				SetStep: another("x", &factoryv1.RunWorkflow{WorkflowId: unknown}),
+			}})
+		}, "It has commands that you have not accepted yet"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			s, _, next := stuck(t, c.broken)
+			got := s.asked(s.run).GetStuck()
+			if got.GetTitle() != "This workflow cannot run" {
+				t.Errorf("got the title %q; want that the workflow cannot run", got.GetTitle())
+			}
+			has(t, got.GetWhatFailed(), c.why)
+			s.isAt("go")
+			s.waits(next)
+			if s.exists("ran") {
+				t.Error("a command that was not accepted ran")
+			}
+			s.mustAnswer(&factoryv1.Answer{Choice: factoryv1.Choice_CHOICE_GO_ON})
+			has(t, s.answered(next), "Do b.")
+		})
+	}
+	t.Run("tried again once repaired", func(t *testing.T) {
+		t.Parallel()
+		s, inner, next := stuck(t, remove)
+		s.asked(s.run)
+		if _, err := s.files.RestoreWorkflow(
+			t.Context(), connect.NewRequest(&factoryv1.RestoreWorkflowRequest{Id: inner}),
+		); err != nil {
+			t.Fatal(err)
+		}
+		s.mustAnswer(&factoryv1.Answer{Text: "Try again"})
+		has(t, s.answered(next), "Do z.")
+	})
+	t.Run("its run deleted, which ends it", func(t *testing.T) {
+		t.Parallel()
+		s, _, next := stuck(t, func(*session, string) {})
+		has(t, s.answered(next), "Do z.")
+		visits := s.view(s.run).GetRun().GetVisits()
+		if _, err := s.runs.DeleteRun(t.Context(), connect.NewRequest(&factoryv1.DeleteRunRequest{
+			Id: visits[len(visits)-1].GetChild(),
+		})); err != nil {
+			t.Fatal(err)
+		}
+		s.isAt("b")
+	})
+}
+
 func TestAlone(t *testing.T) {
 	t.Parallel()
 	t.Run("path-following: Side by side", func(t *testing.T) {
