@@ -7,6 +7,7 @@ import { runs, send } from "@/lib/server"
 import { plural } from "@/lib/steps"
 import { DocumentCard } from "./document-card"
 import { Actions } from "./frame"
+import { InlineWords, Words } from "./prose"
 
 const main = "bg-you text-black hover:bg-you/85"
 
@@ -15,7 +16,7 @@ function Option({
   hint,
   onPick,
 }: {
-  title: string
+  title: ReactNode
   hint?: string
   onPick: () => void
 }) {
@@ -49,7 +50,7 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
   )
 }
 
-const Code = ({ children }: { children: string }) => (
+export const Code = ({ children }: { children: string }) => (
   <pre className="mx-3 mb-2.5 max-h-60 [scrollbar-width:thin] overflow-auto rounded-md bg-canvas px-2.5 py-1.5 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
     {children}
   </pre>
@@ -73,11 +74,15 @@ function useParts(ask: Ask, reply: Reply, documents: ReactNode) {
   switch (kind.case) {
     case "question":
       return {
-        title: kind.value.text,
+        title: <Words text={kind.value.text} />,
         body: kind.value.answers.length > 0 && (
           <div className="divide-y border-t">
             {kind.value.answers.map((text) => (
-              <Option key={text} title={text} onPick={() => reply({ text })} />
+              <Option
+                key={text}
+                title={<InlineWords text={text} />}
+                onPick={() => reply({ text })}
+              />
             ))}
           </div>
         ),
@@ -88,7 +93,7 @@ function useParts(ask: Ask, reply: Reply, documents: ReactNode) {
         body: (
           <>
             <Code>{kind.value.command}</Code>
-            <Facts rows={[["Why", kind.value.why]]} />
+            <Facts rows={[["Why", <Words text={kind.value.why} />]]} />
             <Choices>
               <Button
                 size="sm"
@@ -120,9 +125,11 @@ function useParts(ask: Ask, reply: Reply, documents: ReactNode) {
     case "hesitation":
       return {
         title: kind.value.again ? "Choose another path" : "Which path?",
-        about: kind.value.again
-          ? "Files changed since this choice stay as they are."
-          : kind.value.why,
+        about: kind.value.again ? (
+          "Files changed since this choice stay as they are."
+        ) : (
+          <Words text={kind.value.why} />
+        ),
         body: (
           <div className="divide-y border-t">
             {kind.value.paths.map((p) => (
@@ -140,7 +147,10 @@ function useParts(ask: Ask, reply: Reply, documents: ReactNode) {
       const { message, checklist, summary, files, preview, shows } = kind.value
       const facts: Record<Shown, [string, ReactNode] | undefined> = {
         [Shown.UNSPECIFIED]: undefined,
-        [Shown.SUMMARY]: ["Summary", summary || "Nothing to say"],
+        [Shown.SUMMARY]: [
+          "Summary",
+          <Words text={summary || "Nothing to say"} />,
+        ],
         [Shown.FILES]: ["Files", files.join("\n") || "No file was changed"],
         [Shown.PREVIEW]: [
           "Preview",
@@ -159,7 +169,7 @@ function useParts(ask: Ask, reply: Reply, documents: ReactNode) {
         ],
       }
       return {
-        title: message || "Do you approve?",
+        title: <Words text={message || "Do you approve?"} />,
         body: (
           <>
             {documents}
@@ -296,13 +306,17 @@ export function AskCard({
       <div className="flex gap-2.5 px-3 py-2.5">
         <Hand className="mt-0.5 size-4 shrink-0 text-you" />
         <div className="min-w-0">
-          <h3 className="text-[13px] leading-5 font-medium wrap-anywhere whitespace-pre-wrap">
+          <div
+            role="heading"
+            aria-level={3}
+            className="text-[13px] leading-5 font-medium wrap-anywhere"
+          >
             {title}
-          </h3>
+          </div>
           {about && (
-            <p className="text-xs leading-4.5 wrap-anywhere text-muted-foreground">
+            <div className="text-xs leading-4.5 wrap-anywhere text-muted-foreground">
               {about}
-            </p>
+            </div>
           )}
         </div>
       </div>

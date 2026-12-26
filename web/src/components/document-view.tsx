@@ -1,7 +1,6 @@
 import { ChevronLeft, ChevronRight, Hand, X } from "lucide-react"
 import { useEffect, useState, type ComponentProps } from "react"
-import Markdown, { type Components, type ExtraProps } from "react-markdown"
-import remarkGfm from "remark-gfm"
+import type { Components, ExtraProps } from "react-markdown"
 import { Button } from "@/components/ui/button"
 import type { Document } from "@/gen/factory/v1/run_pb"
 import type { ReadDocumentResponse } from "@/gen/factory/v1/run_service_pb"
@@ -11,11 +10,12 @@ import { runs, send } from "@/lib/server"
 import { showRequest } from "./ask-card"
 import { Composer } from "./composer"
 import { DocumentIcon } from "./document-card"
+import { Prose } from "./prose"
 
 type Block = "p" | "li" | "h1" | "h2" | "h3" | "h4" | "tr" | "pre"
 
-/** Renders Markdown. HTML inside it is shown as text, never run. */
-function Prose({ text, newLines }: { text: string; newLines: number[] }) {
+/** Markdown, with its new lines marked. */
+function MarkedProse({ text, newLines }: { text: string; newLines: number[] }) {
   const fresh = new Set(newLines)
   const mark = (Tag: Block) =>
     function Marked({ node, ...props }: ComponentProps<Block> & ExtraProps) {
@@ -44,18 +44,13 @@ function Prose({ text, newLines }: { text: string; newLines: number[] }) {
     h4: mark("h4"),
     tr: mark("tr"),
     pre: mark("pre"),
-    a: ({ href, children }) => (
-      <a href={href} target="_blank" rel="noreferrer">
-        {children}
-      </a>
-    ),
   }
   return (
-    <div className="prose-doc px-6 py-8">
-      <Markdown remarkPlugins={[remarkGfm]} components={components}>
-        {text}
-      </Markdown>
-    </div>
+    <Prose
+      text={text}
+      className="prose-doc px-6 py-8"
+      components={components}
+    />
   )
 }
 
@@ -110,7 +105,7 @@ function Content({
     )
   const text = new TextDecoder().decode(read.content)
   return format === "markdown" && !source ? (
-    <Prose text={text} newLines={read.newLines} />
+    <MarkedProse text={text} newLines={read.newLines} />
   ) : (
     <Lines text={text} newLines={read.newLines} />
   )

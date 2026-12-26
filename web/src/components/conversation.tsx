@@ -4,13 +4,17 @@ import {
   ArrowRight,
   Check,
   CheckCheck,
+  ChevronRight,
   Split,
   Terminal,
+  X,
 } from "lucide-react"
-import { useEffect, useRef, useState, type RefObject } from "react"
+import { useEffect, useId, useRef, useState, type RefObject } from "react"
 import { Button } from "@/components/ui/button"
 import {
+  Choice,
   From,
+  type AnsweredCommand as Command,
   type Ask,
   type Entry,
   type Run,
@@ -23,11 +27,12 @@ import { runs, send } from "@/lib/server"
 import { useSession, type Width } from "@/lib/session"
 import { lookOf } from "@/lib/steps"
 import { cn } from "@/lib/utils"
-import { AskCard } from "./ask-card"
+import { AskCard, Code } from "./ask-card"
 import { Composer } from "./composer"
 import { DocumentCard } from "./document-card"
 import { Counts, doingText } from "./flow/activity"
 import { Actions } from "./frame"
+import { InlineWords, Words } from "./prose"
 import { Resizer } from "./resizer"
 import { StateDot } from "./run-state"
 
@@ -71,6 +76,70 @@ export const Mine = ({
   </div>
 )
 
+const answers: Partial<Record<Choice, string>> = {
+  [Choice.ALLOW]: "Allowed once",
+  [Choice.ALWAYS_ALLOW]: "Always allowed",
+  [Choice.REFUSE]: "Refused",
+}
+
+/** A request for a command, once answered: one line that opens on the exact command. */
+function AnsweredCommand({
+  why,
+  command: { command, choice },
+}: {
+  why: string
+  command: Command
+}) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  const accepted = choice === Choice.ALLOW || choice === Choice.ALWAYS_ALLOW
+  return (
+    <div className="animate-in duration-300 fade-in">
+      <button
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        className="-ml-1.5 flex w-[calc(100%+0.375rem)] cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-[13px] leading-5 text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <ChevronRight
+          className={cn(
+            "size-3 shrink-0 transition-transform duration-200",
+            open && "rotate-90"
+          )}
+        />
+        <Terminal className="size-3 shrink-0 text-check" />
+        <span className={cn("min-w-0 flex-1", !open && "truncate")}>
+          <InlineWords text={why} />
+        </span>
+        <span
+          className={cn(
+            "flex shrink-0 items-center gap-1 text-xs",
+            !accepted && "text-you"
+          )}
+        >
+          {accepted ? (
+            <Check className="size-3 text-done" />
+          ) : (
+            <X className="size-3" />
+          )}
+          {answers[choice] ?? "Not run"}
+        </span>
+      </button>
+      <div
+        id={id}
+        className={cn(
+          "grid transition-[grid-template-rows,opacity,visibility] duration-200 ease-out",
+          open ? "grid-rows-[1fr]" : "invisible grid-rows-[0fr] opacity-0"
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <Code>{command}</Code>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Said({
   entry,
   onReconsider,
@@ -84,16 +153,20 @@ function Said({
         <Mine text={entry.text} received={entry.received} />
       </div>
     )
-  return (
-    <>
-      <p
-        className={cn(
-          "animate-in text-[13px] leading-5 wrap-anywhere whitespace-pre-wrap duration-300 fade-in",
-          entry.from === From.SYSTEM && "text-muted-foreground"
-        )}
-      >
+  if (entry.command)
+    return <AnsweredCommand why={entry.text} command={entry.command} />
+  if (entry.from === From.SYSTEM)
+    return (
+      <p className="animate-in text-[13px] leading-5 wrap-anywhere whitespace-pre-wrap text-muted-foreground duration-300 fade-in">
         {entry.text}
       </p>
+    )
+  return (
+    <>
+      <Words
+        text={entry.text}
+        className="animate-in text-[13px] leading-5 duration-300 fade-in"
+      />
       {onReconsider && (
         <Actions>
           <button
@@ -356,9 +429,9 @@ export function Conversation({
         {run.report && (
           <section
             aria-label="Report"
-            className="animate-in rounded-lg border border-done/50 bg-done/10 p-3 text-[13px] leading-5 wrap-anywhere whitespace-pre-wrap duration-300 fade-in"
+            className="animate-in rounded-lg border border-done/50 bg-done/10 p-3 text-[13px] leading-5 duration-300 fade-in"
           >
-            {run.report}
+            <Words text={run.report} />
           </section>
         )}
         {run.stopped && (

@@ -93,6 +93,14 @@ message Entry {
   bool received = 5;
   // Shown apart: a choice of path, that the developer can change.
   bool choice = 6;
+  // For a request that was answered: the text says why Claude needed the command.
+  AnsweredCommand command = 7;
+}
+
+message AnsweredCommand {
+  string command = 1;
+  // Unspecified when the developer said what to do instead.
+  Choice choice = 2;
 }
 
 enum From {

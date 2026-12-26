@@ -298,13 +298,15 @@
     overflow-wrap: anywhere;
   }
 }
-/* A Markdown file, rendered. */
+/* Markdown, rendered: a file, or what Claude says. */
 @layer components {
   .prose-doc {
     max-width: 70ch;
     margin-inline: auto;
     font-size: 15px;
     line-height: 1.65;
+  }
+  .prose-any {
     overflow-wrap: anywhere;
     > * + * {
       margin-top: 0.9em;
@@ -405,6 +407,39 @@
       background: color-mix(in oklab, var(--done) 16%, transparent);
       border-radius: 4px;
       box-shadow: 0 0 0 4px color-mix(in oklab, var(--done) 16%, transparent);
+    }
+  }
+  /* At the size of the conversation, whose titles stay small. */
+  .prose-words {
+    white-space: normal;
+    > * + * {
+      margin-top: 0.6em;
+    }
+    > p + :is(ul, ol) {
+      margin-top: 0.2em;
+    }
+    h1,
+    h2,
+    h3,
+    h4 {
+      font-size: 1em;
+    }
+    > * + :is(h1, h2, h3, h4) {
+      margin-top: 1em;
+    }
+    li + li {
+      margin-top: 0.15em;
+    }
+    pre {
+      padding: 0.5em 0.75em;
+    }
+    /* Claude ends its lines where it wants them to end. */
+    p,
+    li:not(:has(> :is(ul, ol, p, pre))) {
+      white-space: pre-line;
+      br {
+        display: none;
+      }
     }
   }
 }
