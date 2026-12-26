@@ -3,6 +3,10 @@ node_modules
 reports
 server/dist
 plugin/server/factory-*
+plugin/hooks/tools.js
+# Written by Claude Code when it loads the plugin from here.
+plugin/.claude-plugin/types
+plugin/tsconfig.json
 plugin/server/factory.exe
 ai-node-factory.zip
 .DS_Store

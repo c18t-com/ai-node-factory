@@ -17,7 +17,7 @@ import { text } from "node:stream/consumers"
 import { expect, test as base, type Locator, type Page } from "@playwright/test"
 
 const program = resolve(import.meta.dirname, "../plugin/server/factory")
-const ourTools = "mcp__plugin_ai-node-factory_factory__"
+const ourTools = "mcp__ai-node-factory__"
 
 type Json = Record<string, unknown>
 type Answer = { id: number; result: { content: { text: string }[] } }
@@ -83,7 +83,6 @@ export class Claude {
       hookSpecificOutput?: {
         permissionDecision?: string
         permissionDecisionReason?: string
-        updatedInput?: Json
       }
     }
   }
@@ -97,14 +96,21 @@ export class Claude {
   async begins(tool: string, input: Json = {}, agent?: string) {
     const received = this.received
     this.received = []
-    const said = await this.hook("PreToolUse", {
+    const given = received.length ? { ...input, received } : input
+    await this.hook("PreToolUse", {
       tool_name: ourTools + tool,
-      tool_input: received.length ? { ...input, received } : input,
+      tool_input: given,
       agent_id: agent,
     })
     const sent = this.send("tools/call", {
       name: tool,
-      arguments: said.hookSpecificOutput?.updatedInput,
+      // The module of the plugin says who calls.
+      arguments: {
+        ...given,
+        session: this.session,
+        agent: agent ?? "",
+        folder: this.folder,
+      },
     })
     return { answer: sent.then(({ result }) => this.note(result)) }
   }

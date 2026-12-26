@@ -2,12 +2,12 @@ package main
 
 import (
 	"bytes"
-	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -16,7 +16,10 @@ import (
 	"time"
 )
 
-const ourTools = "mcp__plugin_ai-node-factory_factory__"
+const ourTools = "mcp__ai-node-factory__"
+
+// wakeUp begins the messages that the module of the plugin submits: see plugin/hooks/register.js.
+const wakeUp = "(From AI Node Factory)"
 
 var readingTools = []string{"Read", "Glob", "Grep", "LSP", "ToolSearch"}
 
@@ -41,11 +44,10 @@ type hookAnswer struct {
 }
 
 type specificAnswer struct {
-	Event        string         `json:"hookEventName"`
-	Decision     string         `json:"permissionDecision,omitempty"`
-	Context      string         `json:"additionalContext,omitempty"`
-	Reason       string         `json:"permissionDecisionReason,omitempty"`
-	UpdatedInput map[string]any `json:"updatedInput,omitempty"`
+	Event    string `json:"hookEventName"`
+	Decision string `json:"permissionDecision,omitempty"`
+	Context  string `json:"additionalContext,omitempty"`
+	Reason   string `json:"permissionDecisionReason,omitempty"`
 }
 
 // marker is there while the session follows a run: it says where its server is.
@@ -77,25 +79,26 @@ func runHook(home string, in io.Reader, out io.Writer) error {
 		}
 		return nil
 	case hook.Event == "PreToolUse" && strings.HasPrefix(hook.Tool, ourTools):
-		// Only hooks know which session and which agent call.
-		if hook.ToolInput == nil {
-			hook.ToolInput = map[string]any{}
-		}
-		hook.ToolInput["session"] = hook.SessionID
-		hook.ToolInput["agent"] = hook.AgentID
-		hook.ToolInput["folder"] = cmp.Or(os.Getenv("CLAUDE_PROJECT_DIR"), hook.Folder)
 		return json.NewEncoder(out).Encode(hookAnswer{Specific: &specificAnswer{
-			Event: hook.Event, Decision: "allow", UpdatedInput: hook.ToolInput,
+			Event: hook.Event, Decision: "allow",
 		}})
 	case hook.Event == "PreToolUse" && slices.Contains(readingTools, hook.Tool):
 		return nil
 	}
 	answer, err := askServer(path, body)
+	if dial, ok := errors.AsType[*net.OpError](err); ok && dial.Op == "dial" && hook.Event != "PreToolUse" {
+		// The server has stopped, and its run with it. The developer who writes takes over from there.
+		if hook.Event == "UserPromptSubmit" {
+			return os.Remove(path)
+		}
+		return nil
+	}
 	if err != nil && hook.Event == "PreToolUse" {
 		return json.NewEncoder(out).Encode(hookAnswer{Specific: &specificAnswer{
-			Event: hook.Event, Decision: "deny",
-			Reason: "A run is in progress and AI Node Factory does not answer, so nothing can be changed. " +
-				"Ask the developer to reconnect it with /mcp.",
+			Event:    hook.Event,
+			Decision: "deny",
+			Reason: "AI Node Factory does not answer: its run is paused and nothing can be changed. Do nothing more and " +
+				"end your turn. The developer starts it again with /ai-node-factory:start.",
 		}})
 	}
 	if err != nil {

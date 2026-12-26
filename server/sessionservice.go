@@ -93,6 +93,7 @@ func (a *app) surroundings() (*factoryv1.WatchSessionResponse, <-chan struct{}, 
 		}
 	}
 	s.Title = a.pageTitle(s)
+	s.Sessions = a.sessionLines()
 	return s, changed, nil
 }
 
@@ -255,6 +256,11 @@ func (h sessionHandler) Search(
 	for _, r := range shown {
 		if strings.Contains(plain(title(r)+"\n"+r.GetRequest()), wanted) {
 			found.Runs = append(found.GetRuns(), r.GetId())
+		}
+	}
+	for _, s := range h.sessionLines() {
+		if strings.Contains(plain(s.GetName()+" "+s.GetWorktree()), wanted) {
+			found.Sessions = append(found.GetSessions(), s.GetId())
 		}
 	}
 	for _, w := range workflows {

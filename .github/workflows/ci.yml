@@ -25,6 +25,7 @@ jobs:
           name: code
           path: |
             reports/go.jsonl
+            reports/plugin.log
             reports/vitest.json
 
   build:

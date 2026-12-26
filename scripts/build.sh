@@ -8,6 +8,8 @@ build() {
   [ "$1" = windows ] && extension=.exe
   CGO_ENABLED=0 GOOS=$1 GOARCH=$2 go build -trimpath -ldflags="-s -w -X main.version=$version" -o "../plugin/server/factory$extension" .
 }
+# What the module of the plugin declares to Claude Code.
+go run . tools > ../plugin/hooks/tools.js
 if [ "$1" = --here ]; then
   build "$(go env GOOS)" "$(go env GOARCH)"
   exit

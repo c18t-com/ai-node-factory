@@ -11,7 +11,7 @@ import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
  * Describes the file factory/v1/session_service.proto.
  */
 export const file_factory_v1_session_service = /*@__PURE__*/
-  fileDesc("CiBmYWN0b3J5L3YxL3Nlc3Npb25fc2VydmljZS5wcm90bxIKZmFjdG9yeS52MSIVChNXYXRjaFNlc3Npb25SZXF1ZXN0Io4CChRXYXRjaFNlc3Npb25SZXNwb25zZRIOCgZmb2xkZXIYASABKAkSDQoFdGl0bGUYAiABKAkSKAoJbGlzdGVuaW5nGAMgASgOMhUuZmFjdG9yeS52MS5MaXN0ZW5pbmcSIQoEcnVucxgEIAMoCzITLmZhY3RvcnkudjEuUnVuTGluZRIrCgl3b3JrZmxvd3MYBSADKAsyGC5mYWN0b3J5LnYxLldvcmtmbG93Q2FyZBIsCgthcnJhbmdlbWVudBgGIAEoCzIXLmZhY3RvcnkudjEuQXJyYW5nZW1lbnQSIAoFZHJhZnQYByABKAsyES5mYWN0b3J5LnYxLkRyYWZ0Eg0KBWVuZGVkGAggASgIIp0CCgdSdW5MaW5lEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEhAKCHdvcmtmbG93GAMgASgJEiMKBXN0YXRlGAQgASgOMhQuZmFjdG9yeS52MS5SdW5TdGF0ZRIOCgZzdGF0dXMYBSABKAkSHgoEZG9uZRgGIAMoCzIQLmZhY3RvcnkudjEuU3RlcBIhCgdjdXJyZW50GAcgASgLMhAuZmFjdG9yeS52MS5TdGVwEh4KBG5leHQYCCADKAsyEC5mYWN0b3J5LnYxLlN0ZXASDQoFcGF0aHMYCSABKA0SLgoKc3RhcnRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGcGFyZW50GAsgASgJIpEBCgxXb3JrZmxvd0NhcmQSJQoHcHJldmlldxgBIAEoCzIULmZhY3RvcnkudjEuV29ya2Zsb3cSEAoIc3VidGl0bGUYAiABKAkSEAoIcHJvYmxlbXMYAyABKA0SEAoIbWVudGlvbnMYBCADKAkSJAoHZHJhd2luZxgFIAEoCzITLmZhY3RvcnkudjEuRHJhd2luZyLCAQoLQXJyYW5nZW1lbnQSIAoFdGhlbWUYASABKA4yES5mYWN0b3J5LnYxLlRoZW1lEhYKDnNpZGViYXJfZm9sZGVkGAIgASgIEjMKBndpZHRocxgDIAMoCzIjLmZhY3RvcnkudjEuQXJyYW5nZW1lbnQuV2lkdGhzRW50cnkSFQoNbm90aWZpY2F0aW9ucxgEIAEoCBotCgtXaWR0aHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKA06AjgBIioKBURyYWZ0Eg8KB3JlcXVlc3QYASABKAkSEAoId29ya2Zsb3cYAiABKAkiRQoVU2V0QXJyYW5nZW1lbnRSZXF1ZXN0EiwKC2FycmFuZ2VtZW50GAEgASgLMhcuZmFjdG9yeS52MS5BcnJhbmdlbWVudCIYChZTZXRBcnJhbmdlbWVudFJlc3BvbnNlIjMKD1NldERyYWZ0UmVxdWVzdBIgCgVkcmFmdBgBIAEoCzIRLmZhY3RvcnkudjEuRHJhZnQiEgoQU2V0RHJhZnRSZXNwb25zZSIdCg1TZWFyY2hSZXF1ZXN0EgwKBHRleHQYASABKAkiMQoOU2VhcmNoUmVzcG9uc2USDAoEcnVucxgBIAMoCRIRCgl3b3JrZmxvd3MYAiADKAkqZwoJTGlzdGVuaW5nEhkKFUxJU1RFTklOR19VTlNQRUNJRklFRBAAEhUKEUxJU1RFTklOR19XQUlUSU5HEAESFQoRTElTVEVOSU5HX1dPUktJTkcQAhIRCg1MSVNURU5JTkdfTk9UEAMqrgEKCFJ1blN0YXRlEhkKFVJVTl9TVEFURV9VTlNQRUNJRklFRBAAEhUKEVJVTl9TVEFURV9XQUlUSU5HEAESFQoRUlVOX1NUQVRFX1dPUktJTkcQAhIUChBSVU5fU1RBVEVfUVVFVUVEEAMSFAoQUlVOX1NUQVRFX1BBVVNFRBAEEhYKElJVTl9TVEFURV9GSU5JU0hFRBAFEhUKEVJVTl9TVEFURV9TVE9QUEVEEAYqPwoFVGhlbWUSFQoRVEhFTUVfVU5TUEVDSUZJRUQQABIPCgtUSEVNRV9MSUdIVBABEg4KClRIRU1FX0RBUksQAjLOAgoOU2Vzc2lvblNlcnZpY2USVQoMV2F0Y2hTZXNzaW9uEh8uZmFjdG9yeS52MS5XYXRjaFNlc3Npb25SZXF1ZXN0GiAuZmFjdG9yeS52MS5XYXRjaFNlc3Npb25SZXNwb25zZSIAMAESWQoOU2V0QXJyYW5nZW1lbnQSIS5mYWN0b3J5LnYxLlNldEFycmFuZ2VtZW50UmVxdWVzdBoiLmZhY3RvcnkudjEuU2V0QXJyYW5nZW1lbnRSZXNwb25zZSIAEkcKCFNldERyYWZ0EhsuZmFjdG9yeS52MS5TZXREcmFmdFJlcXVlc3QaHC5mYWN0b3J5LnYxLlNldERyYWZ0UmVzcG9uc2UiABJBCgZTZWFyY2gSGS5mYWN0b3J5LnYxLlNlYXJjaFJlcXVlc3QaGi5mYWN0b3J5LnYxLlNlYXJjaFJlc3BvbnNlIgBCRVpDZ2l0aHViLmNvbS9jMTh0LWNvbS9haS1ub2RlLWZhY3Rvcnkvc2VydmVyL2dlbi9mYWN0b3J5L3YxO2ZhY3Rvcnl2MWIGcHJvdG8z", [file_factory_v1_drawing, file_factory_v1_workflow, file_google_protobuf_timestamp]);
+  fileDesc("CiBmYWN0b3J5L3YxL3Nlc3Npb25fc2VydmljZS5wcm90bxIKZmFjdG9yeS52MSIVChNXYXRjaFNlc3Npb25SZXF1ZXN0IrkCChRXYXRjaFNlc3Npb25SZXNwb25zZRIOCgZmb2xkZXIYASABKAkSDQoFdGl0bGUYAiABKAkSKAoJbGlzdGVuaW5nGAMgASgOMhUuZmFjdG9yeS52MS5MaXN0ZW5pbmcSIQoEcnVucxgEIAMoCzITLmZhY3RvcnkudjEuUnVuTGluZRIrCgl3b3JrZmxvd3MYBSADKAsyGC5mYWN0b3J5LnYxLldvcmtmbG93Q2FyZBIsCgthcnJhbmdlbWVudBgGIAEoCzIXLmZhY3RvcnkudjEuQXJyYW5nZW1lbnQSIAoFZHJhZnQYByABKAsyES5mYWN0b3J5LnYxLkRyYWZ0Eg0KBWVuZGVkGAggASgIEikKCHNlc3Npb25zGAkgAygLMhcuZmFjdG9yeS52MS5TZXNzaW9uTGluZSKNAQoLU2Vzc2lvbkxpbmUSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIQCgh3b3JrdHJlZRgDIAEoCRIjCgVzdGF0ZRgEIAEoDjIULmZhY3RvcnkudjEuUnVuU3RhdGUSDgoGc3RhdHVzGAUgASgJEgwKBGhlcmUYBiABKAgSDwoHaGFzX3J1bhgHIAEoCCKdAgoHUnVuTGluZRIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIQCgh3b3JrZmxvdxgDIAEoCRIjCgVzdGF0ZRgEIAEoDjIULmZhY3RvcnkudjEuUnVuU3RhdGUSDgoGc3RhdHVzGAUgASgJEh4KBGRvbmUYBiADKAsyEC5mYWN0b3J5LnYxLlN0ZXASIQoHY3VycmVudBgHIAEoCzIQLmZhY3RvcnkudjEuU3RlcBIeCgRuZXh0GAggAygLMhAuZmFjdG9yeS52MS5TdGVwEg0KBXBhdGhzGAkgASgNEi4KCnN0YXJ0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBnBhcmVudBgLIAEoCSKRAQoMV29ya2Zsb3dDYXJkEiUKB3ByZXZpZXcYASABKAsyFC5mYWN0b3J5LnYxLldvcmtmbG93EhAKCHN1YnRpdGxlGAIgASgJEhAKCHByb2JsZW1zGAMgASgNEhAKCG1lbnRpb25zGAQgAygJEiQKB2RyYXdpbmcYBSABKAsyEy5mYWN0b3J5LnYxLkRyYXdpbmciwgEKC0FycmFuZ2VtZW50EiAKBXRoZW1lGAEgASgOMhEuZmFjdG9yeS52MS5UaGVtZRIWCg5zaWRlYmFyX2ZvbGRlZBgCIAEoCBIzCgZ3aWR0aHMYAyADKAsyIy5mYWN0b3J5LnYxLkFycmFuZ2VtZW50LldpZHRoc0VudHJ5EhUKDW5vdGlmaWNhdGlvbnMYBCABKAgaLQoLV2lkdGhzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgNOgI4ASIqCgVEcmFmdBIPCgdyZXF1ZXN0GAEgASgJEhAKCHdvcmtmbG93GAIgASgJIkUKFVNldEFycmFuZ2VtZW50UmVxdWVzdBIsCgthcnJhbmdlbWVudBgBIAEoCzIXLmZhY3RvcnkudjEuQXJyYW5nZW1lbnQiGAoWU2V0QXJyYW5nZW1lbnRSZXNwb25zZSIzCg9TZXREcmFmdFJlcXVlc3QSIAoFZHJhZnQYASABKAsyES5mYWN0b3J5LnYxLkRyYWZ0IhIKEFNldERyYWZ0UmVzcG9uc2UiHQoNU2VhcmNoUmVxdWVzdBIMCgR0ZXh0GAEgASgJIkMKDlNlYXJjaFJlc3BvbnNlEgwKBHJ1bnMYASADKAkSEQoJd29ya2Zsb3dzGAIgAygJEhAKCHNlc3Npb25zGAMgAygJIiAKEk9wZW5TZXNzaW9uUmVxdWVzdBIKCgJpZBgBIAEoCSImChNPcGVuU2Vzc2lvblJlc3BvbnNlEg8KB2FkZHJlc3MYASABKAkiIAoSU3RvcFNlc3Npb25SZXF1ZXN0EgoKAmlkGAEgASgJIhUKE1N0b3BTZXNzaW9uUmVzcG9uc2UqZwoJTGlzdGVuaW5nEhkKFUxJU1RFTklOR19VTlNQRUNJRklFRBAAEhUKEUxJU1RFTklOR19XQUlUSU5HEAESFQoRTElTVEVOSU5HX1dPUktJTkcQAhIRCg1MSVNURU5JTkdfTk9UEAMqrgEKCFJ1blN0YXRlEhkKFVJVTl9TVEFURV9VTlNQRUNJRklFRBAAEhUKEVJVTl9TVEFURV9XQUlUSU5HEAESFQoRUlVOX1NUQVRFX1dPUktJTkcQAhIUChBSVU5fU1RBVEVfUVVFVUVEEAMSFAoQUlVOX1NUQVRFX1BBVVNFRBAEEhYKElJVTl9TVEFURV9GSU5JU0hFRBAFEhUKEVJVTl9TVEFURV9TVE9QUEVEEAYqPwoFVGhlbWUSFQoRVEhFTUVfVU5TUEVDSUZJRUQQABIPCgtUSEVNRV9MSUdIVBABEg4KClRIRU1FX0RBUksQAjLyAwoOU2Vzc2lvblNlcnZpY2USVQoMV2F0Y2hTZXNzaW9uEh8uZmFjdG9yeS52MS5XYXRjaFNlc3Npb25SZXF1ZXN0GiAuZmFjdG9yeS52MS5XYXRjaFNlc3Npb25SZXNwb25zZSIAMAESWQoOU2V0QXJyYW5nZW1lbnQSIS5mYWN0b3J5LnYxLlNldEFycmFuZ2VtZW50UmVxdWVzdBoiLmZhY3RvcnkudjEuU2V0QXJyYW5nZW1lbnRSZXNwb25zZSIAEkcKCFNldERyYWZ0EhsuZmFjdG9yeS52MS5TZXREcmFmdFJlcXVlc3QaHC5mYWN0b3J5LnYxLlNldERyYWZ0UmVzcG9uc2UiABJBCgZTZWFyY2gSGS5mYWN0b3J5LnYxLlNlYXJjaFJlcXVlc3QaGi5mYWN0b3J5LnYxLlNlYXJjaFJlc3BvbnNlIgASUAoLT3BlblNlc3Npb24SHi5mYWN0b3J5LnYxLk9wZW5TZXNzaW9uUmVxdWVzdBofLmZhY3RvcnkudjEuT3BlblNlc3Npb25SZXNwb25zZSIAElAKC1N0b3BTZXNzaW9uEh4uZmFjdG9yeS52MS5TdG9wU2Vzc2lvblJlcXVlc3QaHy5mYWN0b3J5LnYxLlN0b3BTZXNzaW9uUmVzcG9uc2UiAEJFWkNnaXRodWIuY29tL2MxOHQtY29tL2FpLW5vZGUtZmFjdG9yeS9zZXJ2ZXIvZ2VuL2ZhY3RvcnkvdjE7ZmFjdG9yeXYxYgZwcm90bzM", [file_factory_v1_drawing, file_factory_v1_workflow, file_google_protobuf_timestamp]);
 
 /**
  * Describes the message factory.v1.WatchSessionRequest.
@@ -28,74 +28,109 @@ export const WatchSessionResponseSchema = /*@__PURE__*/
   messageDesc(file_factory_v1_session_service, 1);
 
 /**
+ * Describes the message factory.v1.SessionLine.
+ * Use `create(SessionLineSchema)` to create a new message.
+ */
+export const SessionLineSchema = /*@__PURE__*/
+  messageDesc(file_factory_v1_session_service, 2);
+
+/**
  * Describes the message factory.v1.RunLine.
  * Use `create(RunLineSchema)` to create a new message.
  */
 export const RunLineSchema = /*@__PURE__*/
-  messageDesc(file_factory_v1_session_service, 2);
+  messageDesc(file_factory_v1_session_service, 3);
 
 /**
  * Describes the message factory.v1.WorkflowCard.
  * Use `create(WorkflowCardSchema)` to create a new message.
  */
 export const WorkflowCardSchema = /*@__PURE__*/
-  messageDesc(file_factory_v1_session_service, 3);
+  messageDesc(file_factory_v1_session_service, 4);
 
 /**
  * Describes the message factory.v1.Arrangement.
  * Use `create(ArrangementSchema)` to create a new message.
  */
 export const ArrangementSchema = /*@__PURE__*/
-  messageDesc(file_factory_v1_session_service, 4);
+  messageDesc(file_factory_v1_session_service, 5);
 
 /**
  * Describes the message factory.v1.Draft.
  * Use `create(DraftSchema)` to create a new message.
  */
 export const DraftSchema = /*@__PURE__*/
-  messageDesc(file_factory_v1_session_service, 5);
+  messageDesc(file_factory_v1_session_service, 6);
 
 /**
  * Describes the message factory.v1.SetArrangementRequest.
  * Use `create(SetArrangementRequestSchema)` to create a new message.
  */
 export const SetArrangementRequestSchema = /*@__PURE__*/
-  messageDesc(file_factory_v1_session_service, 6);
+  messageDesc(file_factory_v1_session_service, 7);
 
 /**
  * Describes the message factory.v1.SetArrangementResponse.
  * Use `create(SetArrangementResponseSchema)` to create a new message.
  */
 export const SetArrangementResponseSchema = /*@__PURE__*/
-  messageDesc(file_factory_v1_session_service, 7);
+  messageDesc(file_factory_v1_session_service, 8);
 
 /**
  * Describes the message factory.v1.SetDraftRequest.
  * Use `create(SetDraftRequestSchema)` to create a new message.
  */
 export const SetDraftRequestSchema = /*@__PURE__*/
-  messageDesc(file_factory_v1_session_service, 8);
+  messageDesc(file_factory_v1_session_service, 9);
 
 /**
  * Describes the message factory.v1.SetDraftResponse.
  * Use `create(SetDraftResponseSchema)` to create a new message.
  */
 export const SetDraftResponseSchema = /*@__PURE__*/
-  messageDesc(file_factory_v1_session_service, 9);
+  messageDesc(file_factory_v1_session_service, 10);
 
 /**
  * Describes the message factory.v1.SearchRequest.
  * Use `create(SearchRequestSchema)` to create a new message.
  */
 export const SearchRequestSchema = /*@__PURE__*/
-  messageDesc(file_factory_v1_session_service, 10);
+  messageDesc(file_factory_v1_session_service, 11);
 
 /**
  * Describes the message factory.v1.SearchResponse.
  * Use `create(SearchResponseSchema)` to create a new message.
  */
 export const SearchResponseSchema = /*@__PURE__*/
-  messageDesc(file_factory_v1_session_service, 11);
+  messageDesc(file_factory_v1_session_service, 12);
+
+/**
+ * Describes the message factory.v1.OpenSessionRequest.
+ * Use `create(OpenSessionRequestSchema)` to create a new message.
+ */
+export const OpenSessionRequestSchema = /*@__PURE__*/
+  messageDesc(file_factory_v1_session_service, 13);
+
+/**
+ * Describes the message factory.v1.OpenSessionResponse.
+ * Use `create(OpenSessionResponseSchema)` to create a new message.
+ */
+export const OpenSessionResponseSchema = /*@__PURE__*/
+  messageDesc(file_factory_v1_session_service, 14);
+
+/**
+ * Describes the message factory.v1.StopSessionRequest.
+ * Use `create(StopSessionRequestSchema)` to create a new message.
+ */
+export const StopSessionRequestSchema = /*@__PURE__*/
+  messageDesc(file_factory_v1_session_service, 15);
+
+/**
+ * Describes the message factory.v1.StopSessionResponse.
+ * Use `create(StopSessionResponseSchema)` to create a new message.
+ */
+export const StopSessionResponseSchema = /*@__PURE__*/
+  messageDesc(file_factory_v1_session_service, 16);
 
 /**
  * Describes the enum factory.v1.Listening.

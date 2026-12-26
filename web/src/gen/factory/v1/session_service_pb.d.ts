@@ -72,6 +72,13 @@ export declare type WatchSessionResponse = Message<"factory.v1.WatchSessionRespo
    * @generated from field: bool ended = 8;
    */
   ended: boolean;
+
+  /**
+   * Every session of the machine that has a page, this one included.
+   *
+   * @generated from field: repeated factory.v1.SessionLine sessions = 9;
+   */
+  sessions: SessionLine[];
 };
 
 /**
@@ -79,6 +86,64 @@ export declare type WatchSessionResponse = Message<"factory.v1.WatchSessionRespo
  * Use `create(WatchSessionResponseSchema)` to create a new message.
  */
 export declare const WatchSessionResponseSchema: GenMessage<WatchSessionResponse>;
+
+/**
+ * @generated from message factory.v1.SessionLine
+ */
+export declare type SessionLine = Message<"factory.v1.SessionLine"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * The repository, or else the folder.
+   *
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * Empty outside of a worktree.
+   *
+   * @generated from field: string worktree = 3;
+   */
+  worktree: string;
+
+  /**
+   * Waiting, working, or unspecified when it is ready for a run.
+   *
+   * @generated from field: factory.v1.RunState state = 4;
+   */
+  state: RunState;
+
+  /**
+   * What it is on, or what it asks, in a few words.
+   *
+   * @generated from field: string status = 5;
+   */
+  status: string;
+
+  /**
+   * The session of the page that receives this.
+   *
+   * @generated from field: bool here = 6;
+   */
+  here: boolean;
+
+  /**
+   * Stopping it pauses a run.
+   *
+   * @generated from field: bool has_run = 7;
+   */
+  hasRun: boolean;
+};
+
+/**
+ * Describes the message factory.v1.SessionLine.
+ * Use `create(SessionLineSchema)` to create a new message.
+ */
+export declare const SessionLineSchema: GenMessage<SessionLine>;
 
 /**
  * @generated from message factory.v1.RunLine
@@ -341,6 +406,11 @@ export declare type SearchResponse = Message<"factory.v1.SearchResponse"> & {
    * @generated from field: repeated string workflows = 2;
    */
   workflows: string[];
+
+  /**
+   * @generated from field: repeated string sessions = 3;
+   */
+  sessions: string[];
 };
 
 /**
@@ -348,6 +418,66 @@ export declare type SearchResponse = Message<"factory.v1.SearchResponse"> & {
  * Use `create(SearchResponseSchema)` to create a new message.
  */
 export declare const SearchResponseSchema: GenMessage<SearchResponse>;
+
+/**
+ * @generated from message factory.v1.OpenSessionRequest
+ */
+export declare type OpenSessionRequest = Message<"factory.v1.OpenSessionRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message factory.v1.OpenSessionRequest.
+ * Use `create(OpenSessionRequestSchema)` to create a new message.
+ */
+export declare const OpenSessionRequestSchema: GenMessage<OpenSessionRequest>;
+
+/**
+ * @generated from message factory.v1.OpenSessionResponse
+ */
+export declare type OpenSessionResponse = Message<"factory.v1.OpenSessionResponse"> & {
+  /**
+   * @generated from field: string address = 1;
+   */
+  address: string;
+};
+
+/**
+ * Describes the message factory.v1.OpenSessionResponse.
+ * Use `create(OpenSessionResponseSchema)` to create a new message.
+ */
+export declare const OpenSessionResponseSchema: GenMessage<OpenSessionResponse>;
+
+/**
+ * @generated from message factory.v1.StopSessionRequest
+ */
+export declare type StopSessionRequest = Message<"factory.v1.StopSessionRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message factory.v1.StopSessionRequest.
+ * Use `create(StopSessionRequestSchema)` to create a new message.
+ */
+export declare const StopSessionRequestSchema: GenMessage<StopSessionRequest>;
+
+/**
+ * @generated from message factory.v1.StopSessionResponse
+ */
+export declare type StopSessionResponse = Message<"factory.v1.StopSessionResponse"> & {
+};
+
+/**
+ * Describes the message factory.v1.StopSessionResponse.
+ * Use `create(StopSessionResponseSchema)` to create a new message.
+ */
+export declare const StopSessionResponseSchema: GenMessage<StopSessionResponse>;
 
 /**
  * @generated from enum factory.v1.Listening
@@ -500,6 +630,26 @@ export declare const SessionService: GenService<{
     methodKind: "unary";
     input: typeof SearchRequestSchema;
     output: typeof SearchResponseSchema;
+  },
+  /**
+   * OpenSession gives the address that opens the page of a session, once.
+   *
+   * @generated from rpc factory.v1.SessionService.OpenSession
+   */
+  openSession: {
+    methodKind: "unary";
+    input: typeof OpenSessionRequestSchema;
+    output: typeof OpenSessionResponseSchema;
+  },
+  /**
+   * StopSession ends the server of a session. Its run is paused, and Claude stays open in its terminal.
+   *
+   * @generated from rpc factory.v1.SessionService.StopSession
+   */
+  stopSession: {
+    methodKind: "unary";
+    input: typeof StopSessionRequestSchema;
+    output: typeof StopSessionResponseSchema;
   },
 }>;
 
