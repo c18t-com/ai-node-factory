@@ -27,6 +27,7 @@ const (
 	ErrNotWorkflow Refusal = "This file is not a workflow."
 	ErrStep        Refusal = "A step in this file is not readable."
 	ErrGroup       Refusal = "A group in this file is not readable."
+	ErrSettings    Refusal = "The settings in this file are not readable."
 	ErrStart       Refusal = "A workflow needs exactly one starting point."
 	ErrLink        Refusal = "A connection in this file is not readable."
 	ErrMissingStep Refusal = "A connection leads to a missing step."
@@ -40,6 +41,7 @@ type document struct {
 	Steps       []json.RawMessage `json:"steps"`
 	Links       []json.RawMessage `json:"links"`
 	Groups      []json.RawMessage `json:"groups"`
+	Settings    json.RawMessage   `json:"settings,omitempty"`
 }
 
 // Encode writes a workflow file.
@@ -50,7 +52,14 @@ func Encode(w *factoryv1.Workflow) ([]byte, error) {
 	if err := errors.Join(err1, err2, err3); err != nil {
 		return nil, err
 	}
-	return json.MarshalIndent(document{w.GetId(), new(w.GetName()), w.GetDescription(), steps, links, groups}, "", "  ")
+	file := document{w.GetId(), new(w.GetName()), w.GetDescription(), steps, links, groups, nil}
+	if w.GetSettings() != nil {
+		var err error
+		if file.Settings, err = protojson.Marshal(w.GetSettings()); err != nil {
+			return nil, err
+		}
+	}
+	return json.MarshalIndent(file, "", "  ")
 }
 
 func encodeAll[M proto.Message](messages []M) ([]json.RawMessage, error) {
@@ -87,6 +96,12 @@ func Parse(file []byte) (*factoryv1.Workflow, error) {
 		ErrGroup,
 	); err != nil {
 		return nil, err
+	}
+	if raw.Settings != nil {
+		w.Settings = &factoryv1.ClaudeStep{}
+		if protojson.Unmarshal(raw.Settings, w.Settings) != nil || !Known(w.Settings) {
+			return nil, ErrSettings
+		}
 	}
 	return w, Validate(w)
 }

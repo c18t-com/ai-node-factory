@@ -19,14 +19,14 @@ const format = `Each step has an id, a name, maybe a note for the people who rea
   - "instructions": what to do, written to Claude.
   - "conditions": [conditions to meet before moving on]
   - "document": the path of a file that this step writes for the developer to read
-  - "noQuestions": true to never ask the developer
-  - "commands": "COMMAND_RULE_RUN" to run any command without asking, "COMMAND_RULE_REFUSE" for none. Each one is asked otherwise.
+  - "noQuestions": true to never ask the developer, false to allow it
+  - "commands": "COMMAND_RULE_RUN" to run any command without asking, "COMMAND_RULE_REFUSE" for none, "COMMAND_RULE_ASK" to ask for each one
   - "allowedCommands": [commands that never need asking]
-  - "files": "FILE_RULE_SOME" for those in "paths" only, "FILE_RULE_NONE" for none. Any file may change otherwise.
+  - "files": "FILE_RULE_SOME" for those in "paths" only, "FILE_RULE_NONE" for none, "FILE_RULE_ANY" for any
   - "paths": [files and folders that may change]
-  - "model": "MODEL_OPUS", "MODEL_SONNET" or "MODEL_HAIKU", to use another one than the session
-  - "effort": "EFFORT_LOW", "EFFORT_MEDIUM" or "EFFORT_HIGH"
-  - "freshMemory": true to start with the last result only, for example to review with a fresh eye
+  - "model": "MODEL_OPUS", "MODEL_SONNET", "MODEL_HAIKU", or "MODEL_SESSION" for the one of the session
+  - "effort": "EFFORT_LOW", "EFFORT_MEDIUM", "EFFORT_HIGH", or "EFFORT_SESSION" for the one of the session
+  - "freshMemory": true to start with the last result only, for example to review with a fresh eye, false to keep the whole conversation
   - "skills": [names of skills to use]
 - "check": commands decide, without Claude. Outputs: pass, fail. The failure usually leads back to the step that fixes it.
   - "commands": [{"name", "run": the command, "folder", "mayFail": true when its failure does not count, "minutes": time limit}]
@@ -48,6 +48,8 @@ const format = `Each step has an id, a name, maybe a note for the people who rea
   - "needsReason": true to ask why
 - "runWorkflow": {"workflowId", "request": empty for the current one, "doNotWait": true to go on at once}. Output: out.
 - "end": {"report": what the final report contains}. No output. There can be several.
+
+The "settings" of the workflow are written like those of a Claude step, without instructions, conditions nor document. Every Claude step follows them, except for what it sets itself. Commands and skills add up. Without any, Claude asks before each command, may change any file, may ask questions, and works with the model, the effort and the memory of the session. When a wish is about every step, change them with settings, not each step.
 
 Every output leads to one step, and every step can be reached from the start.`
 

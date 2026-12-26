@@ -4,7 +4,7 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
-import type { Workflow } from "./workflow_pb";
+import type { ClaudeStep, Workflow } from "./workflow_pb";
 import type { Drawing } from "./drawing_pb";
 import type { Conversation } from "./conversation_pb";
 import type { Edit } from "./edit_pb";
@@ -77,6 +77,13 @@ export declare type WatchWorkflowResponse = Message<"factory.v1.WatchWorkflowRes
    * @generated from field: factory.v1.Conversation conversation = 8;
    */
   conversation?: Conversation | undefined;
+
+  /**
+   * What each Claude step uses, by step, once it follows the workflow.
+   *
+   * @generated from field: map<string, factory.v1.ClaudeStep> uses = 9;
+   */
+  uses: { [key: string]: ClaudeStep };
 };
 
 /**

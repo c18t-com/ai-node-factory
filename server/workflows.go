@@ -65,7 +65,7 @@ func (h workflowHandler) WatchWorkflow(
 			Workflow: view.Workflow, Problems: view.Problems, SaveState: view.State,
 			Drawing: canvas.Draw(proto.CloneOf(view.Workflow), nil, nil),
 			Version: view.Version, CanUndo: view.CanUndo, CanRedo: view.CanRedo,
-			Conversation: said,
+			Conversation: said, Uses: workflow.Uses(view.Workflow),
 		}
 		// Another workflow changed, which may only concern this one through its problems.
 		if !proto.Equal(now, sent) {

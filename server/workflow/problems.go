@@ -14,6 +14,7 @@ type Find func(id string) *factoryv1.Workflow
 
 // Problems says what is left to fix before the workflow can be started.
 func Problems(w *factoryv1.Workflow, find Find) []*factoryv1.Problem {
+	w = Followed(w)
 	reached := reachable(w)
 	linked := map[string]bool{}
 	for _, l := range w.GetLinks() {

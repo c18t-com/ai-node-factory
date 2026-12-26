@@ -37,6 +37,7 @@ type Edit struct {
 	//	*Edit_AddGroup
 	//	*Edit_SetGroup
 	//	*Edit_Ungroup
+	//	*Edit_SetSettings
 	Change        isEdit_Change `protobuf_oneof:"change"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -178,6 +179,15 @@ func (x *Edit) GetUngroup() string {
 	return ""
 }
 
+func (x *Edit) GetSetSettings() *ClaudeStep {
+	if x != nil {
+		if x, ok := x.Change.(*Edit_SetSettings); ok {
+			return x.SetSettings
+		}
+	}
+	return nil
+}
+
 type isEdit_Change interface {
 	isEdit_Change()
 }
@@ -229,6 +239,11 @@ type Edit_Ungroup struct {
 	Ungroup string `protobuf:"bytes,11,opt,name=ungroup,proto3,oneof"`
 }
 
+type Edit_SetSettings struct {
+	// Replaces what every Claude step follows.
+	SetSettings *ClaudeStep `protobuf:"bytes,12,opt,name=set_settings,json=setSettings,proto3,oneof"`
+}
+
 func (*Edit_Rename) isEdit_Change() {}
 
 func (*Edit_AddStep) isEdit_Change() {}
@@ -250,6 +265,8 @@ func (*Edit_AddGroup) isEdit_Change() {}
 func (*Edit_SetGroup) isEdit_Change() {}
 
 func (*Edit_Ungroup) isEdit_Change() {}
+
+func (*Edit_SetSettings) isEdit_Change() {}
 
 type Rename struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -691,7 +708,7 @@ var File_factory_v1_edit_proto protoreflect.FileDescriptor
 const file_factory_v1_edit_proto_rawDesc = "" +
 	"\n" +
 	"\x15factory/v1/edit.proto\x12\n" +
-	"factory.v1\x1a\x19factory/v1/workflow.proto\"\xfd\x03\n" +
+	"factory.v1\x1a\x19factory/v1/workflow.proto\"\xba\x04\n" +
 	"\x04Edit\x12,\n" +
 	"\x06rename\x18\x01 \x01(\v2\x12.factory.v1.RenameH\x00R\x06rename\x120\n" +
 	"\badd_step\x18\x02 \x01(\v2\x13.factory.v1.AddStepH\x00R\aaddStep\x12-\n" +
@@ -704,7 +721,8 @@ const file_factory_v1_edit_proto_rawDesc = "" +
 	"\tadd_group\x18\t \x01(\v2\x14.factory.v1.AddGroupH\x00R\baddGroup\x123\n" +
 	"\tset_group\x18\n" +
 	" \x01(\v2\x14.factory.v1.SetGroupH\x00R\bsetGroup\x12\x1a\n" +
-	"\aungroup\x18\v \x01(\tH\x00R\aungroupB\b\n" +
+	"\aungroup\x18\v \x01(\tH\x00R\aungroup\x12;\n" +
+	"\fset_settings\x18\f \x01(\v2\x16.factory.v1.ClaudeStepH\x00R\vsetSettingsB\b\n" +
 	"\x06change\"a\n" +
 	"\x06Rename\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tH\x00R\x04name\x88\x01\x01\x12%\n" +
@@ -763,7 +781,8 @@ var file_factory_v1_edit_proto_goTypes = []any{
 	nil,                    // 9: factory.v1.Move.PlacesEntry
 	(*Step)(nil),           // 10: factory.v1.Step
 	(*Link)(nil),           // 11: factory.v1.Link
-	(*Point)(nil),          // 12: factory.v1.Point
+	(*ClaudeStep)(nil),     // 12: factory.v1.ClaudeStep
+	(*Point)(nil),          // 13: factory.v1.Point
 }
 var file_factory_v1_edit_proto_depIdxs = []int32{
 	1,  // 0: factory.v1.Edit.rename:type_name -> factory.v1.Rename
@@ -776,17 +795,18 @@ var file_factory_v1_edit_proto_depIdxs = []int32{
 	5,  // 7: factory.v1.Edit.tidy:type_name -> factory.v1.Tidy
 	6,  // 8: factory.v1.Edit.add_group:type_name -> factory.v1.AddGroup
 	7,  // 9: factory.v1.Edit.set_group:type_name -> factory.v1.SetGroup
-	10, // 10: factory.v1.AddStep.step:type_name -> factory.v1.Step
-	8,  // 11: factory.v1.AddStep.on:type_name -> factory.v1.AddStep.Output
-	8,  // 12: factory.v1.AddStep.after:type_name -> factory.v1.AddStep.Output
-	9,  // 13: factory.v1.Move.places:type_name -> factory.v1.Move.PlacesEntry
-	12, // 14: factory.v1.AddGroup.at:type_name -> factory.v1.Point
-	12, // 15: factory.v1.Move.PlacesEntry.value:type_name -> factory.v1.Point
-	16, // [16:16] is the sub-list for method output_type
-	16, // [16:16] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	12, // 10: factory.v1.Edit.set_settings:type_name -> factory.v1.ClaudeStep
+	10, // 11: factory.v1.AddStep.step:type_name -> factory.v1.Step
+	8,  // 12: factory.v1.AddStep.on:type_name -> factory.v1.AddStep.Output
+	8,  // 13: factory.v1.AddStep.after:type_name -> factory.v1.AddStep.Output
+	9,  // 14: factory.v1.Move.places:type_name -> factory.v1.Move.PlacesEntry
+	13, // 15: factory.v1.AddGroup.at:type_name -> factory.v1.Point
+	13, // 16: factory.v1.Move.PlacesEntry.value:type_name -> factory.v1.Point
+	17, // [17:17] is the sub-list for method output_type
+	17, // [17:17] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_factory_v1_edit_proto_init() }
@@ -807,6 +827,7 @@ func file_factory_v1_edit_proto_init() {
 		(*Edit_AddGroup)(nil),
 		(*Edit_SetGroup)(nil),
 		(*Edit_Ungroup)(nil),
+		(*Edit_SetSettings)(nil),
 	}
 	file_factory_v1_edit_proto_msgTypes[1].OneofWrappers = []any{}
 	file_factory_v1_edit_proto_msgTypes[2].OneofWrappers = []any{

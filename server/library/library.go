@@ -627,8 +627,9 @@ func (l *Library) Accept(id string, commands []string) error {
 			failed = errors.Join(failed, err)
 			return
 		}
+		all := workflow.Commands(w)
 		left := slices.DeleteFunc(slices.Clone(o.toAccept), func(key string) bool {
-			return slices.ContainsFunc(workflow.Commands(w), func(c workflow.Command) bool {
+			return slices.ContainsFunc(all, func(c workflow.Command) bool {
 				return c.Free && c.Key == key && slices.Contains(commands, c.Text)
 			})
 		})

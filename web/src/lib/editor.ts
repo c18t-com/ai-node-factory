@@ -1,7 +1,7 @@
 import type { MessageInitShape } from "@bufbuild/protobuf"
 import { createStore } from "zustand"
 import type { EditSchema } from "@/gen/factory/v1/edit_pb"
-import type { Step, Workflow } from "@/gen/factory/v1/workflow_pb"
+import type { ClaudeStep, Step, Workflow } from "@/gen/factory/v1/workflow_pb"
 import type {
   EditWorkflowResponse,
   WatchWorkflowResponse,
@@ -130,6 +130,11 @@ export function openWorkflow(id: string) {
             s.id === step.id ? { ...step, position: s.position } : s
           ),
         }),
+      }),
+    setSettings: (settings: ClaudeStep, gesture: string) =>
+      edit({ case: "setSettings", value: settings }, gesture, {
+        field: "settings",
+        apply: (w) => ({ ...w, settings }),
       }),
     link: (from: string, output: string, to: string, gesture = "") =>
       edit({ case: "link", value: { from, output, to } }, gesture),

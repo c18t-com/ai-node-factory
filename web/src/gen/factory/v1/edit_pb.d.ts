@@ -4,7 +4,7 @@
 
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
-import type { Link, Point, Step } from "./workflow_pb";
+import type { ClaudeStep, Link, Point, Step } from "./workflow_pb";
 
 /**
  * Describes the file factory/v1/edit.proto.
@@ -92,6 +92,14 @@ export declare type Edit = Message<"factory.v1.Edit"> & {
      */
     value: string;
     case: "ungroup";
+  } | {
+    /**
+     * Replaces what every Claude step follows.
+     *
+     * @generated from field: factory.v1.ClaudeStep set_settings = 12;
+     */
+    value: ClaudeStep;
+    case: "setSettings";
   } | { case: undefined; value?: undefined };
 };
 

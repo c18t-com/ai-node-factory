@@ -23,6 +23,8 @@ message Edit {
     SetGroup set_group = 10;
     // Removes the frame, and keeps its steps.
     string ungroup = 11;
+    // Replaces what every Claude step follows.
+    ClaudeStep set_settings = 12;
   }
 }
 

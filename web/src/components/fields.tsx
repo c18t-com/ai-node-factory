@@ -1,4 +1,4 @@
-import { ChevronDown, Plus, X } from "lucide-react"
+import { ChevronDown, Plus, Undo2, X } from "lucide-react"
 import { useId, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -43,10 +43,13 @@ export function Group({
 export function Row({
   label,
   hint,
+  before,
   children,
 }: {
   label: string
   hint?: string
+  /** Before the control. */
+  before?: ReactNode
   children: (id: string) => ReactNode
 }) {
   const id = useId()
@@ -60,6 +63,7 @@ export function Row({
           </span>
         )}
       </label>
+      {before}
       {children(id)}
     </div>
   )
@@ -73,14 +77,18 @@ export function Choice<T extends string | number | boolean>({
   value,
   options,
   onChange,
+  className,
+  before,
 }: {
   label: string
   value?: T
   options: [T, string][]
   onChange: (v: T) => void
+  className?: string
+  before?: ReactNode
 }) {
   return (
-    <Row label={label}>
+    <Row label={label} before={before}>
       {(id) => (
         <Select
           value={value === undefined ? "" : keyOf(value)}
@@ -91,7 +99,10 @@ export function Choice<T extends string | number | boolean>({
         >
           <SelectTrigger
             id={id}
-            className="max-w-[70%] border-transparent bg-transparent px-2 text-muted-foreground shadow-none hover:bg-accent hover:text-foreground *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate dark:bg-transparent dark:hover:bg-accent"
+            className={cn(
+              "max-w-[70%] border-transparent bg-transparent px-2 text-muted-foreground shadow-none hover:bg-accent hover:text-foreground *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate dark:bg-transparent dark:hover:bg-accent",
+              className
+            )}
           >
             <SelectValue placeholder="Choose" />
           </SelectTrigger>
@@ -105,6 +116,57 @@ export function Choice<T extends string | number | boolean>({
         </Select>
       )}
     </Row>
+  )
+}
+
+/** A choice of a step, which follows the workflow until it has its own. */
+export function Followed<T extends string | number | boolean>({
+  label,
+  value,
+  workflow,
+  options,
+  onChange,
+}: {
+  label: string
+  /** 0 or nothing to follow the workflow. */
+  value: T | undefined
+  workflow: T | undefined
+  /** The usual choice first. */
+  options: [T, string][]
+  /** Without a value, to follow the workflow. */
+  onChange: (v?: T) => void
+}) {
+  const isOwn = value !== undefined && value !== 0
+  const [, followed] = options.find(([v]) => v === workflow) ?? options[0]
+  return (
+    <Choice<T | "">
+      label={label}
+      value={isOwn ? value : ""}
+      options={[["", `Workflow: ${followed}`], ...options]}
+      onChange={(v) => (v === "" ? onChange() : onChange(v))}
+      className={cn(
+        "max-w-none min-w-0 px-1.5 text-[13px]",
+        isOwn && "text-sm font-medium text-foreground"
+      )}
+      before={
+        // It takes no room: the value may need all of it.
+        <span className="relative -ml-5 w-0 self-stretch">
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            title="Follow the workflow"
+            aria-label={`Follow the workflow: ${label}`}
+            onClick={() => onChange()}
+            className={cn(
+              "absolute inset-y-0 -right-2 my-auto text-work transition-[opacity,visibility] duration-200",
+              !isOwn && "invisible opacity-0"
+            )}
+          >
+            <Undo2 />
+          </Button>
+        </span>
+      }
+    />
   )
 }
 
@@ -197,6 +259,7 @@ export function Lines({
   title,
   hint,
   values = [],
+  followed = [],
   add,
   placeholder,
   mono,
@@ -206,6 +269,8 @@ export function Lines({
   title: string
   hint?: string
   values?: string[]
+  /** Those of the workflow, which only its settings change. */
+  followed?: string[]
   add: string
   placeholder: string
   mono?: boolean
@@ -215,6 +280,22 @@ export function Lines({
 }) {
   return (
     <Group title={title} hint={hint}>
+      {followed.filter(Boolean).map((v, i) => (
+        <div
+          key={`workflow ${i}`}
+          className="flex h-10 animate-in items-center gap-3 px-3 text-sm text-muted-foreground duration-200 fade-in"
+        >
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate",
+              mono && "font-mono text-[13px]"
+            )}
+          >
+            {v}
+          </span>
+          <span className="text-xs">Workflow</span>
+        </div>
+      ))}
       {values.map((v, i) => (
         <div
           key={i}

@@ -50,6 +50,8 @@ message WatchWorkflowResponse {
   bool can_undo = 6;
   bool can_redo = 7;
   Conversation conversation = 8;
+  // What each Claude step uses, by step, once it follows the workflow.
+  map<string, ClaudeStep> uses = 9;
 }
 
 message Problem {

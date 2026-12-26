@@ -247,13 +247,14 @@ type linkInput struct {
 type changeWorkflowInput struct {
 	caller
 
-	Message string           `json:"message"          jsonschema:"The id of the message that you answer"`
-	Answer  string           `json:"answer"           jsonschema:"What to tell the developer, in their language: what you changed, or your question"`
-	Name    string           `json:"name,omitempty"   jsonschema:"A new name for the workflow"`
-	Add     []map[string]any `json:"add,omitempty"    jsonschema:"Steps to add, each with an id of your choice"`
-	Set     []map[string]any `json:"set,omitempty"    jsonschema:"Steps to change: the id of each, with only the settings that change"`
-	Remove  []string         `json:"remove,omitempty" jsonschema:"The ids of the steps to remove"`
-	Links   []linkInput      `json:"links,omitempty"  jsonschema:"Links to make. One replaces what the same output led to"`
+	Message  string           `json:"message"            jsonschema:"The id of the message that you answer"`
+	Answer   string           `json:"answer"             jsonschema:"What to tell the developer, in their language: what you changed, or your question"`
+	Name     string           `json:"name,omitempty"     jsonschema:"A new name for the workflow"`
+	Add      []map[string]any `json:"add,omitempty"      jsonschema:"Steps to add, each with an id of your choice"`
+	Set      []map[string]any `json:"set,omitempty"      jsonschema:"Steps to change: the id of each, with only the settings that change"`
+	Settings map[string]any   `json:"settings,omitempty" jsonschema:"What changes in the settings that every Claude step follows"`
+	Remove   []string         `json:"remove,omitempty"   jsonschema:"The ids of the steps to remove"`
+	Links    []linkInput      `json:"links,omitempty"    jsonschema:"Links to make. One replaces what the same output led to"`
 }
 
 func (a *app) changeWorkflow(
@@ -275,7 +276,7 @@ func (a *app) answer(in changeWorkflowInput) error {
 	}
 	q := a.questions[i]
 	m := &factoryv1.Message{Id: rand.Text(), Answer: true, Text: in.Answer}
-	answer := editor.Answer{Name: in.Name, Add: in.Add, Set: in.Set, Remove: in.Remove}
+	answer := editor.Answer{Name: in.Name, Add: in.Add, Set: in.Set, Remove: in.Remove, Settings: in.Settings}
 	for _, l := range in.Links {
 		answer.Links = append(answer.Links, &factoryv1.Link{From: l.From, Output: l.Output, To: l.To})
 	}
