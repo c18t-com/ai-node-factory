@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -52,7 +53,11 @@ type Said struct {
 
 // Open starts a session in a folder, with the server of the plugin, whose files live in home.
 func Open(ctx context.Context, program, home, folder string) (*Claude, error) {
-	browser, err := os.CreateTemp("", "browser-*")
+	name, script := "browser-*", "#!/bin/sh\necho \"$1\" >> '%s'\n"
+	if runtime.GOOS == "windows" {
+		name, script = "browser-*.cmd", "@>>\"%s\" echo %%*\r\n"
+	}
+	browser, err := os.CreateTemp("", name)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +65,7 @@ func Open(ctx context.Context, program, home, folder string) (*Claude, error) {
 		Session: rand.Text(), Folder: folder, program: program, opened: browser.Name() + ".opened",
 		received: map[string][]string{},
 	}
-	_, err = fmt.Fprintf(browser, "#!/bin/sh\necho \"$1\" >> '%s'\n", c.opened)
+	_, err = fmt.Fprintf(browser, script, c.opened)
 	if err := errors.Join(err, browser.Chmod(0o700), browser.Close()); err != nil {
 		return nil, err
 	}

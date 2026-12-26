@@ -260,7 +260,7 @@ func TestStuck(t *testing.T) {
 		s, _ := on(
 			t,
 			flow("start > a, a > tests, tests.pass > good, tests.fail > a, good > end", check("tests", &factoryv1.Check{
-				Attempts: 2, Commands: []*factoryv1.Command{{Run: "echo broken; false"}},
+				Attempts: 2, Commands: []*factoryv1.Command{posix("echo broken; false")},
 			})),
 		)
 		s.call("finish_step", finish("a"), "")

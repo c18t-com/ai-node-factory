@@ -36,6 +36,18 @@ jobs:
       - run: mise run package
       - run: mise run package:test
 
+  # The commands of the checks, the files and the locks differ there.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: go node
+      - run: mise exec -- npm ci
+      - run: mise exec -- npm run build
+      - run: mise exec -- go -C server test ./...
+
   e2e:
     runs-on: ubuntu-latest
     strategy:
@@ -63,12 +75,12 @@ jobs:
   # The ruleset on main requires this job by name: renaming it blocks every PR.
   # It always runs: a job that is skipped would count as passed.
   ci:
-    needs: [code, build, e2e]
+    needs: [code, build, windows, e2e]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed
-        run: '[ "${{ needs.code.result }} ${{ needs.build.result }} ${{ needs.e2e.result }}" = "success success success" ]'
+        run: '[ "${{ needs.code.result }} ${{ needs.build.result }} ${{ needs.windows.result }} ${{ needs.e2e.result }}" = "success success success success" ]'
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
