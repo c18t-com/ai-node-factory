@@ -13,7 +13,7 @@ env:
 
 jobs:
   # GitHub merges the PR once ci passes.
-  # Not for the actions: ci does not try those of release.yml, which may write in the repository.
+  # Not for the actions: this token may not change workflows. The job below does it.
   merge:
     if: >-
       github.event_name == 'pull_request'
@@ -29,6 +29,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
 
+  # Lets the updates of the actions merge too, then brings a PR up to date.
   # main only takes a PR that is up to date with it, so each merge leaves the others behind.
   # One at a time: updating them all would run ci again for each one after every merge.
   update:
@@ -44,6 +45,13 @@ jobs:
           client-id: ${{ vars.ROBOT_CLIENT_ID }}
           permission-contents: write
           permission-pull-requests: write
+          permission-workflows: write
+      - env:
+          GH_TOKEN: ${{ steps.robot.outputs.token }}
+        run: |
+          gh pr list --author app/dependabot --json number,headRefName,autoMergeRequest \
+            --jq '.[] | select((.headRefName | startswith("dependabot/github_actions/")) and .autoMergeRequest == null) | .number' |
+            xargs -I{} gh pr merge {} --auto --squash
       - env:
           GH_TOKEN: ${{ steps.robot.outputs.token }}
         run: |
