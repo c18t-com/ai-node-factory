@@ -73,6 +73,12 @@ type sayInput struct {
 	Text string `json:"text" jsonschema:"What to tell the developer"`
 }
 
+type showFileInput struct {
+	caller
+
+	Path string `json:"path" jsonschema:"The path of the file, in the project"`
+}
+
 func (a *app) tools() *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "ai-node-factory", Version: version}, nil)
 	mcp.AddTool(server, &mcp.Tool{
@@ -109,6 +115,11 @@ func (a *app) tools() *mcp.Server {
 		Description: "Tells the developer something in the page during a run: they read the page, not the terminal. " +
 			"Use it for what matters to them, in one or two sentences.",
 	}, a.say)
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "show_file",
+		Description: "Shows a file of the project to the developer in the page during a run: Markdown is laid out, web pages " +
+			"are rendered, images are shown. Use it when they ask for a document. Its later changes are shown too.",
+	}, a.showFile)
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "change_workflow",
 		Description: "Answers a message of the developer about a workflow, and changes this workflow. Then it waits like " +
@@ -227,22 +238,49 @@ func (a *app) askToRun(ctx context.Context, req *mcp.CallToolRequest, in askToRu
 }
 
 func (a *app) say(_ context.Context, _ *mcp.CallToolRequest, in sayInput) (reply, any, error) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if err := a.meet(in.caller); err != nil {
-		return nil, nil, err
-	}
-	err := a.act(in.Agent, func(r *factoryv1.Run) error {
+	return a.atOnce(in.caller, "Said.", func(r *factoryv1.Run) error {
 		run.Say(r, in.Text, time.Now())
 		return nil
 	})
+}
+
+// largest is the size of the files that Claude may show: the page receives them whole.
+const largest = 10 << 20
+
+func (a *app) showFile(_ context.Context, _ *mcp.CallToolRequest, in showFileInput) (reply, any, error) {
+	return a.atOnce(in.caller, "The developer has it in the page.", func(r *factoryv1.Run) error {
+		file := inFolder(r.GetFolder(), in.Path)
+		if !filepath.IsLocal(filepath.FromSlash(file)) {
+			return run.Refusal("Only a file of the project can be shown. Copy it in the project first, if you may.")
+		}
+		switch info, err := os.Stat(filepath.Join(r.GetFolder(), filepath.FromSlash(file))); {
+		case err != nil || !info.Mode().IsRegular():
+			return run.Refusal("There is no file " + file + ".")
+		case info.Size() > largest:
+			return run.Refusal("This file is larger than 10 MB. Show a smaller one.")
+		}
+		if !a.keepVersion(r, run.Current(r).GetStep(), file) {
+			return run.Refusal("The file " + file + " cannot be read.")
+		}
+		return nil
+	})
+}
+
+// atOnce does something in the run, without waiting for anything.
+func (a *app) atOnce(c caller, done string, apply func(*factoryv1.Run) error) (reply, any, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if err := a.meet(c); err != nil {
+		return nil, nil, err
+	}
+	err := a.act(c.Agent, apply)
 	if refusal, ok := errors.AsType[run.Refusal](err); ok {
 		return answer(refusal.Error())
 	}
 	if err != nil {
 		return nil, nil, err
 	}
-	return answer("Said.")
+	return answer(done)
 }
 
 // act changes the run that an agent follows. The lock is held.
@@ -436,7 +474,7 @@ func followSome(file string, left int) string {
 	return filepath.Join(followSome(parent, left), filepath.Base(file))
 }
 
-// keepVersion copies a file written for the developer, when it changed. It tells whether the file is there.
+// keepVersion copies a file for the developer to read, when it changed. It tells whether the file is there.
 func (a *app) keepVersion(r *factoryv1.Run, step, document string) bool {
 	project, err := os.OpenRoot(r.GetFolder())
 	if err != nil {

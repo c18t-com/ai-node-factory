@@ -26,6 +26,8 @@ To get a new version later: `claude plugin update ai-node-factory@c18t`.
 3. Describe it in the conversation, for example "Write a plan, wait for my approval, then build the feature and run the tests". You can also add steps by hand, and undo anything.
 4. Go back to **Home**, choose the workflow, write your request and start it.
 
+During a run, ask for a document whenever you want one, for example "Show me the results in a web page": it appears in the conversation, and opens in place of the map.
+
 Keep the terminal open: the session works there, and the page stops with it.
 
 | Step         | What it does                                                                            |
