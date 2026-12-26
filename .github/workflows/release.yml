@@ -47,6 +47,7 @@ jobs:
           cache: false
       - run: mise exec -- npm ci
       - run: mise run package
+      - run: mise run package:test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: plugin

@@ -36,6 +36,10 @@ description = "Build the zip of a release"
 depends = ["build"]
 run = "scripts/package.sh"
 
+[tasks."package:test"]
+description = "Test the zip of a release"
+run = "scripts/test-package.sh"
+
 [tasks."lint:web"]
 run = "npm run lint"
 
