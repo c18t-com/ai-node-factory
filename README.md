@@ -38,6 +38,8 @@ Keep the terminal open: the session works there, and the page stops with it.
 | Approval     | Waits for you                                                                           |
 | Run workflow | Runs another workflow                                                                   |
 
+**Settings**, next to the name of a workflow, holds what all its Claude steps follow: model, permissions, skills. A step can still choose otherwise.
+
 Workflows and runs are kept in `~/.ai-node-factory`, on your machine only. Share a workflow by exporting its file. The commands of an imported one wait for you to accept them.
 
 ## Limits

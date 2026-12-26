@@ -172,3 +172,11 @@ The page SHALL lay out the Markdown of the answers of Claude about a workflow, w
 #### Scenario: Answer in Markdown
 - **WHEN** Claude answers about a workflow with a list and a word between backticks
 - **THEN** the conversation shows a list and the word as code, without dashes or backticks
+
+### Requirement: Workflow settings changed by Claude
+Claude SHALL be able to read and change the settings of the workflow, so that a wish about every step is one change.
+
+#### Scenario: Wish about every step
+- **WHEN** the developer asks for Opus everywhere and Claude sets it for the workflow
+- **THEN** the settings of the workflow show Opus
+- **AND** one undo restores the previous model

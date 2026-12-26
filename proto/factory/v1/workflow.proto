@@ -13,6 +13,8 @@ message Workflow {
   repeated Step steps = 4;
   repeated Link links = 5;
   repeated Group groups = 6;
+  // What every Claude step follows, unless it has its own choice. Instructions, conditions and document are not used.
+  ClaudeStep settings = 7;
 }
 
 message Step {
@@ -71,15 +73,16 @@ message Start {
   repeated string mentions = 1;
 }
 
+// A setting that is not set follows the workflow. Not set there either, it is the first one of its list.
 message ClaudeStep {
   string instructions = 1;
   // Conditions to meet before moving on.
   repeated string conditions = 2;
   // File that Claude writes for the developer to read.
   string document = 3;
-  bool no_questions = 4;
+  optional bool no_questions = 4;
   CommandRule commands = 5;
-  // Commands that never need asking.
+  // Commands that never need asking, with those of the workflow.
   repeated string allowed_commands = 6;
   FileRule files = 7;
   // Files and folders that may change, with FILE_RULE_SOME.
@@ -87,35 +90,43 @@ message ClaudeStep {
   Model model = 9;
   Effort effort = 10;
   // Starts with the result of the last step only, not with the memory of the session.
-  bool fresh_memory = 11;
+  optional bool fresh_memory = 11;
+  // With those of the workflow.
   repeated string skills = 12;
 }
 
 enum CommandRule {
-  // Ask the developer.
+  // Follow the workflow.
   COMMAND_RULE_UNSPECIFIED = 0;
+  // Ask the developer.
+  COMMAND_RULE_ASK = 3;
   COMMAND_RULE_RUN = 1;
   COMMAND_RULE_REFUSE = 2;
 }
 
 enum FileRule {
-  // Any file.
+  // Follow the workflow.
   FILE_RULE_UNSPECIFIED = 0;
+  FILE_RULE_ANY = 3;
   FILE_RULE_SOME = 1;
   FILE_RULE_NONE = 2;
 }
 
 enum Model {
-  // Same as the session.
+  // Follow the workflow.
   MODEL_UNSPECIFIED = 0;
+  // Same as the session.
+  MODEL_SESSION = 4;
   MODEL_OPUS = 1;
   MODEL_SONNET = 2;
   MODEL_HAIKU = 3;
 }
 
 enum Effort {
-  // Same as the session.
+  // Follow the workflow.
   EFFORT_UNSPECIFIED = 0;
+  // Same as the session.
+  EFFORT_SESSION = 4;
   EFFORT_LOW = 1;
   EFFORT_MEDIUM = 2;
   EFFORT_HIGH = 3;

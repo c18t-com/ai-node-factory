@@ -1,14 +1,22 @@
+import { create } from "@bufbuild/protobuf"
 import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
   Copy,
   MoreHorizontal,
+  SlidersHorizontal,
   Trash2,
   TriangleAlert,
   X,
 } from "lucide-react"
-import { createContext, useContext, useState, type ReactNode } from "react"
+import {
+  createContext,
+  useContext,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -18,6 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
+  ClaudeStepSchema,
   CommandRule,
   Doubt,
   Effort,
@@ -43,7 +52,17 @@ import { newGesture, type Editor } from "@/lib/editor"
 import { useSession, useWidth } from "@/lib/session"
 import { lookOf } from "@/lib/steps"
 import { cn } from "@/lib/utils"
-import { Add, Choice, Entry, Group, Item, Lines, Text, Toggle } from "./fields"
+import {
+  Add,
+  Choice,
+  Entry,
+  Followed,
+  Group,
+  Item,
+  Lines,
+  Text,
+  Toggle,
+} from "./fields"
 import { Resizer } from "./resizer"
 
 type Props<T> = {
@@ -187,53 +206,121 @@ const Work = ({ value, change, pick }: Props<ClaudeStep>) => (
       onChange={(conditions) => change({ conditions })}
       onStep={(conditions) => pick({ conditions })}
     />
-    <Group>
-      <Toggle
-        label="May ask me questions"
-        hint={
-          value.noQuestions
-            ? "It decides alone and says what it assumed."
-            : undefined
-        }
-        checked={!value.noQuestions}
-        onChange={(may) => pick({ noQuestions: !may })}
-      />
-    </Group>
     <Next />
   </>
 )
 
-const Permissions = ({ value, change, pick }: Props<ClaudeStep>) => (
+const COMMANDS: [CommandRule, string][] = [
+  [CommandRule.ASK, "Ask me each time"],
+  [CommandRule.RUN, "Run without asking"],
+  [CommandRule.REFUSE, "Never run any"],
+]
+const FILES: [FileRule, string][] = [
+  [FileRule.ANY, "Change any file"],
+  [FileRule.SOME, "Change some files"],
+  [FileRule.NONE, "Read only"],
+]
+const QUESTIONS: [boolean, string][] = [
+  [false, "May ask me"],
+  [true, "Never asks"],
+]
+const MODELS: [Model, string][] = [
+  [Model.SESSION, "Same as session"],
+  [Model.OPUS, "Opus"],
+  [Model.SONNET, "Sonnet"],
+  [Model.HAIKU, "Haiku"],
+]
+const EFFORTS: [Effort, string][] = [
+  [Effort.SESSION, "Same as session"],
+  [Effort.LOW, "Low"],
+  [Effort.MEDIUM, "Medium"],
+  [Effort.HIGH, "High"],
+]
+const MEMORIES: [boolean, string][] = [
+  [false, "Whole conversation"],
+  [true, "Last result only"],
+]
+
+/** A setting of a step, or of the workflow itself. */
+function Setting<T extends number | boolean>({
+  value,
+  workflow,
+  options,
+  ...props
+}: Omit<ComponentProps<typeof Followed<T>>, "workflow"> & {
+  /** Nothing for the settings of the workflow itself. */
+  workflow?: { value: T | undefined }
+}) {
+  if (workflow)
+    return (
+      <Followed
+        value={value}
+        workflow={workflow.value}
+        options={options}
+        {...props}
+      />
+    )
+  return (
+    <Choice
+      value={value === undefined || value === 0 ? options[0][0] : value}
+      options={options}
+      {...props}
+    />
+  )
+}
+
+type SettingsProps = Props<ClaudeStep> & {
+  /** What the step follows, and what it uses in the end. Nothing for the settings of the workflow itself. */
+  workflow?: ClaudeStep
+  uses?: ClaudeStep
+}
+
+const Permissions = ({
+  value,
+  change,
+  pick,
+  workflow,
+  uses = value,
+}: SettingsProps) => (
   <>
-    <Group>
-      <Choice
+    <Group
+      title={workflow ? undefined : "Permissions"}
+      hint={
+        uses.noQuestions
+          ? "Claude decides alone and says what it assumed."
+          : undefined
+      }
+    >
+      <Setting
         label="Commands"
         value={value.commands}
-        options={[
-          [CommandRule.UNSPECIFIED, "Ask me each time"],
-          [CommandRule.RUN, "Run without asking"],
-          [CommandRule.REFUSE, "Never run any"],
-        ]}
-        onChange={(commands) => pick({ commands })}
+        workflow={workflow && { value: workflow.commands }}
+        options={COMMANDS}
+        onChange={(commands = CommandRule.UNSPECIFIED) => pick({ commands })}
       />
-      <Choice
+      <Setting
         label="Files"
         value={value.files}
-        options={[
-          [FileRule.UNSPECIFIED, "Change any file"],
-          [FileRule.SOME, "Change some files"],
-          [FileRule.NONE, "Read only"],
-        ]}
-        onChange={(files) => pick({ files })}
+        workflow={workflow && { value: workflow.files }}
+        options={FILES}
+        onChange={(files = FileRule.UNSPECIFIED) => pick({ files })}
+      />
+      <Setting
+        label="Questions"
+        value={value.noQuestions}
+        workflow={workflow && { value: workflow.noQuestions }}
+        options={QUESTIONS}
+        onChange={(noQuestions) => pick({ noQuestions })}
       />
     </Group>
-    {value.commands === CommandRule.UNSPECIFIED && (
+    {uses.commands === CommandRule.UNSPECIFIED && (
       <Lines
         title="Commands always allowed"
         add="Add a command"
         placeholder="npm test"
         mono
         values={value.allowedCommands}
+        followed={workflow?.allowedCommands}
         onChange={(allowedCommands) => change({ allowedCommands })}
         onStep={(allowedCommands) => pick({ allowedCommands })}
       />
@@ -252,57 +339,50 @@ const Permissions = ({ value, change, pick }: Props<ClaudeStep>) => (
   </>
 )
 
-const Claude = ({ value, change, pick }: Props<ClaudeStep>) => (
-  <>
-    <Group
-      hint={
-        value.freshMemory
-          ? "Suits a review: Claude judges the work without the reasons that led to it."
-          : undefined
-      }
-    >
-      <Choice
-        label="Model"
-        value={value.model}
-        options={[
-          [Model.UNSPECIFIED, "Same as session"],
-          [Model.OPUS, "Opus"],
-          [Model.SONNET, "Sonnet"],
-          [Model.HAIKU, "Haiku"],
-        ]}
-        onChange={(model) => pick({ model })}
-      />
-      <Choice
-        label="Effort"
-        value={value.effort}
-        options={[
-          [Effort.UNSPECIFIED, "Same as session"],
-          [Effort.LOW, "Low"],
-          [Effort.MEDIUM, "Medium"],
-          [Effort.HIGH, "High"],
-        ]}
-        onChange={(effort) => pick({ effort })}
-      />
-      <Choice
-        label="Memory"
-        value={value.freshMemory}
-        options={[
-          [false, "Whole conversation"],
-          [true, "Last result only"],
-        ]}
-        onChange={(freshMemory) => pick({ freshMemory })}
-      />
-    </Group>
-    <Lines
-      title="Skills"
-      add="Add a skill"
-      placeholder="tdd"
-      mono
-      values={value.skills}
-      onChange={(skills) => change({ skills })}
-      onStep={(skills) => pick({ skills })}
+const Claude = ({ value, pick, workflow, uses = value }: SettingsProps) => (
+  <Group
+    title={workflow ? undefined : "Claude"}
+    hint={
+      uses.freshMemory
+        ? "Suits a review: Claude judges the work without the reasons that led to it."
+        : undefined
+    }
+  >
+    <Setting
+      label="Model"
+      value={value.model}
+      workflow={workflow && { value: workflow.model }}
+      options={MODELS}
+      onChange={(model = Model.UNSPECIFIED) => pick({ model })}
     />
-  </>
+    <Setting
+      label="Effort"
+      value={value.effort}
+      workflow={workflow && { value: workflow.effort }}
+      options={EFFORTS}
+      onChange={(effort = Effort.UNSPECIFIED) => pick({ effort })}
+    />
+    <Setting
+      label="Memory"
+      value={value.freshMemory}
+      workflow={workflow && { value: workflow.freshMemory }}
+      options={MEMORIES}
+      onChange={(freshMemory) => pick({ freshMemory })}
+    />
+  </Group>
+)
+
+const Skills = ({ value, change, pick, workflow }: SettingsProps) => (
+  <Lines
+    title="Skills"
+    add="Add a skill"
+    placeholder="tdd"
+    mono
+    values={value.skills}
+    followed={workflow?.skills}
+    onChange={(skills) => change({ skills })}
+    onStep={(skills) => pick({ skills })}
+  />
 )
 
 function Paths({ value, change, pick }: Props<Intersection>) {
@@ -744,6 +824,7 @@ type View = readonly [title: string, content: ReactNode]
 /** The tabs of a step, by its kind. */
 function views(
   { kind }: Step,
+  follows: Pick<SettingsProps, "workflow" | "uses">,
   save: (kind: Step["kind"], isTyping: boolean) => void
 ): View[] {
   const props = <C, T extends object>(of: { case: C; value: T }): Props<T> => {
@@ -760,8 +841,14 @@ function views(
     case "claude":
       return [
         ["Work", <Work {...props(kind)} />],
-        ["Permissions", <Permissions {...props(kind)} />],
-        ["Claude", <Claude {...props(kind)} />],
+        ["Permissions", <Permissions {...props(kind)} {...follows} />],
+        [
+          "Claude",
+          <>
+            <Claude {...props(kind)} {...follows} />
+            <Skills {...props(kind)} {...follows} />
+          </>,
+        ],
       ]
     case "intersection":
       return [
@@ -789,11 +876,103 @@ function views(
 
 export const useSettingsWidth = () => useWidth("settings", 340, 280)
 
-/** The settings of a step, beside the canvas or over it on a small screen. */
+/** Beside the canvas, or over it on a small screen. */
+function Side({
+  isLeaving,
+  onType,
+  children,
+  ...props
+}: ComponentProps<"aside"> & {
+  isLeaving: boolean
+  /** A field is entered: what is typed there is undone together. */
+  onType: (gesture: string) => void
+}) {
+  const size = useSettingsWidth()
+  return (
+    <aside
+      style={{ width: size.width }}
+      inert={isLeaving}
+      className={cn(
+        "relative z-20 flex max-w-[calc(100vw-3rem)] shrink-0 animate-in flex-col border-l bg-background duration-300 ease-out fade-in slide-in-from-right-3 max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:shadow-2xl",
+        isLeaving &&
+          "animate-out duration-200 fill-mode-forwards fade-out slide-out-to-right-3"
+      )}
+      onFocus={(e) =>
+        e.target.matches("input,textarea") && onType(newGesture())
+      }
+      {...props}
+    >
+      <Resizer label="Width of the settings" edge="left" size={size} />
+      {children}
+    </aside>
+  )
+}
+
+const CloseButton = ({ onClick }: { onClick: () => void }) => (
+  <Button
+    variant="ghost"
+    size="icon-sm"
+    aria-label="Close settings"
+    onClick={onClick}
+  >
+    <X />
+  </Button>
+)
+
+/** What every Claude step of the workflow follows. */
+export function WorkflowSettings({
+  editor,
+  workflow,
+  isLeaving,
+  onClose,
+}: {
+  editor: Editor
+  workflow: Workflow
+  isLeaving: boolean
+  onClose: () => void
+}) {
+  const [gesture, setGesture] = useState("")
+  const value = workflow.settings ?? create(ClaudeStepSchema)
+  const set = (gesture: string) => (d: Partial<ClaudeStep>) =>
+    void editor.setSettings({ ...value, ...d }, gesture)
+  const props = { value, change: set(gesture), pick: set("") }
+  return (
+    <Side
+      aria-label="Workflow settings"
+      isLeaving={isLeaving}
+      onType={setGesture}
+    >
+      <header className="flex items-center gap-3 border-b px-4 pt-4 pb-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted">
+          <SlidersHorizontal className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base leading-6 font-semibold">
+            Workflow settings
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Followed by every Claude step
+          </p>
+        </div>
+        <div className="flex self-start">
+          <CloseButton onClick={onClose} />
+        </div>
+      </header>
+      <div className="flex-1 [scrollbar-width:thin] space-y-6 overflow-y-auto p-4">
+        <Claude {...props} />
+        <Permissions {...props} />
+        <Skills {...props} />
+      </div>
+    </Side>
+  )
+}
+
+/** The settings of a step. */
 export function Settings({
   editor,
   workflow,
   step,
+  uses,
   problems,
   isLeaving,
   onDuplicate,
@@ -803,18 +982,20 @@ export function Settings({
   editor: Editor
   workflow: Workflow
   step: Step
+  /** What a Claude step uses, once it follows the workflow. */
+  uses?: ClaudeStep
   problems: string[]
   isLeaving: boolean
   onDuplicate: () => void
   onDelete: () => void
   onClose: () => void
 }) {
-  const size = useSettingsWidth()
   const [gesture, setGesture] = useState("")
   const { icon: Icon, label, tint } = lookOf(step)
   const all: View[] = [
     ...views(
       step,
+      { workflow: workflow.settings ?? create(ClaudeStepSchema), uses },
       (kind, isTyping) =>
         void editor.setStep({ ...step, kind }, isTyping ? gesture : "")
     ),
@@ -834,20 +1015,11 @@ export function Settings({
     ],
   ]
   return (
-    <aside
-      style={{ width: size.width }}
-      inert={isLeaving}
-      className={cn(
-        "relative z-20 flex max-w-[calc(100vw-3rem)] shrink-0 animate-in flex-col border-l bg-background duration-300 ease-out fade-in slide-in-from-right-3 max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:shadow-2xl",
-        isLeaving &&
-          "animate-out duration-200 fill-mode-forwards fade-out slide-out-to-right-3"
-      )}
+    <Side
       aria-label={`Settings of ${step.name}`}
-      onFocus={(e) =>
-        e.target.matches("input,textarea") && setGesture(newGesture())
-      }
+      isLeaving={isLeaving}
+      onType={setGesture}
     >
-      <Resizer label="Width of the settings" edge="left" size={size} />
       <Here
         value={{
           step,
@@ -908,14 +1080,7 @@ export function Settings({
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Close settings"
-                onClick={onClose}
-              >
-                <X />
-              </Button>
+              <CloseButton onClick={onClose} />
             </div>
           </header>
           <TabsList
@@ -955,6 +1120,6 @@ export function Settings({
           </div>
         </Tabs>
       </Here>
-    </aside>
+    </Side>
   )
 }

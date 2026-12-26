@@ -15,6 +15,7 @@ import {
   MoreHorizontal,
   Play,
   Redo2,
+  SlidersHorizontal,
   Trash2,
   TriangleAlert,
   Undo2,
@@ -26,6 +27,7 @@ import {
   useState,
   type ComponentProps,
   type DragEvent,
+  type Ref,
 } from "react"
 import { toast } from "sonner"
 import { useStore } from "zustand"
@@ -71,7 +73,7 @@ import { Picker, type StepTile } from "./flow/picker"
 import { MIN_ZOOM, Zoom } from "./flow/zoom"
 import { Actions, Banner, Notice, TopBar } from "./frame"
 import { Dots, edgeTypes, nodeTypes } from "./run-map"
-import { Settings, useSettingsWidth } from "./settings"
+import { Settings, useSettingsWidth, WorkflowSettings } from "./settings"
 import { chooseWorkflow, deleteWorkflow } from "./workflows"
 
 const MAX_ZOOM = 1.6
@@ -169,6 +171,9 @@ function Bar({
   view,
   isTalking,
   onTalk,
+  settings,
+  isSetting,
+  onSet,
   onShow,
 }: {
   editor: Editor
@@ -176,6 +181,10 @@ function Bar({
   view: WatchWorkflowResponse
   isTalking: boolean
   onTalk: () => void
+  /** The button that opens the settings. */
+  settings: Ref<HTMLButtonElement>
+  isSetting: boolean
+  onSet: () => void
   onShow: (step: string) => void
 }) {
   const [gesture, setGesture] = useState("")
@@ -193,6 +202,15 @@ function Bar({
           onChange={(e) => void editor.rename(e.target.value, gesture)}
           className="field-sizing-content max-w-80 min-w-24 shrink rounded-md px-2 py-1 text-sm font-medium outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
         />
+        <Button
+          ref={settings}
+          variant={isSetting ? "secondary" : "ghost"}
+          aria-pressed={isSetting}
+          onClick={onSet}
+        >
+          <SlidersHorizontal />
+          <span className="max-md:sr-only">Settings</span>
+        </Button>
       </Actions>
       <span role="status" className="text-sm whitespace-nowrap text-you">
         {view.saveState === SaveState.NOT_SAVED && (
@@ -300,21 +318,33 @@ function Bar({
 
 /** Keeps the settings on screen while they go away. */
 function SettingsPanel({
-  step,
+  of,
+  uses,
   ...props
-}: Omit<ComponentProps<typeof Settings>, "step" | "isLeaving"> & {
-  step: Step | undefined
+}: Omit<ComponentProps<typeof Settings>, "step" | "uses" | "isLeaving"> & {
+  of: Step | "workflow" | undefined
+  uses: WatchWorkflowResponse["uses"]
 }) {
-  const [last, setLast] = useState(step)
-  if (step && step !== last) setLast(step)
+  const [last, setLast] = useState(of)
+  if (of && of !== last) setLast(of)
   useEffect(() => {
-    if (step) return
+    if (of) return
     const timer = setTimeout(() => setLast(undefined), LEAVING)
     return () => clearTimeout(timer)
-  }, [step])
-  const shown = step ?? last
+  }, [of])
+  const shown = of ?? last
   if (!shown) return null
-  return <Settings key={shown.id} step={shown} isLeaving={!step} {...props} />
+  if (shown === "workflow")
+    return <WorkflowSettings isLeaving={!of} {...props} />
+  return (
+    <Settings
+      key={shown.id}
+      step={shown}
+      uses={uses[shown.id]}
+      isLeaving={!of}
+      {...props}
+    />
+  )
 }
 
 function Canvas({
@@ -331,6 +361,8 @@ function Canvas({
   const frozen = useFrozen()
   const area = useRef<HTMLDivElement>(null)
   const settings = useSettingsWidth()
+  const settingsButton = useRef<HTMLButtonElement>(null)
+  const [isSetting, setIsSetting] = useState(false)
   const { boxes, glide } = useGlide(drawing)
   const [selected, setSelected] = useState<string[]>([])
   const [selectedLinks, setSelectedLinks] = useState<string[]>([])
@@ -348,6 +380,7 @@ function Canvas({
 
   const chosen = workflow.steps.filter((s) => selected.includes(s.id))
   const only = chosen.length === 1 ? chosen[0] : undefined
+  if (only && isSetting) setIsSetting(false)
   const problemsOf = (id: string) =>
     problems.filter((p) => p.stepId === id).map((p) => p.text)
   // A folded group stands for the steps inside.
@@ -365,6 +398,7 @@ function Canvas({
           })),
           ...stepNodes(workflow, drawing, boxes, (s) => ({
             problems: problemsOf(s.id),
+            uses: view.uses[s.id],
           })).map((n) => ({ ...n, selected: selected.includes(n.id) })),
         ]
       : [],
@@ -606,8 +640,14 @@ function Canvas({
       zoom,
     })
   }
+  const openSettings = () => {
+    setSelected([])
+    setIsSetting(true)
+  }
   const close = () => {
     setSelected([])
+    setIsSetting(false)
+    if (isSetting) settingsButton.current?.focus()
     if (only)
       area.current
         ?.querySelector<HTMLElement>(`[data-id="${CSS.escape(only.id)}"]`)
@@ -622,6 +662,9 @@ function Canvas({
         view={view}
         isTalking={isTalking}
         onTalk={() => setIsTalking(!isTalking)}
+        settings={settingsButton}
+        isSetting={isSetting}
+        onSet={isSetting ? close : openSettings}
         onShow={show}
       />
       <SaveBanner id={workflow.id} state={view.saveState} />
@@ -635,7 +678,8 @@ function Canvas({
             about={only}
             onShow={(step) => {
               if (isSmall()) setIsTalking(false)
-              show(step)
+              if (step) show(step)
+              else openSettings()
             }}
             onClose={() => setIsTalking(false)}
           />
@@ -826,7 +870,8 @@ function Canvas({
           <SettingsPanel
             editor={editor}
             workflow={workflow}
-            step={only}
+            of={only ?? (isSetting ? "workflow" : undefined)}
+            uses={view.uses}
             problems={only ? problemsOf(only.id) : []}
             onDuplicate={() => void duplicate()}
             onDelete={() => only && remove([only.id])}

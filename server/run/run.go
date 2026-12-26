@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	factoryv1 "github.com/c18t-com/ai-node-factory/server/gen/factory/v1"
+	"github.com/c18t-com/ai-node-factory/server/workflow"
 )
 
 const (
@@ -33,7 +33,7 @@ var ErrAnswered = errors.New("this request was already answered")
 // Start begins a run, which goes at once to its first step unless it waits for its turn.
 func Start(w *factoryv1.Workflow, request, folder string, now time.Time) *factoryv1.Run {
 	return &factoryv1.Run{
-		Id: rand.Text(), Request: request, Workflow: proto.CloneOf(w), Folder: folder,
+		Id: rand.Text(), Request: request, Workflow: workflow.Followed(w), Folder: folder,
 		StartedAt: timestamppb.New(now), Queued: true,
 		Failures: map[string]uint32{}, Reached: map[string]uint32{},
 	}

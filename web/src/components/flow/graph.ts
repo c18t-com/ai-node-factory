@@ -2,7 +2,13 @@ import { Position, type Edge, type Node } from "@xyflow/react"
 import type { Card, Drawing } from "@/gen/factory/v1/drawing_pb"
 import type { Action, Document } from "@/gen/factory/v1/run_pb"
 import { StepState } from "@/gen/factory/v1/run_service_pb"
-import type { Box, Group, Step, Workflow } from "@/gen/factory/v1/workflow_pb"
+import type {
+  Box,
+  ClaudeStep,
+  Group,
+  Step,
+  Workflow,
+} from "@/gen/factory/v1/workflow_pb"
 
 /** What a run shows on a step or on a folded group. */
 export type Shown = {
@@ -20,6 +26,8 @@ export type StepNode = Node<
     document?: Document
     run?: string
     problems?: string[]
+    /** What a Claude step uses, when it follows the workflow. */
+    uses?: ClaudeStep
   },
   "step"
 >

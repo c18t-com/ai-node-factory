@@ -11,6 +11,7 @@ import (
 	"connectrpc.com/connect"
 
 	factoryv1 "github.com/c18t-com/ai-node-factory/server/gen/factory/v1"
+	"github.com/c18t-com/ai-node-factory/server/workflow"
 )
 
 func mkdir(t *testing.T, folder string) string {
@@ -98,7 +99,7 @@ func TestClaudeStep(t *testing.T) {
 		has(t, s.answered(asking), "The first")
 	})
 	t.Run("workflow-steps: Questions not allowed", func(t *testing.T) {
-		s, _ := on(t, one(func(c *factoryv1.ClaudeStep) { c.NoQuestions = true }))
+		s, _ := on(t, one(func(c *factoryv1.ClaudeStep) { c.NoQuestions = new(true) }))
 		has(
 			t,
 			s.call("ask", map[string]any{"question": "Which one?"}, ""),
@@ -283,7 +284,7 @@ func TestSeparateAgent(t *testing.T) {
 		hasNot(t, first, "Do a.")
 	})
 	t.Run("workflow-steps: Last result only", func(t *testing.T) {
-		s, _ := on(t, second(func(c *factoryv1.ClaudeStep) { c.FreshMemory = true }))
+		s, _ := on(t, second(func(c *factoryv1.ClaudeStep) { c.FreshMemory = new(true) }))
 		s.call("finish_step", map[string]any{"step": "a", "result": "apple"}, "")
 		handed := s.call("finish_step", map[string]any{"step": "b", "result": "banana"}, "")
 		given := s.call("current_step", key(t, handed), "agent")
@@ -316,6 +317,136 @@ func TestSeparateAgent(t *testing.T) {
 		}
 		has(t, s.call("finish_step", finish("a"), "agent"), "Your work is done")
 		has(t, s.answered(listening), "Do b.")
+	})
+}
+
+func TestWorkflowSettings(t *testing.T) {
+	t.Parallel()
+	with := func(all *factoryv1.ClaudeStep, w *factoryv1.Workflow) *factoryv1.Workflow {
+		w.Settings = all
+		return w
+	}
+	free, ask := factoryv1.CommandRule_COMMAND_RULE_RUN, factoryv1.CommandRule_COMMAND_RULE_ASK
+	opus := factoryv1.Model_MODEL_OPUS
+	t.Run("workflow-steps: Step that follows the workflow", func(t *testing.T) {
+		s, handed := on(t, with(&factoryv1.ClaudeStep{Model: opus, Files: factoryv1.FileRule_FILE_RULE_NONE}, one(nil)))
+		has(t, handed, "separate agent", "the model opus")
+		s.call("current_step", key(t, handed), "agent")
+		has(t, s.write("a.txt", "agent").Refused, "No file may be changed")
+	})
+	t.Run("workflow-steps: Step with its own choice", func(t *testing.T) {
+		s, _ := on(
+			t,
+			with(&factoryv1.ClaudeStep{Commands: free}, one(func(c *factoryv1.ClaudeStep) { c.Commands = ask })),
+		)
+		has(t, s.bash("echo test", "").Refused, "accept this command first")
+		s.call("finish_step", finish("a"), "")
+		if did := s.bash("echo test", ""); did.Refused != "" || did.Asks {
+			t.Errorf("got %+v; want it run at the other step", did)
+		}
+	})
+	t.Run("workflow-steps: Back to the session", func(t *testing.T) {
+		_, first := on(t, with(&factoryv1.ClaudeStep{Model: opus}, one(func(c *factoryv1.ClaudeStep) {
+			c.Model = factoryv1.Model_MODEL_SESSION
+		})))
+		has(t, first, "Do a.")
+		hasNot(t, first, "separate agent")
+	})
+	t.Run("workflow-steps: Commands and skills added up", func(t *testing.T) {
+		s, first := on(t, with(
+			&factoryv1.ClaudeStep{AllowedCommands: []string{"echo all"}, Skills: []string{"tdd"}},
+			one(func(c *factoryv1.ClaudeStep) { c.AllowedCommands, c.Skills = []string{"echo own"}, []string{"pr"} }),
+		))
+		has(t, first, "tdd", "pr")
+		for _, command := range []string{"echo all", "echo own"} {
+			if did := s.bash(command, ""); did.Refused != "" || did.Asks {
+				t.Errorf("got %+v for %q; want it run", did, command)
+			}
+		}
+		has(t, s.bash("echo other", "").Refused, "accept this command first")
+	})
+	t.Run("workflow-steps: Files listed by the workflow", func(t *testing.T) {
+		s, _ := on(t, with(&factoryv1.ClaudeStep{
+			Files: factoryv1.FileRule_FILE_RULE_SOME, Paths: []string{"docs"},
+		}, one(nil)))
+		if did := s.write("docs/plan.md", ""); did.Refused != "" {
+			t.Error(did.Refused)
+		}
+		has(t, s.write("main.go", "").Refused, "You may change: docs")
+	})
+	t.Run("workflow-steps: Workflow saved before these settings", func(t *testing.T) {
+		// As version 0.1.0 wrote it.
+		w, err := workflow.Parse([]byte(`{"name": "Old", "description": "", "groups": [], "steps": [
+			{"id": "start", "start": {}}, {"id": "end", "end": {}},
+			{"id": "a", "name": "Step a", "claude": {"instructions": "Do a.", "skills": ["tdd"]}},
+			{"id": "b", "name": "Step b", "claude": {"instructions": "Do b.", "noQuestions": true, "freshMemory": true,
+				"commands": "COMMAND_RULE_REFUSE", "files": "FILE_RULE_NONE", "model": "MODEL_HAIKU"}}
+		], "links": [{"from": "start", "output": "out", "to": "a"}, {"from": "a", "output": "out", "to": "b"},
+			{"from": "b", "output": "out", "to": "end"}]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, first := on(t, w)
+		has(t, first, "Do a.", "tdd")
+		if did := s.write("a.txt", ""); did.Refused != "" {
+			t.Error(did.Refused)
+		}
+		has(t, s.bash("echo test", "").Refused, "accept this command first")
+		handed := s.call("finish_step", finish("a"), "")
+		has(t, handed, "the model haiku")
+		has(t, s.call("current_step", key(t, handed), "agent"), "Do b.")
+		has(t, s.write("b.txt", "agent").Refused, "No file may be changed")
+		if did := s.bash("echo test", "agent"); did.Refused == "" {
+			t.Error("the command ran")
+		}
+		if !workflow.Step(s.view(s.run).GetRun().GetWorkflow(), "b").GetClaude().GetNoQuestions() {
+			t.Error("the step may ask questions")
+		}
+	})
+	t.Run("workflow-steps: Changed during a run", func(t *testing.T) {
+		s, _ := on(t, one(nil))
+		s.edits(
+			s.flow,
+			&factoryv1.Edit{Change: &factoryv1.Edit_SetSettings{SetSettings: &factoryv1.ClaudeStep{Model: opus}}},
+		)
+		next := s.call("finish_step", finish("a"), "")
+		has(t, next, "Do b.")
+		hasNot(t, next, "separate agent")
+	})
+	t.Run("workflow-steps: Workflow run by another", func(t *testing.T) {
+		s := begin(t, t.TempDir(), t.TempDir())
+		inner := s.imports(flow("start > c, c > end"))
+		s.starts(s.imports(with(&factoryv1.ClaudeStep{Model: opus},
+			flow("start > other, other > end", another("other", &factoryv1.RunWorkflow{WorkflowId: inner})))), request)
+		first := s.call("listen", nil, "")
+		has(t, first, "Do c.")
+		hasNot(t, first, "separate agent")
+	})
+	t.Run("workflow-steps: Commands allowed by an imported workflow", func(t *testing.T) {
+		s := begin(t, t.TempDir(), t.TempDir())
+		id := s.imports(with(&factoryv1.ClaudeStep{AllowedCommands: []string{"echo all"}}, one(nil)))
+		res, err := s.runs.StartRun(
+			t.Context(),
+			connect.NewRequest(&factoryv1.StartRunRequest{Workflow: id, Request: request}),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := res.Msg.GetToAccept(); res.Msg.GetId() != "" || !slices.Equal(got, []string{"echo all"}) {
+			t.Errorf("got the run %q and %q to accept; want the command only", res.Msg.GetId(), got)
+		}
+	})
+	t.Run("workflow-steps: No file listed for the workflow", func(t *testing.T) {
+		s := begin(t, t.TempDir(), t.TempDir())
+		id := s.imports(with(&factoryv1.ClaudeStep{Files: factoryv1.FileRule_FILE_RULE_SOME}, one(nil)))
+		var steps []string
+		for _, p := range s.shows(id).GetProblems() {
+			has(t, p.GetText(), "No file or folder is listed")
+			steps = append(steps, p.GetStepId())
+		}
+		if !slices.Equal(steps, []string{"a", "b"}) {
+			t.Errorf("got problems at %q; want both steps", steps)
+		}
 	})
 }
 

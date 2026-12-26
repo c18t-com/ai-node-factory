@@ -46,6 +46,13 @@ export declare type Workflow = Message<"factory.v1.Workflow"> & {
    * @generated from field: repeated factory.v1.Group groups = 6;
    */
   groups: Group[];
+
+  /**
+   * What every Claude step follows, unless it has its own choice. Instructions, conditions and document are not used.
+   *
+   * @generated from field: factory.v1.ClaudeStep settings = 7;
+   */
+  settings?: ClaudeStep | undefined;
 };
 
 /**
@@ -288,6 +295,8 @@ export declare type Start = Message<"factory.v1.Start"> & {
 export declare const StartSchema: GenMessage<Start>;
 
 /**
+ * A setting that is not set follows the workflow. Not set there either, it is the first one of its list.
+ *
  * @generated from message factory.v1.ClaudeStep
  */
 export declare type ClaudeStep = Message<"factory.v1.ClaudeStep"> & {
@@ -311,9 +320,9 @@ export declare type ClaudeStep = Message<"factory.v1.ClaudeStep"> & {
   document: string;
 
   /**
-   * @generated from field: bool no_questions = 4;
+   * @generated from field: optional bool no_questions = 4;
    */
-  noQuestions: boolean;
+  noQuestions?: boolean | undefined;
 
   /**
    * @generated from field: factory.v1.CommandRule commands = 5;
@@ -321,7 +330,7 @@ export declare type ClaudeStep = Message<"factory.v1.ClaudeStep"> & {
   commands: CommandRule;
 
   /**
-   * Commands that never need asking.
+   * Commands that never need asking, with those of the workflow.
    *
    * @generated from field: repeated string allowed_commands = 6;
    */
@@ -352,11 +361,13 @@ export declare type ClaudeStep = Message<"factory.v1.ClaudeStep"> & {
   /**
    * Starts with the result of the last step only, not with the memory of the session.
    *
-   * @generated from field: bool fresh_memory = 11;
+   * @generated from field: optional bool fresh_memory = 11;
    */
-  freshMemory: boolean;
+  freshMemory?: boolean | undefined;
 
   /**
+   * With those of the workflow.
+   *
    * @generated from field: repeated string skills = 12;
    */
   skills: string[];
@@ -614,11 +625,18 @@ export declare const EndSchema: GenMessage<End>;
  */
 export enum CommandRule {
   /**
-   * Ask the developer.
+   * Follow the workflow.
    *
    * @generated from enum value: COMMAND_RULE_UNSPECIFIED = 0;
    */
   UNSPECIFIED = 0,
+
+  /**
+   * Ask the developer.
+   *
+   * @generated from enum value: COMMAND_RULE_ASK = 3;
+   */
+  ASK = 3,
 
   /**
    * @generated from enum value: COMMAND_RULE_RUN = 1;
@@ -641,11 +659,16 @@ export declare const CommandRuleSchema: GenEnum<CommandRule>;
  */
 export enum FileRule {
   /**
-   * Any file.
+   * Follow the workflow.
    *
    * @generated from enum value: FILE_RULE_UNSPECIFIED = 0;
    */
   UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: FILE_RULE_ANY = 3;
+   */
+  ANY = 3,
 
   /**
    * @generated from enum value: FILE_RULE_SOME = 1;
@@ -668,11 +691,18 @@ export declare const FileRuleSchema: GenEnum<FileRule>;
  */
 export enum Model {
   /**
-   * Same as the session.
+   * Follow the workflow.
    *
    * @generated from enum value: MODEL_UNSPECIFIED = 0;
    */
   UNSPECIFIED = 0,
+
+  /**
+   * Same as the session.
+   *
+   * @generated from enum value: MODEL_SESSION = 4;
+   */
+  SESSION = 4,
 
   /**
    * @generated from enum value: MODEL_OPUS = 1;
@@ -700,11 +730,18 @@ export declare const ModelSchema: GenEnum<Model>;
  */
 export enum Effort {
   /**
-   * Same as the session.
+   * Follow the workflow.
    *
    * @generated from enum value: EFFORT_UNSPECIFIED = 0;
    */
   UNSPECIFIED = 0,
+
+  /**
+   * Same as the session.
+   *
+   * @generated from enum value: EFFORT_SESSION = 4;
+   */
+  SESSION = 4,
 
   /**
    * @generated from enum value: EFFORT_LOW = 1;

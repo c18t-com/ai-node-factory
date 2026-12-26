@@ -23,6 +23,8 @@ type Answer struct {
 	// Set holds only the settings to change, with the id of each step.
 	Set    []map[string]any
 	Remove []string
+	// Settings holds only what changes in those that every Claude step follows.
+	Settings map[string]any
 	// Links replace the one of the same output. Without a destination, they remove it.
 	Links []*factoryv1.Link
 }
@@ -57,6 +59,9 @@ func (c Answer) Apply(w, seen *factoryv1.Workflow) ([]*factoryv1.StepChange, err
 		if err := a.set(patch); err != nil {
 			return nil, err
 		}
+	}
+	if err := a.settings(c.Settings); err != nil {
+		return nil, err
 	}
 	links, err := a.links(c, added)
 	if err != nil {
@@ -208,6 +213,40 @@ func (a *answering) set(patch map[string]any) error {
 	}
 	a.tell(next, factoryv1.Changed_CHANGED_SET)
 	return set(a.w, next)
+}
+
+// settings changes those of the workflow, as if they were a step.
+func (a *answering) settings(written map[string]any) error {
+	if len(written) == 0 {
+		return nil
+	}
+	const id = "settings"
+	patch := map[string]any{"id": id, "claude": written}
+	wanted, err := parse(patch)
+	if err != nil {
+		return err
+	}
+	if c := wanted.GetClaude(); c.GetInstructions() != "" || len(c.GetConditions()) > 0 || c.GetDocument() != "" {
+		return refuse(
+			"The settings of the workflow hold no instructions, conditions nor document: they belong to a step.",
+		)
+	}
+	next := &factoryv1.Step{Id: id, Name: "Settings", Kind: &factoryv1.Step_Claude{Claude: &factoryv1.ClaudeStep{}}}
+	if now := a.now.GetSettings(); now != nil {
+		next.Kind = &factoryv1.Step_Claude{Claude: proto.CloneOf(now)}
+	}
+	if !proto.Equal(a.seen.GetSettings(), a.now.GetSettings()) {
+		a.tell(&factoryv1.Step{Name: next.GetName()}, factoryv1.Changed_CHANGED_UNSPECIFIED)
+		return nil
+	}
+	if err := merge(next, wanted, patch); err != nil {
+		return err
+	}
+	a.w.Settings = workflow.OnlySettings(next.GetClaude())
+	if !proto.Equal(a.w.GetSettings(), a.now.GetSettings()) {
+		a.tell(&factoryv1.Step{Name: next.GetName()}, factoryv1.Changed_CHANGED_SET)
+	}
+	return nil
 }
 
 // merge changes only what is written, even to empty it.

@@ -24,21 +24,25 @@ const (
 type CommandRule int32
 
 const (
-	// Ask the developer.
+	// Follow the workflow.
 	CommandRule_COMMAND_RULE_UNSPECIFIED CommandRule = 0
-	CommandRule_COMMAND_RULE_RUN         CommandRule = 1
-	CommandRule_COMMAND_RULE_REFUSE      CommandRule = 2
+	// Ask the developer.
+	CommandRule_COMMAND_RULE_ASK    CommandRule = 3
+	CommandRule_COMMAND_RULE_RUN    CommandRule = 1
+	CommandRule_COMMAND_RULE_REFUSE CommandRule = 2
 )
 
 // Enum value maps for CommandRule.
 var (
 	CommandRule_name = map[int32]string{
 		0: "COMMAND_RULE_UNSPECIFIED",
+		3: "COMMAND_RULE_ASK",
 		1: "COMMAND_RULE_RUN",
 		2: "COMMAND_RULE_REFUSE",
 	}
 	CommandRule_value = map[string]int32{
 		"COMMAND_RULE_UNSPECIFIED": 0,
+		"COMMAND_RULE_ASK":         3,
 		"COMMAND_RULE_RUN":         1,
 		"COMMAND_RULE_REFUSE":      2,
 	}
@@ -74,8 +78,9 @@ func (CommandRule) EnumDescriptor() ([]byte, []int) {
 type FileRule int32
 
 const (
-	// Any file.
+	// Follow the workflow.
 	FileRule_FILE_RULE_UNSPECIFIED FileRule = 0
+	FileRule_FILE_RULE_ANY         FileRule = 3
 	FileRule_FILE_RULE_SOME        FileRule = 1
 	FileRule_FILE_RULE_NONE        FileRule = 2
 )
@@ -84,11 +89,13 @@ const (
 var (
 	FileRule_name = map[int32]string{
 		0: "FILE_RULE_UNSPECIFIED",
+		3: "FILE_RULE_ANY",
 		1: "FILE_RULE_SOME",
 		2: "FILE_RULE_NONE",
 	}
 	FileRule_value = map[string]int32{
 		"FILE_RULE_UNSPECIFIED": 0,
+		"FILE_RULE_ANY":         3,
 		"FILE_RULE_SOME":        1,
 		"FILE_RULE_NONE":        2,
 	}
@@ -124,23 +131,27 @@ func (FileRule) EnumDescriptor() ([]byte, []int) {
 type Model int32
 
 const (
-	// Same as the session.
+	// Follow the workflow.
 	Model_MODEL_UNSPECIFIED Model = 0
-	Model_MODEL_OPUS        Model = 1
-	Model_MODEL_SONNET      Model = 2
-	Model_MODEL_HAIKU       Model = 3
+	// Same as the session.
+	Model_MODEL_SESSION Model = 4
+	Model_MODEL_OPUS    Model = 1
+	Model_MODEL_SONNET  Model = 2
+	Model_MODEL_HAIKU   Model = 3
 )
 
 // Enum value maps for Model.
 var (
 	Model_name = map[int32]string{
 		0: "MODEL_UNSPECIFIED",
+		4: "MODEL_SESSION",
 		1: "MODEL_OPUS",
 		2: "MODEL_SONNET",
 		3: "MODEL_HAIKU",
 	}
 	Model_value = map[string]int32{
 		"MODEL_UNSPECIFIED": 0,
+		"MODEL_SESSION":     4,
 		"MODEL_OPUS":        1,
 		"MODEL_SONNET":      2,
 		"MODEL_HAIKU":       3,
@@ -177,23 +188,27 @@ func (Model) EnumDescriptor() ([]byte, []int) {
 type Effort int32
 
 const (
-	// Same as the session.
+	// Follow the workflow.
 	Effort_EFFORT_UNSPECIFIED Effort = 0
-	Effort_EFFORT_LOW         Effort = 1
-	Effort_EFFORT_MEDIUM      Effort = 2
-	Effort_EFFORT_HIGH        Effort = 3
+	// Same as the session.
+	Effort_EFFORT_SESSION Effort = 4
+	Effort_EFFORT_LOW     Effort = 1
+	Effort_EFFORT_MEDIUM  Effort = 2
+	Effort_EFFORT_HIGH    Effort = 3
 )
 
 // Enum value maps for Effort.
 var (
 	Effort_name = map[int32]string{
 		0: "EFFORT_UNSPECIFIED",
+		4: "EFFORT_SESSION",
 		1: "EFFORT_LOW",
 		2: "EFFORT_MEDIUM",
 		3: "EFFORT_HIGH",
 	}
 	Effort_value = map[string]int32{
 		"EFFORT_UNSPECIFIED": 0,
+		"EFFORT_SESSION":     4,
 		"EFFORT_LOW":         1,
 		"EFFORT_MEDIUM":      2,
 		"EFFORT_HIGH":        3,
@@ -434,13 +449,15 @@ func (Shown) EnumDescriptor() ([]byte, []int) {
 // Workflow is also the format of the files, on the disk and exported. The first value of each enum is the setting of a
 // new step, left out of the files.
 type Workflow struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	Steps         []*Step                `protobuf:"bytes,4,rep,name=steps,proto3" json:"steps,omitempty"`
-	Links         []*Link                `protobuf:"bytes,5,rep,name=links,proto3" json:"links,omitempty"`
-	Groups        []*Group               `protobuf:"bytes,6,rep,name=groups,proto3" json:"groups,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name        string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Description string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	Steps       []*Step                `protobuf:"bytes,4,rep,name=steps,proto3" json:"steps,omitempty"`
+	Links       []*Link                `protobuf:"bytes,5,rep,name=links,proto3" json:"links,omitempty"`
+	Groups      []*Group               `protobuf:"bytes,6,rep,name=groups,proto3" json:"groups,omitempty"`
+	// What every Claude step follows, unless it has its own choice. Instructions, conditions and document are not used.
+	Settings      *ClaudeStep `protobuf:"bytes,7,opt,name=settings,proto3" json:"settings,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -513,6 +530,13 @@ func (x *Workflow) GetLinks() []*Link {
 func (x *Workflow) GetGroups() []*Group {
 	if x != nil {
 		return x.Groups
+	}
+	return nil
+}
+
+func (x *Workflow) GetSettings() *ClaudeStep {
+	if x != nil {
+		return x.Settings
 	}
 	return nil
 }
@@ -1035,6 +1059,7 @@ func (x *Start) GetMentions() []string {
 	return nil
 }
 
+// A setting that is not set follows the workflow. Not set there either, it is the first one of its list.
 type ClaudeStep struct {
 	state        protoimpl.MessageState `protogen:"open.v1"`
 	Instructions string                 `protobuf:"bytes,1,opt,name=instructions,proto3" json:"instructions,omitempty"`
@@ -1042,9 +1067,9 @@ type ClaudeStep struct {
 	Conditions []string `protobuf:"bytes,2,rep,name=conditions,proto3" json:"conditions,omitempty"`
 	// File that Claude writes for the developer to read.
 	Document    string      `protobuf:"bytes,3,opt,name=document,proto3" json:"document,omitempty"`
-	NoQuestions bool        `protobuf:"varint,4,opt,name=no_questions,json=noQuestions,proto3" json:"no_questions,omitempty"`
+	NoQuestions *bool       `protobuf:"varint,4,opt,name=no_questions,json=noQuestions,proto3,oneof" json:"no_questions,omitempty"`
 	Commands    CommandRule `protobuf:"varint,5,opt,name=commands,proto3,enum=factory.v1.CommandRule" json:"commands,omitempty"`
-	// Commands that never need asking.
+	// Commands that never need asking, with those of the workflow.
 	AllowedCommands []string `protobuf:"bytes,6,rep,name=allowed_commands,json=allowedCommands,proto3" json:"allowed_commands,omitempty"`
 	Files           FileRule `protobuf:"varint,7,opt,name=files,proto3,enum=factory.v1.FileRule" json:"files,omitempty"`
 	// Files and folders that may change, with FILE_RULE_SOME.
@@ -1052,7 +1077,8 @@ type ClaudeStep struct {
 	Model  Model    `protobuf:"varint,9,opt,name=model,proto3,enum=factory.v1.Model" json:"model,omitempty"`
 	Effort Effort   `protobuf:"varint,10,opt,name=effort,proto3,enum=factory.v1.Effort" json:"effort,omitempty"`
 	// Starts with the result of the last step only, not with the memory of the session.
-	FreshMemory   bool     `protobuf:"varint,11,opt,name=fresh_memory,json=freshMemory,proto3" json:"fresh_memory,omitempty"`
+	FreshMemory *bool `protobuf:"varint,11,opt,name=fresh_memory,json=freshMemory,proto3,oneof" json:"fresh_memory,omitempty"`
+	// With those of the workflow.
 	Skills        []string `protobuf:"bytes,12,rep,name=skills,proto3" json:"skills,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1110,8 +1136,8 @@ func (x *ClaudeStep) GetDocument() string {
 }
 
 func (x *ClaudeStep) GetNoQuestions() bool {
-	if x != nil {
-		return x.NoQuestions
+	if x != nil && x.NoQuestions != nil {
+		return *x.NoQuestions
 	}
 	return false
 }
@@ -1159,8 +1185,8 @@ func (x *ClaudeStep) GetEffort() Effort {
 }
 
 func (x *ClaudeStep) GetFreshMemory() bool {
-	if x != nil {
-		return x.FreshMemory
+	if x != nil && x.FreshMemory != nil {
+		return *x.FreshMemory
 	}
 	return false
 }
@@ -1665,14 +1691,15 @@ var File_factory_v1_workflow_proto protoreflect.FileDescriptor
 const file_factory_v1_workflow_proto_rawDesc = "" +
 	"\n" +
 	"\x19factory/v1/workflow.proto\x12\n" +
-	"factory.v1\"\xcb\x01\n" +
+	"factory.v1\"\xff\x01\n" +
 	"\bWorkflow\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12&\n" +
 	"\x05steps\x18\x04 \x03(\v2\x10.factory.v1.StepR\x05steps\x12&\n" +
 	"\x05links\x18\x05 \x03(\v2\x10.factory.v1.LinkR\x05links\x12)\n" +
-	"\x06groups\x18\x06 \x03(\v2\x11.factory.v1.GroupR\x06groups\"\xd4\x03\n" +
+	"\x06groups\x18\x06 \x03(\v2\x11.factory.v1.GroupR\x06groups\x122\n" +
+	"\bsettings\x18\a \x01(\v2\x16.factory.v1.ClaudeStepR\bsettings\"\xd4\x03\n" +
 	"\x04Step\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -1708,24 +1735,26 @@ const file_factory_v1_workflow_proto_rawDesc = "" +
 	"\x05width\x18\x03 \x01(\x01R\x05width\x12\x16\n" +
 	"\x06height\x18\x04 \x01(\x01R\x06height\"#\n" +
 	"\x05Start\x12\x1a\n" +
-	"\bmentions\x18\x01 \x03(\tR\bmentions\"\xc1\x03\n" +
+	"\bmentions\x18\x01 \x03(\tR\bmentions\"\xed\x03\n" +
 	"\n" +
 	"ClaudeStep\x12\"\n" +
 	"\finstructions\x18\x01 \x01(\tR\finstructions\x12\x1e\n" +
 	"\n" +
 	"conditions\x18\x02 \x03(\tR\n" +
 	"conditions\x12\x1a\n" +
-	"\bdocument\x18\x03 \x01(\tR\bdocument\x12!\n" +
-	"\fno_questions\x18\x04 \x01(\bR\vnoQuestions\x123\n" +
+	"\bdocument\x18\x03 \x01(\tR\bdocument\x12&\n" +
+	"\fno_questions\x18\x04 \x01(\bH\x00R\vnoQuestions\x88\x01\x01\x123\n" +
 	"\bcommands\x18\x05 \x01(\x0e2\x17.factory.v1.CommandRuleR\bcommands\x12)\n" +
 	"\x10allowed_commands\x18\x06 \x03(\tR\x0fallowedCommands\x12*\n" +
 	"\x05files\x18\a \x01(\x0e2\x14.factory.v1.FileRuleR\x05files\x12\x14\n" +
 	"\x05paths\x18\b \x03(\tR\x05paths\x12'\n" +
 	"\x05model\x18\t \x01(\x0e2\x11.factory.v1.ModelR\x05model\x12*\n" +
 	"\x06effort\x18\n" +
-	" \x01(\x0e2\x12.factory.v1.EffortR\x06effort\x12!\n" +
-	"\ffresh_memory\x18\v \x01(\bR\vfreshMemory\x12\x16\n" +
-	"\x06skills\x18\f \x03(\tR\x06skills\"\xda\x01\n" +
+	" \x01(\x0e2\x12.factory.v1.EffortR\x06effort\x12&\n" +
+	"\ffresh_memory\x18\v \x01(\bH\x01R\vfreshMemory\x88\x01\x01\x12\x16\n" +
+	"\x06skills\x18\f \x03(\tR\x06skillsB\x0f\n" +
+	"\r_no_questionsB\x0f\n" +
+	"\r_fresh_memory\"\xda\x01\n" +
 	"\fIntersection\x12&\n" +
 	"\x05paths\x18\x01 \x03(\v2\x10.factory.v1.PathR\x05paths\x12'\n" +
 	"\x05doubt\x18\x02 \x01(\x0e2\x11.factory.v1.DoubtR\x05doubt\x12\x16\n" +
@@ -1763,23 +1792,27 @@ const file_factory_v1_workflow_proto_rawDesc = "" +
 	"\arequest\x18\x02 \x01(\tR\arequest\x12\x1e\n" +
 	"\vdo_not_wait\x18\x03 \x01(\bR\tdoNotWait\"\x1d\n" +
 	"\x03End\x12\x16\n" +
-	"\x06report\x18\x01 \x01(\tR\x06report*Z\n" +
+	"\x06report\x18\x01 \x01(\tR\x06report*p\n" +
 	"\vCommandRule\x12\x1c\n" +
 	"\x18COMMAND_RULE_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10COMMAND_RULE_ASK\x10\x03\x12\x14\n" +
 	"\x10COMMAND_RULE_RUN\x10\x01\x12\x17\n" +
-	"\x13COMMAND_RULE_REFUSE\x10\x02*M\n" +
+	"\x13COMMAND_RULE_REFUSE\x10\x02*`\n" +
 	"\bFileRule\x12\x19\n" +
-	"\x15FILE_RULE_UNSPECIFIED\x10\x00\x12\x12\n" +
+	"\x15FILE_RULE_UNSPECIFIED\x10\x00\x12\x11\n" +
+	"\rFILE_RULE_ANY\x10\x03\x12\x12\n" +
 	"\x0eFILE_RULE_SOME\x10\x01\x12\x12\n" +
-	"\x0eFILE_RULE_NONE\x10\x02*Q\n" +
+	"\x0eFILE_RULE_NONE\x10\x02*d\n" +
 	"\x05Model\x12\x15\n" +
-	"\x11MODEL_UNSPECIFIED\x10\x00\x12\x0e\n" +
+	"\x11MODEL_UNSPECIFIED\x10\x00\x12\x11\n" +
+	"\rMODEL_SESSION\x10\x04\x12\x0e\n" +
 	"\n" +
 	"MODEL_OPUS\x10\x01\x12\x10\n" +
 	"\fMODEL_SONNET\x10\x02\x12\x0f\n" +
-	"\vMODEL_HAIKU\x10\x03*T\n" +
+	"\vMODEL_HAIKU\x10\x03*h\n" +
 	"\x06Effort\x12\x16\n" +
-	"\x12EFFORT_UNSPECIFIED\x10\x00\x12\x0e\n" +
+	"\x12EFFORT_UNSPECIFIED\x10\x00\x12\x12\n" +
+	"\x0eEFFORT_SESSION\x10\x04\x12\x0e\n" +
 	"\n" +
 	"EFFORT_LOW\x10\x01\x12\x11\n" +
 	"\rEFFORT_MEDIUM\x10\x02\x12\x0f\n" +
@@ -1846,30 +1879,31 @@ var file_factory_v1_workflow_proto_depIdxs = []int32{
 	9,  // 0: factory.v1.Workflow.steps:type_name -> factory.v1.Step
 	11, // 1: factory.v1.Workflow.links:type_name -> factory.v1.Link
 	12, // 2: factory.v1.Workflow.groups:type_name -> factory.v1.Group
-	10, // 3: factory.v1.Step.position:type_name -> factory.v1.Point
-	14, // 4: factory.v1.Step.start:type_name -> factory.v1.Start
-	15, // 5: factory.v1.Step.claude:type_name -> factory.v1.ClaudeStep
-	16, // 6: factory.v1.Step.intersection:type_name -> factory.v1.Intersection
-	18, // 7: factory.v1.Step.check:type_name -> factory.v1.Check
-	20, // 8: factory.v1.Step.approval:type_name -> factory.v1.Approval
-	21, // 9: factory.v1.Step.run_workflow:type_name -> factory.v1.RunWorkflow
-	22, // 10: factory.v1.Step.end:type_name -> factory.v1.End
-	13, // 11: factory.v1.Group.box:type_name -> factory.v1.Box
-	0,  // 12: factory.v1.ClaudeStep.commands:type_name -> factory.v1.CommandRule
-	1,  // 13: factory.v1.ClaudeStep.files:type_name -> factory.v1.FileRule
-	2,  // 14: factory.v1.ClaudeStep.model:type_name -> factory.v1.Model
-	3,  // 15: factory.v1.ClaudeStep.effort:type_name -> factory.v1.Effort
-	17, // 16: factory.v1.Intersection.paths:type_name -> factory.v1.Path
-	4,  // 17: factory.v1.Intersection.doubt:type_name -> factory.v1.Doubt
-	5,  // 18: factory.v1.Intersection.looks_at:type_name -> factory.v1.Source
-	19, // 19: factory.v1.Check.commands:type_name -> factory.v1.Command
-	6,  // 20: factory.v1.Check.order:type_name -> factory.v1.Order
-	7,  // 21: factory.v1.Approval.shows:type_name -> factory.v1.Shown
-	22, // [22:22] is the sub-list for method output_type
-	22, // [22:22] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	15, // 3: factory.v1.Workflow.settings:type_name -> factory.v1.ClaudeStep
+	10, // 4: factory.v1.Step.position:type_name -> factory.v1.Point
+	14, // 5: factory.v1.Step.start:type_name -> factory.v1.Start
+	15, // 6: factory.v1.Step.claude:type_name -> factory.v1.ClaudeStep
+	16, // 7: factory.v1.Step.intersection:type_name -> factory.v1.Intersection
+	18, // 8: factory.v1.Step.check:type_name -> factory.v1.Check
+	20, // 9: factory.v1.Step.approval:type_name -> factory.v1.Approval
+	21, // 10: factory.v1.Step.run_workflow:type_name -> factory.v1.RunWorkflow
+	22, // 11: factory.v1.Step.end:type_name -> factory.v1.End
+	13, // 12: factory.v1.Group.box:type_name -> factory.v1.Box
+	0,  // 13: factory.v1.ClaudeStep.commands:type_name -> factory.v1.CommandRule
+	1,  // 14: factory.v1.ClaudeStep.files:type_name -> factory.v1.FileRule
+	2,  // 15: factory.v1.ClaudeStep.model:type_name -> factory.v1.Model
+	3,  // 16: factory.v1.ClaudeStep.effort:type_name -> factory.v1.Effort
+	17, // 17: factory.v1.Intersection.paths:type_name -> factory.v1.Path
+	4,  // 18: factory.v1.Intersection.doubt:type_name -> factory.v1.Doubt
+	5,  // 19: factory.v1.Intersection.looks_at:type_name -> factory.v1.Source
+	19, // 20: factory.v1.Check.commands:type_name -> factory.v1.Command
+	6,  // 21: factory.v1.Check.order:type_name -> factory.v1.Order
+	7,  // 22: factory.v1.Approval.shows:type_name -> factory.v1.Shown
+	23, // [23:23] is the sub-list for method output_type
+	23, // [23:23] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_factory_v1_workflow_proto_init() }
@@ -1886,6 +1920,7 @@ func file_factory_v1_workflow_proto_init() {
 		(*Step_RunWorkflow)(nil),
 		(*Step_End)(nil),
 	}
+	file_factory_v1_workflow_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

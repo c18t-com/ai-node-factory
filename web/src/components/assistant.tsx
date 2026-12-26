@@ -64,7 +64,8 @@ function Changes({
     >
       {changes.map((c) => {
         const { icon: Icon, label, tint } = signs[c.changed]
-        const isThere = workflow.steps.some((s) => s.id === c.step)
+        // Without a step, it is about the settings of the workflow.
+        const isThere = !c.step || workflow.steps.some((s) => s.id === c.step)
         return (
           <li key={c.step}>
             <button

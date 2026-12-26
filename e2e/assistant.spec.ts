@@ -101,6 +101,22 @@ test("workflow-assistant: Go to a changed step", async ({
   await expect.poll(() => inView(page, "Tests")).toBe(true)
 })
 
+test("changed settings of the workflow open from the answer", async ({
+  page,
+  claude,
+  add,
+  api,
+}) => {
+  await open(page, { add, api }, abc)
+  await changed(page, claude, { settings: { model: "MODEL_OPUS" } })
+  await panel(page).getByRole("button", { name: "Changed Settings" }).click()
+  await expect(
+    page
+      .getByRole("complementary", { name: "Workflow settings" })
+      .getByRole("combobox", { name: "Model" })
+  ).toHaveText("Opus")
+})
+
 test("workflow-assistant: Step gone since", async ({
   page,
   claude,

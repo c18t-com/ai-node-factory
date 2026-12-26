@@ -9,7 +9,12 @@ import {
 } from "lucide-react"
 import { memo } from "react"
 import { StepState } from "@/gen/factory/v1/run_service_pb"
-import { CommandRule, Doubt, type Step } from "@/gen/factory/v1/workflow_pb"
+import {
+  CommandRule,
+  Doubt,
+  type ClaudeStep,
+  type Step,
+} from "@/gen/factory/v1/workflow_pb"
 import { useSession } from "@/lib/session"
 import { lookOf } from "@/lib/steps"
 import { cn } from "@/lib/utils"
@@ -73,10 +78,11 @@ function Target({ id }: { id: string }) {
 const VISIBLE_COMMANDS = 3
 
 /** What a step does, in a few lines. */
-function Summary({ kind }: { kind: Step["kind"] }) {
+function Summary({ kind, uses }: { kind: Step["kind"]; uses?: ClaudeStep }) {
   switch (kind.case) {
     case "claude": {
-      const { instructions, noQuestions, commands, document } = kind.value
+      const { instructions, document } = kind.value
+      const { noQuestions, commands } = uses ?? kind.value
       const asks = commands === CommandRule.UNSPECIFIED
       return (
         <div className="space-y-2 px-3 pb-3 text-xs leading-4 text-muted-foreground">
@@ -241,7 +247,7 @@ export const StepCard = memo(function StepCard({
           </span>
         )}
       </div>
-      <Summary kind={step.kind} />
+      <Summary kind={step.kind} uses={data.uses} />
       {/* Seen from afar, only the name matters. */}
       <span className="far-name" aria-hidden>
         {step.name || "Untitled"}

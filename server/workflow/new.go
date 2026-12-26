@@ -47,6 +47,7 @@ type Command struct {
 
 // Commands gives those of the checks, those always allowed, and any command at a step that says so.
 func Commands(w *factoryv1.Workflow) []Command {
+	w = Followed(w)
 	var all []Command
 	add := func(command, folder string, free bool) {
 		runs, text := strings.TrimSpace(command), command

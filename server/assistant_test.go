@@ -216,6 +216,9 @@ func TestWorkflowFromAMessage(t *testing.T) {
 		"a kind that changes": {
 			change{"set": []change{{"id": "a", "approval": change{}}}}, []string{"a", "kind"},
 		},
+		"instructions for every step": {
+			change{"settings": change{"instructions": "Be brief"}}, []string{"they belong to a step"},
+		},
 		"an unknown choice": {
 			change{"set": []change{{"id": "a", "claude": change{"model": "MODEL_PARROT"}}}}, []string{"a", "MODEL_PARROT"},
 		},
@@ -282,10 +285,46 @@ func TestWorkflowFromAMessage(t *testing.T) {
 			t.Error("the workflow that is open changed")
 		}
 	})
+	t.Run("workflow-assistant: Wish about every step", func(t *testing.T) {
+		s, id := opened(t)
+		// Undo lasts as long as a page shows the workflow.
+		page, err := s.files.WatchWorkflow(t.Context(), connect.NewRequest(&factoryv1.WatchWorkflowRequest{Id: id}))
+		if err != nil || !page.Receive() {
+			t.Fatal(err, page.Err())
+		}
+		defer func() { _ = page.Close() }()
+		sonnet := &factoryv1.ClaudeStep{Model: factoryv1.Model_MODEL_SONNET, AllowedCommands: []string{"echo all"}}
+		s.edits(id, &factoryv1.Edit{Change: &factoryv1.Edit_SetSettings{SetSettings: sonnet}})
+		v := s.changed(id, s.wrote(id, "Opus everywhere"), change{"settings": change{"model": "MODEL_OPUS"}})
+		want := proto.CloneOf(sonnet)
+		want.Model = factoryv1.Model_MODEL_OPUS
+		if got := v.GetWorkflow().GetSettings(); !proto.Equal(got, want) {
+			t.Errorf("got %v; want only the model changed", got)
+		}
+		if got := list(v.GetConversation()); !slices.Equal(got, []string{"SET Settings"}) {
+			t.Errorf("got the changes %q", got)
+		}
+		if _, err := s.files.UndoEdit(t.Context(), connect.NewRequest(&factoryv1.UndoEditRequest{Id: id})); err != nil {
+			t.Fatal(err)
+		}
+		if got := s.shows(id).GetWorkflow().GetSettings(); !proto.Equal(got, sonnet) {
+			t.Errorf("got %v once undone; want %v", got, sonnet)
+		}
+	})
+	t.Run("settings changed by the developer meanwhile stay", func(t *testing.T) {
+		s, id := opened(t)
+		message := s.wrote(id, "Opus everywhere")
+		mine := &factoryv1.ClaudeStep{Model: factoryv1.Model_MODEL_HAIKU}
+		s.edits(id, &factoryv1.Edit{Change: &factoryv1.Edit_SetSettings{SetSettings: mine}})
+		v := s.changed(id, message, change{"settings": change{"model": "MODEL_OPUS"}})
+		if got := v.GetWorkflow().GetSettings(); !proto.Equal(got, mine) {
+			t.Errorf("got %v; want %v", got, mine)
+		}
+	})
 	t.Run("only the settings written change, even to empty them", func(t *testing.T) {
 		s := begin(t, t.TempDir(), t.TempDir())
 		id := s.imports(flow("start > a, a > end", claude("a", func(c *factoryv1.ClaudeStep) {
-			c.Conditions, c.FreshMemory, c.Document = []string{"it works"}, true, "plan.md"
+			c.Conditions, c.FreshMemory, c.Document = []string{"it works"}, new(true), "plan.md"
 		})))
 		got := workflow.Step(s.changed(id, s.wrote(id, "Simpler"), change{
 			"set": []change{{"id": "a", "claude": change{"conditions": []string{}, "freshMemory": false}}},

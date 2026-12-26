@@ -47,6 +47,8 @@ func Apply(w *factoryv1.Workflow, e *factoryv1.Edit) (added []string, err error)
 		return add(w, change.AddStep)
 	case *factoryv1.Edit_SetStep:
 		return nil, set(w, change.SetStep)
+	case *factoryv1.Edit_SetSettings:
+		w.Settings = workflow.OnlySettings(change.SetSettings)
 	case *factoryv1.Edit_Link:
 		return nil, link(w, change.Link)
 	case *factoryv1.Edit_Remove:
