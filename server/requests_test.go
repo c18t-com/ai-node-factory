@@ -1,6 +1,9 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -350,6 +353,80 @@ func TestRevisions(t *testing.T) {
 		s.becomes(s.run, "finished", func(v *factoryv1.WatchRunResponse) bool { return v.GetRun().GetEndedAt() != nil })
 		if err := revise(s); err == nil {
 			t.Error("a finished run accepts a change")
+		}
+	})
+}
+
+func TestShownFiles(t *testing.T) {
+	t.Parallel()
+	path := flow("start > a, a > b, b > end")
+	shows := func(s *session, file string) string {
+		return s.call("show_file", map[string]any{"path": file}, "")
+	}
+	documents := func(s *session) []*factoryv1.Document { return s.view(s.run).GetRun().GetDocuments() }
+	t.Run("run-view: Shown file changed", func(t *testing.T) {
+		s, _ := on(t, path)
+		s.write("report.md", "")
+		has(t, shows(s, "report.md"), "in the page")
+		s.call("finish_step", finish("a"), "")
+		s.do("Write", map[string]any{"file_path": filepath.Join(s.Folder, "report.md"), "content": "one\ntwo\n"}, "")
+		if d := documents(s); len(d) != 1 || d[0].GetStep() != "a" || len(d[0].GetVersions()) != 2 {
+			t.Fatalf("got %v; want two versions of the file, at the step that showed it", d)
+		}
+		read, err := s.runs.ReadDocument(t.Context(), connect.NewRequest(&factoryv1.ReadDocumentRequest{
+			Id: s.run, Path: "report.md", Version: 2,
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if lines := read.Msg.GetNewLines(); !slices.Equal(lines, []uint32{2}) {
+			t.Errorf("the new lines are %v; want the second one", lines)
+		}
+	})
+	t.Run("run-view: Change asked on a shown file", func(t *testing.T) {
+		s, _ := on(t, path)
+		s.write("report.md", "")
+		shows(s, "report.md")
+		if _, err := s.runs.ReviseDocument(t.Context(), connect.NewRequest(&factoryv1.ReviseDocumentRequest{
+			Id: s.run, Path: "report.md", Text: "Shorter",
+		})); err != nil {
+			t.Fatal(err)
+		}
+		has(t, s.write("other.md", "").Context, "report.md: Shorter")
+	})
+	t.Run("run-view: Claude knows how to show a file", func(t *testing.T) {
+		_, first := on(t, path)
+		has(t, first, "call show_file")
+	})
+	t.Run("run-view: File outside the project", func(t *testing.T) {
+		s, _ := on(t, path)
+		secret := filepath.Join(t.TempDir(), "secret.md")
+		if err := os.WriteFile(secret, []byte("secret"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		outside := []string{secret, "../secret.md"}
+		// Windows does not let everyone make links.
+		if err := os.Symlink(secret, filepath.Join(s.Folder, "link.md")); err == nil {
+			outside = append(outside, "link.md")
+		}
+		for _, file := range outside {
+			has(t, shows(s, file), "Only a file of the project")
+		}
+		if d := documents(s); len(d) > 0 {
+			t.Errorf("the page shows %v", d)
+		}
+	})
+	t.Run("run-view: File missing or too large", func(t *testing.T) {
+		s, _ := on(t, path)
+		has(t, shows(s, "none.md"), "There is no file none.md")
+		has(t, shows(s, "."), "There is no file")
+		s.write("large.md", "")
+		if err := os.Truncate(filepath.Join(s.Folder, "large.md"), 10<<20+1); err != nil {
+			t.Fatal(err)
+		}
+		has(t, shows(s, "large.md"), "larger than 10 MB")
+		if d := documents(s); len(d) > 0 {
+			t.Errorf("the page shows %v", d)
 		}
 	})
 }

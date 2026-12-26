@@ -146,6 +146,12 @@ func (a *app) did(r *factoryv1.Run, use run.Use, h hookInput) (*hookAnswer, erro
 				return nil
 			}
 		}
+		for _, d := range r.GetDocuments() {
+			if d.GetPath() == use.File {
+				a.keepVersion(r, d.GetStep(), use.File)
+				return nil
+			}
+		}
 		return nil
 	})
 	if err != nil {

@@ -44,6 +44,31 @@ test("run-view: Web page", async ({ page, claude, run }) => {
   await expect(shown.getByText("scripts run")).toBeVisible()
 })
 
+test("run-view: File shown during a step", async ({ page, claude, run }) => {
+  await run(line("Work", { name: "Plan", claude: {} }))
+  await claude.write("report.html", "<h1>Results</h1>")
+  const card = page.getByRole("log").getByRole("link", { name: "report.html" })
+  await expect(card).toHaveCount(0)
+  await claude.call("show_file", { path: "report.html" })
+  await expect(
+    page
+      .getByRole("log")
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { name: "Plan" }) })
+      .getByRole("link", { name: "report.html" })
+  ).toBeVisible()
+  await card.click()
+  await expect(
+    file(page).frameLocator("iframe").getByRole("heading", { name: "Results" })
+  ).toBeVisible()
+  const map = (await page.getByLabel("Map of the run").boundingBox())!
+  const onTop = await page.evaluate(
+    ([x, y]) => !!document.elementFromPoint(x, y)?.closest("article"),
+    [map.x + map.width / 2, map.y + map.height / 2]
+  )
+  expect(onTop).toBe(true)
+})
+
 test("run-view: Back to the map", async ({ page, claude, run }) => {
   await run(writes("plan.md"))
   await claude.write("plan.md", "# The plan\n")

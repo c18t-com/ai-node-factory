@@ -229,6 +229,11 @@ func claudeText(c *factoryv1.ClaudeStep, id string, part func(title, text string
 	} else {
 		rules = append(rules, "To ask the developer something, call ask.")
 	}
+	rules = append(
+		rules,
+		"To show the developer a file of the project, such as a plan, a web page or an image, call show_file. "+
+			"Do so when they ask for a document.",
+	)
 	part("Rules", list(rules))
 	finish := "Call finish_step with step: " + id + " and, as the result, what the next step needs to know."
 	if len(c.GetConditions()) > 0 {
